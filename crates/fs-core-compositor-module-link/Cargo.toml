@@ -1,0 +1,28 @@
+[package]
+name = "fs-core-compositor-module-link"
+description = "The adapter that implements the sources port on the module host: admitted modules, a read connection bound to its window, idle drop (keeps the connector and module host dependencies out of the display)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+# The values of the port signatures (`Reference`, `BasicValue`) and the checked module name of the module host.
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-code = { version = "0.1.0", registry = "freesynergy" }
+# The port this crate implements.
+fs-core-compositor-sources = { path = "../fs-core-compositor-sources", version = "0.1.0" }
+# The module host: the installed list, the start, the hello handshake.
+fs-core-module = { version = "0.1.0", registry = "freesynergy" }
+# The connector client and the stamp as it goes over the wire.
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
+# The module words and the framing of a call.
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
+# The messages of the `page` word.
+capnp = "0.27"
+
+[dev-dependencies]
+tempfile = "3"

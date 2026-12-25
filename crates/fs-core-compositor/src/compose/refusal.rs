@@ -1,0 +1,61 @@
+//! The refusals of compose: stable codes with typed parameters, never a sentence. The program words them under the key
+//! `core-compositor-compose-error-<code>`.
+//!
+//! Pattern: Value object + catalog (`ErrorCode` of fs-core-code).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_code::{Coded, ErrorCode};
+
+/// The stable codes of compose. Variants are never renamed or reused.
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComposeCode {
+    /// `{page}`: the description has no page with this number.
+    PageUnknown,
+    /// `{block}`: the description names a block of the trusted layer; only compose draws those.
+    TrustedBlockName,
+    /// `{block}`: the engine cannot draw this block (it is not in its capabilities).
+    BlockUnsupported,
+    /// `{form}`: a page of records is not valid (not text, not the records shape, a value of another type, too many records).
+    RecordsBad,
+    /// `{what}`: the window is too small for the frame, or a size does not fit a geometry.
+    SizeBad,
+    /// `{what}`: a name or a displayed text does not fit its grammar or its bound.
+    TextBad,
+    /// `{code}`: the scene failed its own check (`Scene::check`).
+    SceneBad,
+}
+
+impl ErrorCode for ComposeCode {
+    const PREFIX: &'static str = "core-compositor-compose-error-";
+    const ALL: &'static [Self] = &[
+        Self::PageUnknown,
+        Self::TrustedBlockName,
+        Self::BlockUnsupported,
+        Self::RecordsBad,
+        Self::SizeBad,
+        Self::TextBad,
+        Self::SceneBad,
+    ];
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::PageUnknown => "page-unknown",
+            Self::TrustedBlockName => "trusted-block-name",
+            Self::BlockUnsupported => "block-unsupported",
+            Self::RecordsBad => "records-bad",
+            Self::SizeBad => "size-bad",
+            Self::TextBad => "text-bad",
+            Self::SceneBad => "scene-bad",
+        }
+    }
+}
+
+/// A refusal of compose: a code with typed parameters.
+pub type ComposeRefusal = Coded<ComposeCode>;
+
+/// A refusal of compose with one text parameter.
+pub(crate) fn refuse(code: ComposeCode, key: &str, value: &str) -> ComposeRefusal {
+    Coded::new(code).with_text(key, value)
+}

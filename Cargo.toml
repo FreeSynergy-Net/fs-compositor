@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fs-core-compositor-contract",
+    "crates/fs-core-compositor-sources",
+    "crates/fs-core-compositor-kit",
+    "crates/fs-core-compositor",
+    "crates/fs-core-compositor-module-link",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-core-compositor"
+# The floor of the whole release line (data/msrv.toml of fs-tool-release).
+rust-version = "1.95"
+# ADR 0041: keep debug output small
+[profile.dev]
+debug = "line-tables-only"      # enough for backtraces, a fraction of full debug info
+incremental = true
+
+[profile.dev.package."*"]
+debug = false                    # no debug info for dependencies
+
+[profile.release]
+debug = false
+strip = "symbols"
+lto = "thin"

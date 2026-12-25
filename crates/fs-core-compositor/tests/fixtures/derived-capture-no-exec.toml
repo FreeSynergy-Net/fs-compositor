@@ -1,0 +1,101 @@
+# forms description of the capture frontend "capture-tiles": the screenshots as tiles (block tile-grid, form tiles, type Capture).
+# IMPORT FORM ONLY (ADR 0096 point 6), Format 4. Written 07.12.2026 (workflow programm-neu; AI help: Claude Sonnet 5.5). Data only.
+# Source = module capture. Commands are the keys of its command set capture@0.1 (capture.shot, capture.delete, capture.zip).
+# The module serves no data to the host yet; until it does, only the sample data below can be shown. Never a whole screen from here.
+schema = 4
+kind = "frontend"
+id = "capture-tiles"
+extends = "net.freesynergy.Capture"
+title = "capture-tiles-title"
+style = "default"
+
+[[requires]]
+elem = "requires:1"
+contract = "capture@>=0.0.1, <0.2.0"
+
+[[source]]
+elem = "source:1"
+n = 1
+contract = "capture@>=0.0.1, <0.2.0"
+type = "Capture"
+scope = "all"
+
+[[menu]]
+elem = "menu:0"
+kind = "standard-program"
+
+[[menu]]
+elem = "menu:1"
+kind = "menu"
+label = "menu-capture"
+
+[[menu.entries]]
+elem = "menu:1.0"
+kind = "command"
+label = "menu-shot"
+source = 1
+command = "capture.shot"
+key = "ctrl+n"
+
+[[menu.entries]]
+elem = "menu:1.1"
+kind = "command"
+label = "menu-zip"
+source = 1
+command = "capture.zip"
+
+[[menu]]
+elem = "menu:2"
+kind = "menu"
+label = "menu-view"
+
+[[menu.entries]]
+elem = "menu:2.0"
+kind = "view"
+label = "view-tiles"
+view = "tiles"
+
+[[menu]]
+elem = "menu:9"
+kind = "standard-help"
+
+[[page]]
+elem = "page:tiles"
+page = "tiles"
+frame = "workbench"
+navigation = "single"
+
+[[page.place]]
+elem = "block:tiles/main"
+at = "main"
+block = "tile-grid"
+source = 1
+
+[[page.place]]
+elem = "block:tiles/empty"
+at = "empty"
+block = "empty-state"
+title = "capture-empty-title"
+text = "capture-empty-text"
+
+[[view]]
+elem = "view:tiles"
+view = "tiles"
+
+[[action]]
+elem = "action:menu-capture-delete"
+at = "block:tiles/main"
+trigger = "menu"
+source = 1
+command = "capture.delete"
+confirm = "confirm"
+
+# Sample data for pictures and development (--sample-data), never real screenshots and never written out: the fixed captures of the sample of fs-forms-testdata (fixed source `capture.sample`, 8 captures). No count, no seed: the data are the same on every run.
+[sample]
+anchor = { month = "2026-11", zone = "Europe/Berlin" }
+
+[[sample.set]]
+source = 1
+form = "tiles@^1.1.0"
+type = "Capture"
+fixed = "capture.sample"

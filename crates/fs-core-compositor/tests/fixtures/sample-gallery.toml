@@ -1,0 +1,125 @@
+# forms description of the frontend "paint-gallery": the gallery of pictures and ONE picture shown read only.
+# IMPORT FORM ONLY (ADR 0096 point 6), Format 4. Description only, no code. Written 15.12.2026 (AI help: Claude Sonnet 5.5), modelled on fs-draw/forms/D1-drawing.toml (MB-8).
+# Commands are the keys of the module picture: picture.list, picture.get (planned in its CHECKLIST PI-1c; the module has only its interface commit).
+# Words are text objects in texts/ (en, de). Icon names never as files.
+# UNVERIFIED against the real block catalog (not run): the forms `rows` and `single-record` of the module picture do not exist yet; block "picture-view" is not built: cards in CHECKLIST.md.
+schema = 4
+kind = "frontend"
+id = "paint-gallery"
+extends = "net.freesynergy.Paint"
+exec = "fs-forms-run"
+title = "paint-title"
+style = "default"
+
+[[requires]]
+elem = "requires:1"
+contract = "picture@>=0.1.0, <0.3.0"
+
+# Source 1: the pictures (one row per picture: name, size).
+[[source]]
+elem = "source:1"
+n = 1
+contract = "picture@>=0.1.0, <0.3.0"
+type = "Picture"
+scope = "rows"
+
+# Source 2: one picture (name, image, licence name), the id comes from the selected row of source 1.
+[[source]]
+elem = "source:2"
+n = 2
+contract = "picture@>=0.1.0, <0.3.0"
+type = "Picture"
+scope = "single-record"
+
+[[menu]]
+elem = "menu:0"
+kind = "standard-program"
+
+[[menu]]
+elem = "menu:9"
+kind = "standard-help"
+
+[[page]]
+elem = "page:pictures"
+page = "pictures"
+frame = "workbench"
+navigation = "list-detail"
+
+[[page.place]]
+elem = "block:pictures/list"
+at = "side"
+block = "grid"
+source = 1
+
+[[page.place]]
+elem = "block:pictures/main"
+at = "main"
+block = "picture-view"
+source = 2
+
+[[page.place]]
+elem = "block:pictures/empty"
+at = "empty"
+block = "empty-state"
+title = "paint-empty-title"
+text = "paint-empty-text"
+
+[[page.place]]
+elem = "block:pictures/partial"
+at = "partial"
+block = "partial-notice"
+
+# An empty list offers its first step (the command of the module; the host asks what the command needs).
+[[action]]
+elem = "action:create"
+at = "block:pictures/empty"
+trigger = "activate"
+source = 1
+command = "picture.create"
+
+[[view]]
+elem = "view:pictures"
+view = "gallery"
+
+# Sample data: the sample pictures of the module picture, defined ONCE there (card); this window only points to it.
+[sample]
+seed = 45
+anchor = { month = "2026-12", zone = "Europe/Berlin" }
+
+# Interim words for the window: the host reads only [[message]] rows of the description today (the reader of text objects, texts/*.mf2, is a card in CHECKLIST.md). The text of each key stays defined in texts/; these rows copy it and end with that reader.
+
+[[message]]
+elem = "message:paint-title/de"
+key = "paint-title"
+lang = "de"
+text = "FreeSynergy Bilder"
+
+[[message]]
+elem = "message:paint-title/en"
+key = "paint-title"
+lang = "en"
+text = "FreeSynergy Paint"
+
+[[message]]
+elem = "message:paint-empty-title/de"
+key = "paint-empty-title"
+lang = "de"
+text = "Noch keine Bilder"
+
+[[message]]
+elem = "message:paint-empty-title/en"
+key = "paint-empty-title"
+lang = "en"
+text = "No pictures yet"
+
+[[message]]
+elem = "message:paint-empty-text/de"
+key = "paint-empty-text"
+lang = "de"
+text = "Ein Bild, das du machst oder bekommst, erscheint hier."
+
+[[message]]
+elem = "message:paint-empty-text/en"
+key = "paint-empty-text"
+lang = "en"
+text = "A picture you make or receive shows up here."

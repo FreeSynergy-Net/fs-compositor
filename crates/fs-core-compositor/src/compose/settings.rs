@@ -1,0 +1,87 @@
+//! The settings of compose as data: language, look, the label of the sample mark, the height of the frame and of an item, the
+//! bound on records per source. Defaults are data a profile may change; nothing here is a fact of the code.
+//!
+//! Pattern: Value object with checked builders (clamped, never above a code ceiling).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_engine_contract::{BlockName, DisplayText, LookName};
+
+use crate::description::Name;
+
+/// The ceiling of records one source may show in the code.
+pub const RECORDS_CODE_CEILING: usize = 4096;
+
+/// The settings of compose.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ComposeSettings {
+    pub(crate) language: Name,
+    pub(crate) look: LookName,
+    pub(crate) sample_label: DisplayText,
+    pub(crate) item_block: BlockName,
+    pub(crate) frame_height: u32,
+    pub(crate) item_height: u32,
+    pub(crate) records: usize,
+}
+
+impl ComposeSettings {
+    /// The defaults: language `en`, look `default`, the sample label `sample`, an item block `item`,
+    /// a frame of 24 and an item of 32 logical pixels, at most 256 records per source.
+    ///
+    /// # Panics
+    /// Never: the defaults are valid names.
+    #[must_use]
+    pub fn standard() -> Self {
+        Self {
+            language: Name::parse("en").expect("a valid name"),
+            look: LookName::parse("default").expect("a valid name"),
+            sample_label: DisplayText::new("sample").expect("a valid text"),
+            item_block: BlockName::parse("item").expect("a valid name"),
+            frame_height: 24,
+            item_height: 32,
+            records: 256,
+        }
+    }
+
+    /// With the language texts are looked up in.
+    #[must_use]
+    pub fn with_language(mut self, language: Name) -> Self {
+        self.language = language;
+        self
+    }
+
+    /// With the look every scene is drawn with.
+    #[must_use]
+    pub fn with_look(mut self, look: LookName) -> Self {
+        self.look = look;
+        self
+    }
+
+    /// With the label of the sample mark (a text object later).
+    #[must_use]
+    pub fn with_sample_label(mut self, sample_label: DisplayText) -> Self {
+        self.sample_label = sample_label;
+        self
+    }
+
+    /// With the heights of the frame and of an item (each at least 1).
+    #[must_use]
+    pub fn with_heights(mut self, frame: u32, item: u32) -> Self {
+        self.frame_height = frame.max(1);
+        self.item_height = item.max(1);
+        self
+    }
+
+    /// With at most `count` records per source, at least 1 and at most [`RECORDS_CODE_CEILING`].
+    #[must_use]
+    pub fn with_records(mut self, count: usize) -> Self {
+        self.records = count.clamp(1, RECORDS_CODE_CEILING);
+        self
+    }
+
+    /// The language texts are looked up in.
+    #[must_use]
+    pub fn language(&self) -> &Name {
+        &self.language
+    }
+}

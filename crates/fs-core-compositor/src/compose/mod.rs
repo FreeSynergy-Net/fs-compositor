@@ -1,0 +1,27 @@
+//! Compose: ONE pure function [`compose`] turns a page of a description, the records read through the sources port and the facts of the
+//! window (size, real or sample data, who acts) into a [`Scene`] of the engine contract plus the private routes that map an opaque node
+//! back to its record and command. No engine, no port and no clock is used here.
+//!
+//! What the scene holds: only DISPLAYED values (secrets are `Masked`), opaque node ids, geometry. The routes (node to record, source and
+//! command) stay inside the compositor ([`Composed`]); the engine never sees a record id. The trusted layer (frame with the program
+//! identity, AI mark, safe zone) is filled ONLY here, from the facts of the window, never from the description: a description that names a
+//! block with the trusted prefix is refused.
+//!
+//! Pattern: Builder (description to scene) over a pure layout; refusals are coded ([`ComposeCode`]).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+mod build;
+mod face;
+mod layout;
+mod records;
+mod refusal;
+mod routes;
+mod run;
+mod settings;
+
+pub use face::ProgramIdentity;
+pub use refusal::{ComposeCode, ComposeRefusal};
+pub use routes::Composed;
+pub use run::{BlockSupport, ComposeInput, compose, source_form};
+pub use settings::ComposeSettings;

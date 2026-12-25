@@ -1,0 +1,257 @@
+//! Places to nodes: one block place is one node (with its title and text slots, and one item node per record of its source), a frame
+//! place is a container node. Names are checked here: a block with the trusted prefix is refused, a block the engine cannot draw is
+//! refused (`block-unsupported`). The routes of presses (an action of the description at the place, or a command binding) are collected
+//! per node id, privately.
+//!
+//! Pattern: Builder (a walk over the description with a counter for opaque node ids).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use std::collections::HashMap;
+
+use fs_core_engine_contract::{
+    BlockName, DisplayText, Node, NodeId, SlotName, SlotValue, TRUSTED_BLOCK_PREFIX,
+};
+
+use super::layout::Rect;
+use super::records::{Field, Record};
+use super::refusal::{ComposeCode, ComposeRefusal, refuse};
+use super::routes::Route;
+use super::run::BlockSupport;
+use super::settings::ComposeSettings;
+use crate::description::{
+    Action, BindFrom, BlockPlace, Description, FramePlace, Name, Place, PlaceContent, PlaceFrame,
+    Trigger, Word,
+};
+
+pub(crate) struct Build<'a> {
+    pub(crate) description: &'a Description,
+    pub(crate) supported: &'a BlockSupport,
+    pub(crate) settings: &'a ComposeSettings,
+    /// The records by source, at index source number - 1.
+    pub(crate) records: &'a [Vec<Record>],
+    pub(crate) next: u64,
+    pub(crate) routes: HashMap<NodeId, Route>,
+}
+
+fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
+    DisplayText::new(value).map_err(|_| refuse(ComposeCode::TextBad, "what", what))
+}
+
+fn slot(name: &str) -> Result<SlotName, ComposeRefusal> {
+    SlotName::parse(name).map_err(|_| refuse(ComposeCode::TextBad, "what", name))
+}
+
+impl Build<'_> {
+    fn id(&mut self) -> NodeId {
+        self.next += 1;
+        NodeId::new(self.next)
+    }
+
+    /// The displayed text of a text key: the configured language, else the first language that has the key.
+    pub(crate) fn message(&self, key: &Name) -> Option<&str> {
+        let all = self.description.messages.iter().filter(|m| &m.key == key);
+        let mut first = None;
+        for message in all {
+            if message.lang == self.settings.language {
+                return Some(message.text.as_str());
+            }
+            first.get_or_insert(message.text.as_str());
+        }
+        first
+    }
+
+    fn named(&self, block: &BlockName) -> Result<(), ComposeRefusal> {
+        let word = block.as_str();
+        if word.starts_with(TRUSTED_BLOCK_PREFIX) {
+            return Err(refuse(ComposeCode::TrustedBlockName, "block", word));
+        }
+        if !self.supported.contains(block) {
+            return Err(refuse(ComposeCode::BlockUnsupported, "block", word));
+        }
+        Ok(())
+    }
+
+    fn container(&mut self, word: &str, area: Rect) -> Result<Node, ComposeRefusal> {
+        let block =
+            BlockName::parse(word).map_err(|_| refuse(ComposeCode::TextBad, "what", word))?;
+        self.named(&block)?;
+        Ok(Node::new(self.id(), block, area.geometry()?))
+    }
+
+    /// The page: a container node of the frame word; its places stack top to bottom.
+    pub(crate) fn page(
+        &mut self,
+        frame: &str,
+        places: &[Place],
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
+        let mut node = self.container(frame, area)?;
+        // The title of the description is the title of the WINDOW (a slot of the client tree); the program identity is the frame's.
+        if let Some(shown) = self.message(&self.description.title.clone()) {
+            node = node.with_slot(slot("title")?, SlotValue::Text(text(shown, "title")?));
+        }
+        let shares = area.share(places.len(), false);
+        for (place, share) in places.iter().zip(shares) {
+            node.children.push(self.place(place, share)?);
+        }
+        Ok(node)
+    }
+
+    fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
+        match &place.content {
+            PlaceContent::Block(block) => self.block(place, block, area),
+            PlaceContent::Frame(frame) => self.frame(frame, area),
+        }
+    }
+
+    fn frame(&mut self, frame: &FramePlace, area: Rect) -> Result<Node, ComposeRefusal> {
+        let setting = |name: &str| {
+            frame
+                .set
+                .iter()
+                .find(|s| s.name.as_str() == name)
+                .map(|s| s.value.as_str())
+        };
+        let mut node = self.container(frame.frame.word(), area)?;
+        if frame.frame == PlaceFrame::Tabs {
+            {
+                let wanted = setting("active");
+                let active = frame
+                    .children
+                    .iter()
+                    .find(|child| Some(child.at.as_str()) == wanted)
+                    .or_else(|| frame.children.first());
+                node = node.with_slot(
+                    slot("count")?,
+                    SlotValue::Number(i64::try_from(frame.children.len()).unwrap_or(i64::MAX)),
+                );
+                if let Some(child) = active {
+                    node.children.push(self.place(child, area)?);
+                }
+            }
+        } else {
+            {
+                let along_x = setting("direction") != Some("rows");
+                let shares = area.share(frame.children.len(), along_x);
+                for (child, share) in frame.children.iter().zip(shares) {
+                    node.children.push(self.place(child, share)?);
+                }
+            }
+        }
+        Ok(node)
+    }
+
+    fn action_for(&self, place: &Place) -> Option<&Action> {
+        self.description.actions.iter().find(|a| {
+            a.at.as_ref() == Some(&place.element)
+                && matches!(a.trigger, Trigger::Activate | Trigger::Button)
+        })
+    }
+
+    fn block(
+        &mut self,
+        place: &Place,
+        block: &BlockPlace,
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
+        self.named(&block.block)?;
+        let mut node = Node::new(self.id(), block.block.clone(), area.geometry()?);
+        for (key, name) in [(&block.title, "title"), (&block.text, "text")] {
+            if let Some(shown) = key.as_ref().and_then(|key| self.message(key)) {
+                node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
+            }
+        }
+        let command = self
+            .action_for(place)
+            .map(|a| (a.source, a.command.clone(), a.confirm))
+            .or_else(|| {
+                block
+                    .binds
+                    .iter()
+                    .find_map(|bind| match (&bind.from, block.source) {
+                        (BindFrom::Command(command), Some(source)) => {
+                            Some((source, command.clone(), false))
+                        }
+                        _ => None,
+                    })
+            });
+        let Some(source) = block.source else {
+            return Ok(self.route_of(node, None, command));
+        };
+        let items = self
+            .records
+            .get(usize::try_from(source).unwrap_or(0).wrapping_sub(1));
+        let Some(records) = items else {
+            return Ok(self.route_of(node, None, command));
+        };
+        let fit = (area.height / self.settings.item_height) as usize;
+        for (index, record) in records.iter().take(fit).enumerate() {
+            let at = Rect {
+                y: area.y
+                    + i32::try_from(
+                        u32::try_from(index)
+                            .unwrap_or(u32::MAX)
+                            .saturating_mul(self.settings.item_height),
+                    )
+                    .unwrap_or(i32::MAX),
+                height: self.settings.item_height,
+                ..area
+            };
+            let item = self.item(block, record, at, command.as_ref())?;
+            node.children.push(item);
+        }
+        Ok(self.route_of(node, None, command))
+    }
+
+    fn item(
+        &mut self,
+        block: &BlockPlace,
+        record: &Record,
+        at: Rect,
+        command: Option<&(u32, crate::description::CommandName, bool)>,
+    ) -> Result<Node, ComposeRefusal> {
+        let block_name = self.settings.item_block.clone();
+        self.named(&block_name)?;
+        let mut node = Node::new(self.id(), block_name, at.geometry()?);
+        for bind in &block.binds {
+            let BindFrom::Field { path, .. } = &bind.from else {
+                continue;
+            };
+            let value = match record.fields.get(path.as_str()) {
+                Some(Field::Text(shown)) => SlotValue::Text(text(shown, path.as_str())?),
+                Some(Field::Number(number)) => SlotValue::Number(*number),
+                Some(Field::Flag(flag)) => SlotValue::Flag(*flag),
+                Some(Field::Secret) => SlotValue::Masked,
+                None => continue,
+            };
+            node = node.with_slot(bind.slot.clone(), value);
+        }
+        // A record without an id has no route: a press on its item hands nothing.
+        let command = command.filter(|_| record.id.is_some());
+        Ok(self.route_of(node, record.id.clone(), command.cloned()))
+    }
+
+    fn route_of(
+        &mut self,
+        node: Node,
+        record: Option<fs_core_value::Reference>,
+        command: Option<(u32, crate::description::CommandName, bool)>,
+    ) -> Node {
+        if let Some((source, command, confirm)) = command {
+            // An item with a record carries the record; the block itself (no record) is a route only when it has no items.
+            if record.is_some() || node.children.is_empty() {
+                self.routes.insert(
+                    node.id,
+                    Route {
+                        source,
+                        record,
+                        command,
+                        confirm,
+                    },
+                );
+            }
+        }
+        node
+    }
+}
