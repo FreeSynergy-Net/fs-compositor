@@ -2,7 +2,7 @@
 
 Version = tag; all crates of the workspace carry the same version.
 
-## Unreleased
+## 0.1.0
 
 - **Changed (fs-core-compositor `windows`, kit): window ids are RFC 9562 version 7 UUIDs with the variant bits, and opening never panics.** The ring sets the version nibble (4 bits of the nonce) AND the variant `10` (the two top bits of the sequence field, so a sequence must stay below 2^62); the id is made by the one function `window_id`, which answers `not-ready` when the sequence is used up or the value crate refuses the bytes (`reserve` passes it on; no `expect` on open). The kit's fake and the hand-built ids of the tests carry the variant bits too. Rows: version and variant for many ids of several nonces and subjects, and the refusal for a used-up sequence. Written with AI help (Claude Sonnet 5.5).
 - **Changed (breaking, all crates): the value switch.** `fs-kernel-types` is gone from every crate and manifest: values (`Reference`, `PersonRef`, `ObjectId`, `PartyKind` = the former `PersonArt`, `BasicValue` pieces) come from `fs-core-value`, codes (`Coded`, `ErrorCode`, `Param`, `message_key`) from `fs-core-code`. `PersonRef` fields are `kind` and `frozen_copy`. An `ObjectId` is a UUID of version 7 by construction: window ids set the version nibble (four bits of the nonce) and the fakes and tests build valid ids. The TOML reader asks for the `serde` feature of the parser crate (its `Value` tree), no serde code of our own. New deny row (`no_forbidden_crates.rs`): `Cargo.lock` and every manifest name no crate that starts with `fs-kernel-` or `fs-lib-`, with a mutant row. Written with AI help (Claude Sonnet 5.5).
