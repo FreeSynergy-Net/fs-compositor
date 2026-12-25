@@ -5,3 +5,5 @@
 - [ ] 26.12. The values of `form-field`, `select`, `table`, `detail-page` and `grid` (moved from the old components with thought, engine-free only).
 - [ ] 26.12. The theme contract (std only) moves in; input: the local head `fs-components-theme-contract` of the old components repository.
 - [ ] 26.12. The graph block (model) and the `fs:` link chip (model) move in; inputs: the local heads `c14/graph-draw-r4` and `c14/link-chip`.
+- [ ] 26.12. Card: the words of a block (summary and the like) in another language are text objects with translations, not fields of the contract file (A1 row 9286, M2).
+- [ ] 26.12. Card: the moved blocks leave the contract of the old `fs-kernel-components` in its next head (one home).
