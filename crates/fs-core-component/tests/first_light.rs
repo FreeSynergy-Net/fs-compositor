@@ -7,18 +7,21 @@ fn name(text: &str) -> BlockName {
 }
 
 #[test]
-fn the_first_light_has_exactly_the_six_blocks() {
+fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
     let catalog = Catalog::first_light();
     let names: Vec<&str> = catalog.names().map(BlockName::as_str).collect();
     assert_eq!(
         names,
         [
+            "board",
+            "board-card",
             "detail-page",
             "empty-state",
             "form-field",
             "grid",
             "select",
-            "table"
+            "table",
+            "text"
         ]
     );
 }
@@ -78,4 +81,64 @@ fn the_empty_state_values_match_its_block() {
         block.slot("activate").and_then(|s| s.repeat),
         u32::try_from(MOST_ACTIONS).ok()
     );
+}
+
+#[test]
+fn the_board_values_match_their_blocks() {
+    use fs_core_component::board::{
+        BOARD, Board, BoardCard, BoardColumn, BoardState, CARD, COLOURS, MOST_FACTS,
+    };
+    let catalog = Catalog::first_light();
+    let board = catalog.get(&name(BOARD)).expect("board");
+    assert_eq!(
+        board.slot("card-facts").and_then(|s| s.repeat),
+        u32::try_from(MOST_FACTS).ok()
+    );
+    let card = catalog.get(&name(CARD)).expect("board-card");
+    for variant in 0..COLOURS {
+        let card_value = BoardCard {
+            colour: Some(variant),
+            ..BoardCard::default()
+        };
+        let named = card_value.colour_variant().expect("a variant");
+        assert!(card.variants.contains(&named), "{named}");
+    }
+    assert_eq!(
+        BoardCard {
+            colour: Some(COLOURS),
+            ..BoardCard::default()
+        }
+        .colour_variant(),
+        None
+    );
+    let many = BoardCard {
+        facts: (0..9).map(|n| n.to_string()).collect(),
+        ..BoardCard::default()
+    };
+    assert_eq!(many.shown_facts().len(), MOST_FACTS);
+    let empty = Board {
+        columns: vec![BoardColumn::default()],
+        notice: None,
+    };
+    assert_eq!(empty.state(), Some(BoardState::Empty));
+    let one = Board {
+        columns: vec![BoardColumn {
+            heading: "To do".into(),
+            cards: vec![BoardCard::default()],
+        }],
+        notice: None,
+    };
+    assert_eq!(one.state(), None);
+}
+
+#[test]
+fn every_text_style_is_a_variant_of_the_text_block() {
+    use fs_core_component::text::{BLOCK, TextStyle};
+    let catalog = Catalog::first_light();
+    let block = catalog.get(&name(BLOCK)).expect("text");
+    let named: Vec<&str> = TextStyle::ALL.iter().filter_map(|s| s.variant()).collect();
+    assert_eq!(named.len(), block.variants.len());
+    for v in named {
+        assert!(block.variants.iter().any(|b| b == v), "{v}");
+    }
 }

@@ -2,7 +2,8 @@
 //! it takes), parts, states and variants, as DATA read from the contract file; nothing here draws. A drawer per engine lives in its own
 //! crate and is found by the block name.
 //!
-//! First light: `empty-state`, `form-field`, `select`, `table`, `detail-page` and `grid`.
+//! First light: `empty-state`, `form-field`, `select`, `table`, `detail-page` and `grid`; for the cases of the first goal also `board`,
+//! `board-card` and `text`. The window frame is NOT a block: only the compositor draws it (trusted layer of `fs-core-engine-contract`).
 //!
 //! Pattern: none — this file only declares modules and re-exports the public API.
 
@@ -11,9 +12,11 @@
 #![allow(clippy::must_use_candidate, clippy::module_name_repetitions)]
 
 mod block;
+pub mod board;
 mod catalog;
 pub mod empty_state;
 mod name;
+pub mod text;
 
 pub use block::{Block, Slot};
 pub use catalog::{Catalog, CatalogProblem, FIRST_LIGHT};

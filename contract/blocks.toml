@@ -122,3 +122,44 @@ sizing = "content"
 reads = ["max-content-width", "max-content-height", "min-content-width", "part-size"]
 sets = ["width", "min-width", "max-width", "order", "opacity", "hidden"]
 defaults = {}
+
+[block.board]
+role = "frame"
+# Cards of the kanban board of the Tasks case. The record of a gesture is the card itself; `drop` happens at the board (WCAG 2.5.7: pointer
+# drag and keyboard drop fire the same slot).
+accepts = [
+  { slot = "cards", kind = "records", required = true },
+  { slot = "columns", kind = "grouping", required = true },
+  { slot = "card-title", kind = "value", required = true },
+  { slot = "card-facts", kind = "value", repeat = 4 },
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+  { slot = "drop", kind = "command" },
+  { slot = "quick-add", kind = "command" },
+]
+naming = "own"
+reason = "A board of columns of cards (kanban); no standard name."
+scope = "block"
+summary = "The board: a bar, the notice line and the columns of cards."
+parts = ["root", "bar", "notice", "columns", "column", "column-head", "drop-line", "ghost"]
+states = ["busy", "empty", "refused", "blocked", "disabled", "unsupported"]
+
+[block.board-card]
+accepts = []
+naming = "own"
+reason = "A card of the board: title and one quiet line of facts, no badges; the Open UI Card is the general frame."
+scope = "block"
+summary = "A card of the board: the title and one quiet line; marks for the one under the keyboard, held, carried and locked. The card colour color-0 to color-6 is a variant; its meaning lives in the data, never in the colour alone."
+parts = ["root", "title", "meta"]
+states = ["cursor", "held", "carried", "locked"]
+variants = ["color-0", "color-1", "color-2", "color-3", "color-4", "color-5", "color-6"]
+
+[block.text]
+accepts = []
+naming = "open-ui"
+ref = "text"
+scope = "general"
+summary = "Running text and labels; the variant is the type style (capitals, mono, dim, the four message tones, title, strong)."
+parts = ["run"]
+states = ["default"]
+variants = ["caps", "caps-dim", "mono", "sub", "quiet", "ok", "warning", "info", "error", "title", "strong"]
