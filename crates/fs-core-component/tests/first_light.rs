@@ -15,6 +15,7 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
         [
             "board",
             "board-card",
+            "board-column",
             "detail-page",
             "empty-state",
             "form-field",
@@ -86,7 +87,7 @@ fn the_empty_state_values_match_its_block() {
 #[test]
 fn the_board_values_match_their_blocks() {
     use fs_core_component::board::{
-        BOARD, Board, BoardCard, BoardColumn, BoardState, CARD, COLOURS, MOST_FACTS,
+        BOARD, Board, BoardCard, BoardColumn, BoardState, CARD, COLOURS, COLUMN, MOST_FACTS,
     };
     let catalog = Catalog::first_light();
     let board = catalog.get(&name(BOARD)).expect("board");
@@ -94,6 +95,8 @@ fn the_board_values_match_their_blocks() {
         board.slot("card-facts").and_then(|s| s.repeat),
         u32::try_from(MOST_FACTS).ok()
     );
+    let column = catalog.get(&name(COLUMN)).expect("board-column");
+    assert!(column.has_part("heading") && column.has_part("cards"));
     let card = catalog.get(&name(CARD)).expect("board-card");
     for variant in 0..COLOURS {
         let card_value = BoardCard {

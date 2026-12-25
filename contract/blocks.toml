@@ -138,6 +138,15 @@ summary = "The board: a bar, the notice line and the columns of cards."
 parts = ["root", "bar", "notice", "columns", "column", "column-head", "drop-line", "ghost"]
 states = ["busy", "empty", "refused", "blocked", "disabled", "unsupported"]
 
+[block.board-column]
+accepts = []
+naming = "own"
+reason = "One column of a board with its heading and cards; a block of its own so a drawer can name its parts."
+scope = "block"
+summary = "One column of a board: the heading and the cards below it."
+parts = ["root", "heading", "cards"]
+states = ["default"]
+
 [block.board-card]
 accepts = []
 naming = "own"

@@ -5,6 +5,9 @@
 /// The name of the block `board`.
 pub const BOARD: &str = "board";
 
+/// The name of the block `board-column`.
+pub const COLUMN: &str = "board-column";
+
 /// The name of the block `board-card`.
 pub const CARD: &str = "board-card";
 
