@@ -1,0 +1,124 @@
+[block.detail-page]
+role = "frame"
+mark = "drawn"
+# Gestures as at `card` (see there): `menu` = right click or the Menu key on the page, one entry per `[[action]]` (edit, delete ...); the
+# record of the call is the one the page shows. `activate` is not bound by a click (the page is already open).
+accepts = [
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+forms = ["single-record@^1.2.0"]
+naming = "own"
+reason = "One object opened on its own (a task, a person, an event); ARIA article is too generic to style by."
+scope = "general"
+widget = "DetailPage"
+summary = "The page of one object: head with title and actions, sections, fields."
+summary_de = "Die Seite eines Objekts: Kopf mit Titel und Aktionen, Abschnitte, Felder."
+parts = ["root", "head", "title", "title-text", "face", "summary", "state", "actions", "body", "section", "bar", "pinned"]
+states = ["editing", "busy", "default"]
+places = [
+  { place = "head",    takes = ["form", "value"],  min = 0, max = 1 },
+  { place = "actions", takes = ["command"],        min = 0, max = "n", order = "layout" },
+  { place = "section", takes = ["form", "frame"],  min = 0, max = "n", order = "layout" },
+]
+user = []
+sizing = "fill"
+reads = ["bounds", "content-size"]
+sets = ["width", "min-width", "max-width", "opacity", "hidden"]
+defaults = {}
+
+[block.empty-state]
+role = "state"
+# The action of the empty state ("Create new"): the slot name is the trigger of `[[action]]`, the label comes with the action (its own
+# texts, de and en), so no channel and no place attribute of ours. Since 0.9 the slot takes several bindings (`repeat`): each is one named action,
+# the first is the main one; the description may give an action the condition `needs` = the name of a page scope (`boards`): it is offered
+# only while the page scope has a choice for it, else it is not drawn (the host checks it; the slot only says how many). Like `card`, the record of the call is none (nothing is there yet).
+accepts = [
+  { slot = "activate", kind = "command", repeat = 4 },
+]
+naming = "own"
+reason = "Neither ARIA nor Open UI names the text a list shows when it has nothing to show."
+scope = "general"
+summary = "What a list or page shows when there is nothing: text, optional icon and one or more actions (the main one first; one may need a chosen scope)."
+summary_de = "Was eine Liste oder Seite zeigt, wenn nichts da ist: Text, optional Symbol und eine oder mehrere Aktionen (die Hauptaktion zuerst; eine kann eine gewählte Auswahl brauchen)."
+parts = ["root", "icon", "title", "text", "action"]
+states = ["default"]
+
+[block.form-field]
+accepts = [
+  { slot = "record", kind = "records", cardinality = "single", required = true },
+  { slot = "value", kind = "value", basic = ["any"], role = "input", cardinality = "multiple", within = "record", required = true },
+]
+naming = "own"
+reason = "ARIA role group has no label and value parts; a form row (label, value or input, choices) needs them."
+scope = "general"
+summary = "One row of a form or detail view: label, value or input, choices, a hint. The variant display is a key and value row (a list of facts: the label is the key)."
+summary_de = "Eine Zeile eines Formulars oder einer Detailansicht: Beschriftung, Wert oder Eingabe, Auswahl, Hinweis. Die Variante display ist eine Schlüssel-und-Wert-Zeile (Liste von Angaben: die Beschriftung ist der Schlüssel)."
+parts = ["root", "label", "value", "input", "choices", "hint", "cell"]
+states = ["required", "invalid", "disabled", "focus", "checked"]
+sizing = "content"
+reads = ["max-content-width", "min-content-width", "baseline", "part-size"]
+sets = ["width", "min-width", "max-width", "align", "size-group", "prefix", "suffix", "placeholder", "order", "opacity", "hidden"]
+defaults = { min-width = "12em", max-width = "40em" }
+variants = ["display"]
+
+[block.grid]
+mark = "drawn"
+accepts = [
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+naming = "aria"
+ref = "grid"
+scope = "general"
+widget = "Grid"
+summary = "Rows and columns the person moves through with keys: the list view with head, rows and cells."
+summary_de = "Zeilen und Spalten, durch die man mit Tasten geht: die Listenansicht mit Kopf, Zeilen und Zellen."
+parts = ["root", "head", "row", "row-head", "cell", "mark", "edge", "empty", "failed"]
+states = ["selected", "hover", "focus", "current", "open", "busy"]
+variants = ["sortable", "cells-hold", "headless"]
+
+[block.select]
+mark = "drawn"
+accepts = [
+  { slot = "options", kind = "records", required = true },
+  { slot = "option-label", kind = "value", basic = ["text"], role = "compact", within = "options", required = true },
+  { slot = "create", kind = "command" },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+naming = "open-ui"
+ref = "select"
+scope = "general"
+widget = "Select"
+summary = "A button that shows the chosen record of a source and opens the list of all of them; the choice is the scope of the page. With none: an offer to create one. What it can do is set by properties, not by new blocks: `multiple` (several choices: chips and a list that stays open), `filter` (typing narrows the list), `suggest` (a text field with a proposal). Forms sets them by the kind of the source (a small fixed list: none; a variable source of records: `filter`); a program never sees the difference. With `multiple` the list narrows by typing; for one choice, until the control can, `filter` is told as `unsupported`, not faked; `suggest` is a text field that shows the rest of a matching name greyed (Tab, right arrow or End take it) and takes the option whose name is typed. While the source is fetched (or failed) and there is no option yet, the state is `busy` (or the reason) and nothing is offered to create. The attribute `after-removal` (`first` by default, or `none`) says what is chosen when the chosen record is gone: the first one left, or nothing; a page scope that stands on a record that is no option any more is taken back the same way. The attribute `at-start` (`none` by default, or `first`) says what is chosen at the start while the page has no choice: nothing, or the first record; it is asked once, at the first ready reading with records, and not with `multiple`."
+summary_de = "Ein Knopf, der den gewählten Datensatz einer Quelle zeigt und die Liste aller öffnet; die Wahl ist der Scope der Seite. Ohne Einträge: Angebot, einen anzulegen. Was er kann, bestimmen Eigenschaften, nicht neue Blöcke: `multiple` (mehrere Auswahlen: Chips und eine Liste, die offen bleibt), `filter` (Tippen engt die Liste ein), `suggest` (Textfeld mit Vorschlag). Forms setzt sie nach Art der Quelle (kleine feste Liste: keine; veränderliche Quelle von Datensätzen: `filter`); ein Programm merkt den Unterschied nie. Bei `multiple` engt Tippen die Liste ein; bei einer Auswahl wird `filter`, solange das Bedienelement es nicht kann, als `unsupported` gemeldet, nicht vorgetäuscht; `suggest` ist ein Textfeld, das den Rest eines passenden Namens grau zeigt (Tab, Pfeil rechts oder Ende übernehmen ihn) und die Option mit dem getippten Namen übernimmt. Solange die Quelle lädt (oder fehlschlug) und es noch keine Option gibt, gilt `busy` (oder der Grund) und es wird kein Anlegen angeboten. Das Attribut `after-removal` (Vorgabe `first`, oder `none`) sagt, was gewählt wird, wenn der gewählte Datensatz wegfällt: der erste übrige oder nichts; ein Seiten-Scope, der auf einem Datensatz steht, der keine Option mehr ist, wird genauso zurückgenommen. Das Attribut `at-start` (Vorgabe `none`, oder `first`) sagt, was beim Start gewählt wird, solange die Seite keine Wahl hat: nichts oder der erste Datensatz; es wird einmal gefragt, beim ersten fertigen Lesen mit Datensätzen, und nicht bei `multiple`."
+parts = ["root", "trigger", "value", "icon", "listbox", "option", "label", "mark", "create"]
+states = ["default", "hover", "focus", "open", "selected", "current", "disabled", "unsupported", "busy", "empty"]
+sets = ["multiple", "filter", "suggest", "after-removal", "at-start"]
+
+[block.table]
+mark = "drawn"
+accepts = [
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+# A kind of `list` (H-2 W5): the new component `TableComponent` (`fs-components-lists`, `table::kind`) extends it and adds the widths of the columns
+# as parked view state; the old view of this block (`widget = "Table"`) stays until the new one draws the head too.
+extends = ["list"]
+has = ["shows-many", "pages"]
+naming = "aria"
+ref = "table"
+scope = "general"
+widget = "Table"
+summary = "Static rows and columns for reading (a table in a text, a table of packages)."
+summary_de = "Feste Zeilen und Spalten zum Lesen (Tabelle im Text, Tabelle von Paketen)."
+parts = ["root", "caption", "head", "row", "cell", "rowhead"]
+states = ["hover", "selected"]
+sizing = "content"
+reads = ["max-content-width", "max-content-height", "min-content-width", "part-size"]
+sets = ["width", "min-width", "max-width", "order", "opacity", "hidden"]
+defaults = {}
