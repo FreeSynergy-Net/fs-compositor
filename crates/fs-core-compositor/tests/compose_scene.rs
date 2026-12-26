@@ -86,15 +86,16 @@ fn a_secret_is_masked_and_no_record_id_or_secret_value_is_in_the_scene() {
     }
 }
 
+fn walk(node: &Node, seen: &mut Vec<u64>) {
+    seen.push(node.id.value());
+    node.children.iter().for_each(|child| walk(child, seen));
+}
+
 #[test]
 fn node_ids_are_opaque_counters_in_the_client_range() {
     let case = Case::tasks();
     let composed = compose(&case.input()).unwrap();
     let mut seen = Vec::new();
-    fn walk(node: &Node, seen: &mut Vec<u64>) {
-        seen.push(node.id.value());
-        node.children.iter().for_each(|child| walk(child, seen));
-    }
     walk(&composed.scene().root, &mut seen);
     assert_eq!(seen, [1, 2, 3, 4]);
     composed.scene().check().unwrap();

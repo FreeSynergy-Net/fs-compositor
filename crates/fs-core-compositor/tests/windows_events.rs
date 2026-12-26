@@ -25,7 +25,10 @@ fn the_event_ring_is_bounded_and_an_old_cursor_is_an_event_gap() {
     // 70 events in a ring of 64: the oldest kept is number 6.
     let now = a.events(EventCursor::at(6)).unwrap().next;
     assert_eq!(now, EventCursor::at(70));
-    assert!(a.events(now).unwrap().events.is_empty());
+    assert_eq!(
+        a.events(now).unwrap().events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
     assert_eq!(code(a.events(now.after(1))), EngineCode::EventCursorBad);
     a.raise(a.status().windows[0].window).unwrap();
     let window = a.open(request(&anna)).unwrap();
@@ -129,7 +132,10 @@ fn polling_from_next_gets_only_new_events() {
         [EngineEvent::WindowClosed { .. }]
     ));
     assert_eq!(second.next, EventCursor::at(2));
-    assert!(a.events(second.next).unwrap().events.is_empty());
+    assert_eq!(
+        a.events(second.next).unwrap().events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
 }
 
 #[test]
@@ -170,5 +176,8 @@ fn the_next_cursor_does_not_move_when_only_another_subject_acts() {
     b.open(request(&ben)).unwrap();
     let after = a.events(before).unwrap();
     assert_eq!(after.next, before);
-    assert!(after.events.is_empty());
+    assert_eq!(
+        after.events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
 }

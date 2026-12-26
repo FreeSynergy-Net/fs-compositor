@@ -98,5 +98,8 @@ fn the_scan_catches_a_forbidden_name() {
     .map(|name| (*name).to_owned())
     .collect();
     assert_eq!(forbidden_names(&mutants), mutants);
-    assert!(forbidden_names(&["open".to_owned(), "window-unknown".to_owned()]).is_empty());
+    assert_eq!(
+        forbidden_names(&["open".to_owned(), "window-unknown".to_owned()]),
+        [] as [std::string::String; 0]
+    );
 }

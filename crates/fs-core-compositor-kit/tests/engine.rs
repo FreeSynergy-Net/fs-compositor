@@ -74,7 +74,10 @@ fn status_and_events_show_only_the_windows_of_the_subject() {
     assert_eq!(status.windows.len(), 1);
     assert_eq!(status.windows[0].actor, ActorRef(anna));
     assert_eq!(a.events(EventCursor::first()).unwrap().events.len(), 1);
-    assert!(engine.as_plain_starter().status().windows.is_empty());
+    assert_eq!(
+        engine.as_plain_starter().status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
 }
 
 #[test]
@@ -114,7 +117,10 @@ fn close_answers_the_state_and_an_ok_exit() {
     let closed = a.close(window).unwrap();
     assert_eq!(closed.exit, WindowExit::Ok);
     assert_eq!(closed.state.target.kind, reference("urn:fs:form:me:1"));
-    assert!(a.status().windows.is_empty());
+    assert_eq!(
+        a.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert!(a.raise(window).is_err());
 }
 
@@ -166,7 +172,10 @@ fn the_event_ring_is_bounded_and_an_old_cursor_is_an_event_gap() {
     // 70 events in a ring of 64: the oldest kept is number 6.
     let now = a.events(EventCursor::at(6)).unwrap().next;
     assert_eq!(now, EventCursor::at(70));
-    assert!(a.events(now).unwrap().events.is_empty());
+    assert_eq!(
+        a.events(now).unwrap().events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
     assert_eq!(code(a.events(now.after(1))), EngineCode::EventCursorBad);
     a.raise(a.status().windows[0].window).unwrap();
     let window = a.open(request(&anna)).unwrap();
@@ -236,7 +245,10 @@ fn polling_from_next_gets_only_new_events() {
         [EngineEvent::WindowClosed { .. }]
     ));
     assert_eq!(second.next, EventCursor::at(2));
-    assert!(a.events(second.next).unwrap().events.is_empty());
+    assert_eq!(
+        a.events(second.next).unwrap().events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
 }
 
 #[test]
@@ -274,5 +286,8 @@ fn the_next_cursor_does_not_move_when_only_another_subject_acts() {
     b.open(request(&ben)).unwrap();
     let after = a.events(before).unwrap();
     assert_eq!(after.next, before);
-    assert!(after.events.is_empty());
+    assert_eq!(
+        after.events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
 }

@@ -48,7 +48,10 @@ fn status_and_events_show_only_the_windows_of_the_subject() {
     assert_eq!(status.windows.len(), 1);
     assert_eq!(status.windows[0].actor, ActorRef(anna));
     assert_eq!(a.events(EventCursor::first()).unwrap().events.len(), 1);
-    assert!(table.as_plain_starter().status().windows.is_empty());
+    assert_eq!(
+        table.as_plain_starter().status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert_eq!(
         code(table.as_plain_starter().events(EventCursor::first())),
         EngineCode::DelegationRequired
@@ -94,7 +97,10 @@ fn close_answers_the_state_and_an_ok_exit() {
     let closed = a.close(window).unwrap();
     assert_eq!(closed.exit, WindowExit::Ok);
     assert_eq!(closed.state.target.kind, reference("urn:fs:form:me:1"));
-    assert!(a.status().windows.is_empty());
+    assert_eq!(
+        a.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert!(a.raise(window).is_err());
 }
 

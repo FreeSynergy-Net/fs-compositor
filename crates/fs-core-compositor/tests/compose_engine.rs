@@ -61,7 +61,10 @@ fn a_failing_engine_refuses_with_compose_failed_and_forgets_the_new_surface() {
         1,
         "the surface made for the failed window is forgotten"
     );
-    assert!(a.status().windows.is_empty());
+    assert_eq!(
+        a.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
 }
 
 #[test]
@@ -77,7 +80,10 @@ fn a_connection_that_is_not_the_compositors_gets_no_trusted_layer_through() {
     let a = fake.compositor.as_subject(anna.clone());
     let refusal = a.open(request(&anna)).unwrap_err();
     assert_eq!(refusal.code(), EngineCode::ComposeFailed);
-    assert!(fake.engine.drawn().is_empty());
+    assert_eq!(
+        fake.engine.drawn(),
+        [] as [fs_core_engine_contract::Scene; 0]
+    );
 }
 
 #[test]

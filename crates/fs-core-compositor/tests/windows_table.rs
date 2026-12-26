@@ -30,10 +30,16 @@ fn two_programs_open_in_the_same_compositor_and_both_are_listed() {
     assert_eq!(listed[1].frontend, other_frontend());
     // A second subject of the same compositor sees neither, and cannot touch them.
     let b = fake.compositor.as_subject(ben);
-    assert!(b.status().windows.is_empty());
+    assert_eq!(
+        b.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert_eq!(code(b.close(first)), EngineCode::WindowUnknown);
     assert_eq!(code(b.raise(second)), EngineCode::WindowUnknown);
-    assert!(b.events(EventCursor::first()).unwrap().events.is_empty());
+    assert_eq!(
+        b.events(EventCursor::first()).unwrap().events,
+        [] as [fs_core_compositor_contract::EngineEvent; 0]
+    );
 }
 
 #[test]
@@ -134,7 +140,10 @@ fn a_denied_open_or_restore_refuses_and_changes_nothing() {
         code(a.open_target(None, target_of(frontend()))),
         EngineCode::RestoreRefused
     );
-    assert!(a.status().windows.is_empty());
+    assert_eq!(
+        a.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert_eq!(
         a.events(EventCursor::first()).unwrap().events.len(),
         2,

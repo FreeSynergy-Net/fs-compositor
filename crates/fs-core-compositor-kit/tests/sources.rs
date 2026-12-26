@@ -85,7 +85,10 @@ fn a_connection_of_window_a_cannot_read_for_window_b() {
 #[test]
 fn a_module_that_is_not_admitted_for_the_window_cannot_be_connected() {
     let link = link();
-    assert!(link.admitted(&window(3), &caller("starter")).is_empty());
+    assert_eq!(
+        link.admitted(&window(3), &caller("starter")),
+        [] as [fs_core_compositor_sources::Admitted; 0]
+    );
     let refused = link
         .connect(&window(3), &caller("starter"), &module(), &limits())
         .err()
@@ -123,7 +126,10 @@ fn a_module_admitted_for_one_caller_is_not_readable_by_another() {
     };
     link.admit_for_caller(caller("starter"), admitted, 3, Vec::new());
     assert_eq!(link.admitted(&window(1), &caller("starter")).len(), 1);
-    assert!(link.admitted(&window(1), &caller("ai-seat")).is_empty());
+    assert_eq!(
+        link.admitted(&window(1), &caller("ai-seat")),
+        [] as [fs_core_compositor_sources::Admitted; 0]
+    );
     let refused = link
         .connect(&window(1), &caller("ai-seat"), &module(), &limits())
         .err()

@@ -115,7 +115,10 @@ fn navigating_draws_the_same_surface_with_the_new_frontend() {
         .unwrap();
     let log = fake.draw.log();
     assert_eq!(log.drawn[0], log.drawn[1]);
-    assert!(fake.engine.drawn()[1].root.children[0].children.is_empty());
+    assert_eq!(
+        fake.engine.drawn()[1].root.children[0].children,
+        [] as [fs_core_engine_contract::Node; 0]
+    );
 }
 
 #[test]
@@ -157,7 +160,10 @@ fn input_is_per_window_a_press_in_another_window_never_reaches_this_windows_node
         a.input(other, press(10, 60)).unwrap(),
         InputOutcome::Ignored
     );
-    assert!(fake.sink.handed().is_empty());
+    assert_eq!(
+        fake.sink.handed(),
+        [] as [fs_core_compositor_kit::HandedOff; 0]
+    );
     assert!(matches!(
         a.input(tasks, press(10, 60)).unwrap(),
         InputOutcome::HandedOff(_)
@@ -186,7 +192,10 @@ fn other_gestures_and_misses_hand_nothing_and_the_frame_is_the_compositors() {
         bar,
         InputOutcome::Trusted(CompositorEvent::Trusted { event, .. }) if event.node == TrustedNodeId::SAFE_ZONE
     ));
-    assert!(fake.sink.handed().is_empty());
+    assert_eq!(
+        fake.sink.handed(),
+        [] as [fs_core_compositor_kit::HandedOff; 0]
+    );
 }
 
 #[test]
@@ -237,7 +246,10 @@ fn the_door_still_gates_everything_nothing_is_drawn_for_a_denied_open() {
     let a = fake.compositor.as_subject(anna.clone());
     assert!(a.open(request(&anna)).is_err());
     assert!(a.open_target(None, target_of(other_frontend())).is_err());
-    assert!(fake.draw.log().drawn.is_empty());
+    assert_eq!(
+        fake.draw.log().drawn,
+        [] as [fs_core_engine_contract::DrawTarget; 0]
+    );
 }
 
 #[test]
@@ -260,7 +272,10 @@ fn a_block_the_engine_cannot_draw_refuses_the_open_with_its_reason_and_draws_not
             .map(|(_, value)| value),
         Some(&fs_core_code::Param::Text("block-unsupported".to_owned()))
     );
-    assert!(fake.draw.log().drawn.is_empty());
+    assert_eq!(
+        fake.draw.log().drawn,
+        [] as [fs_core_engine_contract::DrawTarget; 0]
+    );
     assert!(
         a.status().windows.is_empty(),
         "a refused open changes nothing"

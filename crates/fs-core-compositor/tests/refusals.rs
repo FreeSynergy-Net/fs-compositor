@@ -19,10 +19,21 @@ fn the_minimal_description_reads() {
     );
 }
 
+type Row = (&'static str, &'static str, &'static str, DescriptionCode);
+
+fn assert_refused(rows: &[Row]) {
+    for (name, from, to, expected) in rows {
+        assert_eq!(
+            read(&minimal_with(from, to)).unwrap_err(),
+            *expected,
+            "{name}"
+        );
+    }
+}
+
 #[test]
-fn each_change_is_refused_with_its_code() {
-    let two_selectors = "source = 1\n\n[[page.place.bind]]\nelem = \"bind:a\"\nslot = \"records\"\nnth = 0\nlock = true\ngrouping = \"g\"\n\n[[action]]";
-    let rows: [(&str, &str, &str, DescriptionCode); 22] = [
+fn a_malformed_text_is_refused_with_its_code() {
+    let rows: [Row; 6] = [
         (
             "unknown key at the top",
             "id = \"demo\"",
@@ -53,6 +64,19 @@ fn each_change_is_refused_with_its_code() {
             "id = \"Demo\"",
             DescriptionCode::NameBad,
         ),
+        (
+            "sample too deep",
+            "[[source]]",
+            "[sample.a.b.c.d.e.f.g.h.i.j]\nx = 1\n\n[[source]]",
+            DescriptionCode::SampleTooDeep,
+        ),
+    ];
+    assert_refused(&rows);
+}
+
+#[test]
+fn an_unknown_word_or_version_is_refused_with_its_code() {
+    let rows: [Row; 9] = [
         (
             "unknown frame word",
             "frame = \"workbench\"",
@@ -96,6 +120,26 @@ fn each_change_is_refused_with_its_code() {
             DescriptionCode::KindUnsupported,
         ),
         (
+            "schema 4 with exec",
+            "id = \"demo\"",
+            "id = \"demo\"\nexec = \"fs-forms-run\"",
+            DescriptionCode::ExecNotInSchema4,
+        ),
+        (
+            "schema 3 without exec",
+            "schema = 4",
+            "schema = 3",
+            DescriptionCode::KeyMissing,
+        ),
+    ];
+    assert_refused(&rows);
+}
+
+#[test]
+fn a_wrong_place_source_or_action_is_refused_with_its_code() {
+    let two_selectors = "source = 1\n\n[[page.place.bind]]\nelem = \"bind:a\"\nslot = \"records\"\nnth = 0\nlock = true\ngrouping = \"g\"\n\n[[action]]";
+    let rows: [Row; 7] = [
+        (
             "block and frame",
             "block = \"grid\"",
             "block = \"grid\"\nframe = \"split\"",
@@ -137,32 +181,8 @@ fn each_change_is_refused_with_its_code() {
             "at = \"block:main/none\"\ntrigger",
             DescriptionCode::ActionTargetUnknown,
         ),
-        (
-            "schema 4 with exec",
-            "id = \"demo\"",
-            "id = \"demo\"\nexec = \"fs-forms-run\"",
-            DescriptionCode::ExecNotInSchema4,
-        ),
-        (
-            "schema 3 without exec",
-            "schema = 4",
-            "schema = 3",
-            DescriptionCode::KeyMissing,
-        ),
-        (
-            "sample too deep",
-            "[[source]]",
-            "[sample.a.b.c.d.e.f.g.h.i.j]\nx = 1\n\n[[source]]",
-            DescriptionCode::SampleTooDeep,
-        ),
     ];
-    for (name, from, to, expected) in rows {
-        assert_eq!(
-            read(&minimal_with(from, to)).unwrap_err(),
-            expected,
-            "{name}"
-        );
-    }
+    assert_refused(&rows);
 }
 
 #[test]

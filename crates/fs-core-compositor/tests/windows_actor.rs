@@ -32,7 +32,10 @@ fn the_subject_may_but_the_actor_may_not_is_refused_and_nothing_is_drawn() {
     assert!(ai.open(request(&anna)).is_err());
     assert!(ai.render(target(), small(), look()).is_err());
     assert_eq!(fake.draw.log().drawn.len(), 0);
-    assert!(ai.status().windows.is_empty());
+    assert_eq!(
+        ai.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     // The same subject through the ordinary starter is allowed: only the actor differs.
     assert!(
         fake.compositor
@@ -137,7 +140,10 @@ fn a_repeated_window_id_is_refused_and_the_window_that_is_there_is_untouched() {
         fs_core_compositor_contract::EngineCode::NotReady
     );
     assert_eq!(a.status(), before);
-    assert!(b.status().windows.is_empty());
+    assert_eq!(
+        b.status().windows,
+        [] as [fs_core_compositor_contract::WindowStatus; 0]
+    );
     assert!(b.raise(window).is_err(), "ben cannot reach anna's window");
     let log = fake.draw.log();
     assert_eq!(log.drawn.len(), 1, "only anna's window was ever drawn");

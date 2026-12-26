@@ -82,7 +82,10 @@ fn an_ai_press_in_a_starter_drawn_window_redraws_it_with_the_mark_before_the_han
     assert_eq!(last_mark(&fake), Some(AiMark::Present));
     let handed = fake.sink.handed();
     assert_eq!(handed.len(), 1);
-    assert!(handed[0].actor.kind() == fs_core_compositor::windows::ActorKind::Ai);
+    assert_eq!(
+        handed[0].actor.kind(),
+        fs_core_compositor::windows::ActorKind::Ai
+    );
     // A second AI word does not draw again: the mark is already there.
     ai.input(window, press_item()).unwrap();
     assert_eq!(fake.engine.drawn().len(), drawn_before + 1);
@@ -157,7 +160,10 @@ fn an_item_without_a_record_id_hands_nothing() {
         a.input(window, press(10, 30)).unwrap(),
         InputOutcome::Ignored
     );
-    assert!(fake.sink.handed().is_empty());
+    assert_eq!(
+        fake.sink.handed(),
+        [] as [fs_core_compositor_kit::HandedOff; 0]
+    );
 }
 
 #[test]
