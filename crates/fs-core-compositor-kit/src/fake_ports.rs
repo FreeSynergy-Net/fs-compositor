@@ -9,13 +9,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_compositor::compose::ProgramIdentity;
-use fs_core_compositor::description::Description;
+use fs_core_compositor::description::{Description, Name};
 use fs_core_compositor::windows::{
-    Actor, ActorName, Clock, DescriptionSource, Door, Moment, NonceSource, Resolved,
+    Actor, ActorName, Clock, DescriptionSource, Door, Moment, NonceSource, Resolved, Views,
 };
 use fs_core_compositor_contract::{
     EngineCode, EngineRefusal, FrontendRef, Target, WindowState, refuse,
 };
+use fs_core_compositor_sources::Caller;
 use fs_core_engine_contract::{DisplayText, IconName};
 use fs_core_value::PersonRef;
 
@@ -252,5 +253,64 @@ impl NonceSource for FakeNonceSource {
     fn fresh(&self) -> u64 {
         self.constant
             .unwrap_or_else(|| self.next.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+}
+
+/// Live views a test sets and changes: a view shows the text last set for its name, and nothing before. Clones share the texts.
+#[derive(Clone, Debug, Default)]
+pub struct FakeViews {
+    shown: Arc<Mutex<HashMap<String, String>>>,
+    hidden_from_ai: Arc<Mutex<std::collections::HashSet<String>>>,
+}
+
+impl FakeViews {
+    /// No view shows anything.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The view `name` shows `text` from now on.
+    ///
+    /// # Panics
+    /// When the lock of another test thread was poisoned.
+    pub fn show(&self, name: &str, text: &str) {
+        self.shown
+            .lock()
+            .expect("fake views lock")
+            .insert(name.to_owned(), text.to_owned());
+    }
+}
+
+impl FakeViews {
+    /// The view `name` shows nothing to an AI actor (a ceiling of the AI seat), while a starter still reads it.
+    ///
+    /// # Panics
+    /// When the lock of another test thread was poisoned.
+    pub fn hide_from_ai(&self, name: &str) {
+        self.hidden_from_ai
+            .lock()
+            .expect("fake views lock")
+            .insert(name.to_owned());
+    }
+}
+
+impl Views for FakeViews {
+    fn text(&self, caller: &Caller, view: &Name) -> Option<String> {
+        let ai = caller.actor.0.starts_with("ai:");
+        if ai
+            && self
+                .hidden_from_ai
+                .lock()
+                .expect("fake views lock")
+                .contains(view.as_str())
+        {
+            return None;
+        }
+        self.shown
+            .lock()
+            .expect("fake views lock")
+            .get(view.as_str())
+            .cloned()
     }
 }

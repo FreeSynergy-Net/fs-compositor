@@ -6,7 +6,9 @@
 //! Written with AI help (Claude Sonnet 5.5).
 #![allow(dead_code)] // each test file uses a part
 
-use fs_core_compositor::compose::{BlockSupport, ComposeInput, ComposeSettings, ProgramIdentity};
+use fs_core_compositor::compose::{
+    BlockSupport, ComposeInput, ComposeSettings, LiveTexts, ProgramIdentity,
+};
 use fs_core_compositor::description::{Description, KnownBlocks, ReadLimits, read_description};
 use fs_core_compositor_contract::{Size, SizeCeiling, WindowData};
 use fs_core_compositor_sources::FormData;
@@ -171,6 +173,7 @@ pub struct Case {
     pub data: WindowData,
     pub ai: bool,
     pub size: Size,
+    pub views: LiveTexts,
 }
 
 impl Case {
@@ -184,6 +187,7 @@ impl Case {
             data: WindowData::Real,
             ai: false,
             size: size(400, 224),
+            views: LiveTexts::none(),
         }
     }
 
@@ -192,6 +196,7 @@ impl Case {
             description: &self.description,
             page: 0,
             forms: &self.forms,
+            views: &self.views,
             supported: &self.supported,
             size: self.size,
             data: self.data,

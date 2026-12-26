@@ -51,11 +51,13 @@ fn bind(row: &mut Fields) -> Found<Bind> {
     let order = row.typed("order", "name", Name::parse)?;
     let command = row.typed("command", "command", CommandName::parse)?;
     let lock = row.flag("lock")?.unwrap_or(false);
+    let view = row.typed("view", "name", Name::parse)?;
     let chosen = u8::from(field.is_some())
         + u8::from(grouping.is_some())
         + u8::from(order.is_some())
         + u8::from(command.is_some())
-        + u8::from(lock);
+        + u8::from(lock)
+        + u8::from(view.is_some());
     if chosen > 1 {
         return Err(refuse_at(DescriptionCode::BindSelectorTwice, row.at()));
     }
@@ -68,7 +70,7 @@ fn bind(row: &mut Fields) -> Found<Bind> {
         (_, _, Some(name), _) => BindFrom::Order(name),
         (_, _, _, Some(name)) => BindFrom::Command(name),
         _ if lock => BindFrom::Lock,
-        _ => BindFrom::Records,
+        _ => view.map_or(BindFrom::Records, BindFrom::View),
     };
     if role.is_some() && !matches!(from, BindFrom::Field { .. }) {
         return Err(row.fail(DescriptionCode::KeyUnknown, "role"));

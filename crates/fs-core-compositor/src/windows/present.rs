@@ -16,9 +16,9 @@ use fs_core_engine_contract::{DrawTarget, Frame};
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::connection::Drawer;
-use super::ports::{DescriptionSource, Resolved};
+use super::ports::{DescriptionSource, Resolved, Views};
 use super::table::Drawn;
-use crate::compose::{ComposeInput, compose, source_form};
+use crate::compose::{ComposeInput, LiveTexts, compose, source_form, view_names};
 use crate::description::Description;
 
 fn failed(reason: &str) -> EngineRefusal {
@@ -109,10 +109,24 @@ impl<P: Ports> StampedView<P> {
         let marked = marked || actor.kind() == ActorKind::Ai;
         let caller = caller_of(&self.subject()?, actor);
         let forms = self.read_sources(&description, window, &caller);
+        let views = description
+            .pages
+            .first()
+            .map_or_else(LiveTexts::none, |page| {
+                view_names(page)
+                    .into_iter()
+                    .fold(LiveTexts::none(), |texts, name| {
+                        match shared.views.text(&caller, &name) {
+                            Some(shown) => texts.with(name, shown),
+                            None => texts,
+                        }
+                    })
+            });
         let composed = compose(&ComposeInput {
             description: &description,
             page: 0,
             forms: &forms,
+            views: &views,
             supported: &shared.supported,
             size: state.size,
             data: state.data,

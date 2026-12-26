@@ -5,7 +5,6 @@ members = [
     "crates/fs-core-compositor-sources",
     "crates/fs-core-compositor-kit",
     "crates/fs-core-compositor",
-    "crates/fs-core-compositor-module-link",
 ]
 
 [workspace.package]

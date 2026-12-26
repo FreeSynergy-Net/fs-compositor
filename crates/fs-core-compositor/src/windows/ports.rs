@@ -8,10 +8,11 @@
 use std::time::Duration;
 
 use fs_core_compositor_contract::{EngineRefusal, FrontendRef, Target, WindowState};
+use fs_core_compositor_sources::Caller;
 use fs_core_value::PersonRef;
 
 use crate::compose::ProgramIdentity;
-use crate::description::Description;
+use crate::description::{Description, Name};
 
 use super::actor::Actor;
 
@@ -105,4 +106,16 @@ pub trait Clock: Send + Sync {
 pub trait NonceSource: Send + Sync {
     /// A nonce never given before by this source.
     fn fresh(&self) -> u64;
+}
+
+/// The live views of the person session: the text a named view shows now (a clock reads as a time text, for example). The compositor
+/// asks by the name a description binds and knows no object, program or module behind it.
+///
+/// Pattern: Port (pull). The compositor asks again on every draw, so the rate of a changing view is the rate of the draws a caller makes;
+/// no push, no timer and no diff live in the display.
+pub trait Views: Send + Sync {
+    /// The text the view `view` shows now to `caller` (the person of the window AND the actor of this word, the same caller the forms of
+    /// the draw are read for, so the rights of an AI seat apply); `None` when there is no such view or the caller may not read it (the
+    /// slot then stays empty, the window still opens).
+    fn text(&self, caller: &Caller, view: &Name) -> Option<String>;
 }

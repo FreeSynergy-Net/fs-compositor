@@ -14,6 +14,7 @@ use fs_core_engine_contract::{
 };
 
 use super::layout::Rect;
+use super::live::LiveTexts;
 use super::records::{Field, Record};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Route;
@@ -30,6 +31,8 @@ pub(crate) struct Build<'a> {
     pub(crate) settings: &'a ComposeSettings,
     /// The records by source, at index source number - 1.
     pub(crate) records: &'a [Vec<Record>],
+    /// What the live views show now.
+    pub(crate) views: &'a LiveTexts,
     pub(crate) next: u64,
     pub(crate) routes: HashMap<NodeId, Route>,
 }
@@ -160,6 +163,17 @@ impl Build<'_> {
         for (key, name) in [(&block.title, "title"), (&block.text, "text")] {
             if let Some(shown) = key.as_ref().and_then(|key| self.message(key)) {
                 node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
+            }
+        }
+        // A slot bound to a live view shows the text the view shows now; a view that shows nothing leaves the slot empty.
+        for bind in &block.binds {
+            if let BindFrom::View(view) = &bind.from
+                && let Some(shown) = self.views.get(view)
+                && !shown.is_empty()
+                && let Ok(shown) = DisplayText::new(shown)
+            {
+                // A text the display refuses (empty, too long) leaves the slot empty; it never fails the window.
+                node = node.with_slot(bind.slot.clone(), SlotValue::Text(shown));
             }
         }
         let command = self

@@ -31,4 +31,4 @@ pub use limits::{
     CompositorLimits, QUIET_TIME_CODE_FLOOR, RING_CODE_CEILING, SUBJECTS_CODE_CEILING,
     WINDOWS_CODE_CEILING,
 };
-pub use ports::{Clock, DescriptionSource, Door, Moment, NonceSource, Resolved};
+pub use ports::{Clock, DescriptionSource, Door, Moment, NonceSource, Resolved, Views};

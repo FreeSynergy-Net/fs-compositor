@@ -218,6 +218,8 @@ pub enum BindFrom {
     Command(CommandName),
     /// The lock of the record.
     Lock,
+    /// A live view: the text the view shows now fills the slot (the name is data of the description; the compositor knows no view).
+    View(Name),
 }
 
 /// An action of a trigger.

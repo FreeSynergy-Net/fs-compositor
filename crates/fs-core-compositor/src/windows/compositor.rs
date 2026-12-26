@@ -19,7 +19,7 @@ use fs_core_compositor_sources::ModuleLink;
 
 use super::action::ActionSink;
 use super::connection::Drawer;
-use super::ports::{Clock, DescriptionSource, Door, NonceSource};
+use super::ports::{Clock, DescriptionSource, Door, NonceSource, Views};
 use super::table::Table;
 
 /// The set of ports one compositor is built from (a bundle of associated types, so the compositor has ONE type parameter).
@@ -38,10 +38,12 @@ pub trait Ports: 'static {
     type Sink: ActionSink;
     /// The source of nonces for window ids.
     type Ids: NonceSource;
+    /// The live views.
+    type Views: Views;
 }
 
-/// The default bundle: the seven ports as plain type parameters.
-pub struct PortSet<D, G, C, W, L, S, I>(
+/// The default bundle: the eight ports as plain type parameters.
+pub struct PortSet<D, G, C, W, L, S, I, V>(
     PhantomData<D>,
     PhantomData<G>,
     PhantomData<C>,
@@ -49,9 +51,10 @@ pub struct PortSet<D, G, C, W, L, S, I>(
     PhantomData<L>,
     PhantomData<S>,
     PhantomData<I>,
+    PhantomData<V>,
 );
 
-impl<D, G, C, W, L, S, I> Ports for PortSet<D, G, C, W, L, S, I>
+impl<D, G, C, W, L, S, I, V> Ports for PortSet<D, G, C, W, L, S, I, V>
 where
     D: DescriptionSource + 'static,
     G: Door + 'static,
@@ -60,6 +63,7 @@ where
     L: ModuleLink + Send + Sync + 'static,
     S: ActionSink + 'static,
     I: NonceSource + 'static,
+    V: Views + 'static,
 {
     type Descriptions = D;
     type Door = G;
@@ -68,6 +72,7 @@ where
     type Link = L;
     type Sink = S;
     type Ids = I;
+    type Views = V;
 }
 
 /// The port values a compositor is built from.
@@ -86,6 +91,8 @@ pub struct Parts<P: Ports> {
     pub sink: P::Sink,
     /// The source of nonces for window ids.
     pub ids: P::Ids,
+    /// The live views.
+    pub views: P::Views,
 }
 
 pub(crate) struct Shared<P: Ports> {
@@ -96,6 +103,7 @@ pub(crate) struct Shared<P: Ports> {
     pub(crate) link: P::Link,
     pub(crate) sink: P::Sink,
     pub(crate) ids: P::Ids,
+    pub(crate) views: P::Views,
     pub(crate) limits: CompositorLimits,
     pub(crate) settings: ComposeSettings,
     pub(crate) supported: BlockSupport,
@@ -137,6 +145,7 @@ impl<P: Ports> Compositor<P> {
                 link: parts.link,
                 sink: parts.sink,
                 ids: parts.ids,
+                views: parts.views,
                 limits,
                 settings,
                 supported,

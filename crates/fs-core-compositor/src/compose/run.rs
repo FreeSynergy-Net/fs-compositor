@@ -14,6 +14,7 @@ use fs_core_value::Reference;
 use super::build::Build;
 use super::face::{ProgramIdentity, layer};
 use super::layout::Rect;
+use super::live::LiveTexts;
 use super::records::{Record, read_records};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Composed;
@@ -47,6 +48,8 @@ pub struct ComposeInput<'a> {
     pub page: usize,
     /// The forms read for this window through the sources port (`read_forms`).
     pub forms: &'a [FormData],
+    /// What the live views show now (read once per draw by the caller).
+    pub views: &'a LiveTexts,
     /// What the engine can draw.
     pub supported: &'a BlockSupport,
     /// The size of the window.
@@ -115,6 +118,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         supported: input.supported,
         settings,
         records: &by_source,
+        views: input.views,
         next: 0,
         routes: HashMap::new(),
     };

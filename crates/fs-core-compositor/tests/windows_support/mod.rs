@@ -16,7 +16,7 @@ use fs_core_compositor_contract::{
 };
 use fs_core_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
-    RecordingDraw, SharedLink,
+    FakeViews, RecordingDraw, SharedLink,
 };
 use fs_core_engine_contract::{BlockName, ConnectionAudience};
 use fs_core_engine_kit::FakeEngineDraw;
@@ -31,12 +31,13 @@ pub type TestPorts = PortSet<
     SharedLink,
     FakeActionSink,
     FakeNonceSource,
+    FakeViews,
 >;
 pub type TestCompositor = Compositor<TestPorts>;
 pub type TestView = StampedView<TestPorts>;
 
 /// The blocks the fake engine says it can draw in these tests (the frames, the container words and the item block).
-pub const DRAWN_BLOCKS: [&str; 10] = [
+pub const DRAWN_BLOCKS: [&str; 11] = [
     "workbench",
     "app-window",
     "detail-page",
@@ -47,6 +48,7 @@ pub const DRAWN_BLOCKS: [&str; 10] = [
     "empty-state",
     "list",
     "form-field",
+    "text",
 ];
 
 /// The fakes a test may want to steer or read after the compositor is built.
@@ -60,6 +62,8 @@ pub struct Fakes {
     pub engine: FakeEngineDraw,
     pub sink: FakeActionSink,
     pub link: std::sync::Arc<FakeModuleLink>,
+    /// The live views: a test sets what a named view shows.
+    pub views: FakeViews,
 }
 
 pub fn reference(text: &str) -> Reference {
@@ -168,6 +172,7 @@ pub fn fakes_full(
         |source, (frontend, description)| source.with(frontend, description),
     );
     let (door, clock, sink) = (FakeDoor::new(), FakeClock::new(), FakeActionSink::new());
+    let views = FakeViews::new();
     let blocks = DRAWN_BLOCKS
         .iter()
         .map(|b| BlockName::parse(b).unwrap())
@@ -182,6 +187,7 @@ pub fn fakes_full(
         link: SharedLink(link.clone()),
         sink: sink.clone(),
         ids,
+        views: views.clone(),
     };
     let compositor = Compositor::new(parts, limits, ComposeSettings::standard());
     Fakes {
@@ -192,5 +198,6 @@ pub fn fakes_full(
         engine,
         sink,
         link,
+        views,
     }
 }

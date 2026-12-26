@@ -16,6 +16,6 @@ pub mod fake_view;
 
 pub use fake_engine::{FakeEngine, FakeView};
 pub use fake_engine_ports::{DrawLog, FakeActionSink, HandedOff, RecordingDraw};
-pub use fake_ports::{FakeClock, FakeDescriptionSource, FakeDoor, FakeNonceSource};
+pub use fake_ports::{FakeClock, FakeDescriptionSource, FakeDoor, FakeNonceSource, FakeViews};
 pub use fake_sources::{FakeModuleLink, FakeModuleRead, SharedLink};
 pub use fake_view::FAKE_PICTURE_BYTES;
