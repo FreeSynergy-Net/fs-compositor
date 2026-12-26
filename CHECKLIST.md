@@ -8,4 +8,3 @@
 - [ ] 26.12. Card: the words of a block (summary and the like) in another language are text objects with translations, not fields of the contract file.
 - [ ] 26.12. Card: the moved blocks leave the contract of the old `fs-kernel-components` in its next head (one home).
 - [ ] 26.12. Card: one `BlockName` type, defined once, when this crate and `fs-core-engine-contract` meet.
-- [ ] 26.12. Card: the `toml` dependency moves from 0.8 to 1.
