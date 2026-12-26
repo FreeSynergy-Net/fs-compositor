@@ -33,7 +33,7 @@
 
 ## Later landing: fs-core-compositor-module-link
 
-These cards belong to the crate on branch `c11/module-link-later`; it lands after `fs-core-module` and `fs-core-connector` are released (numbers kept).
+These cards belong to the crate on a later branch; it lands after `fs-core-module` and `fs-core-connector` are released (numbers kept).
 
 27. Card (module link, door): the ports `Admission`, `WindowOwner` and `Minter` of `fs-core-compositor-module-link` are fakes in the tests; the real door implements `Admission` and `Minter`, the window table implements `WindowOwner`. `Subject` and `Actor` (in the sources port, inside `Caller`) are opaque text until the verified stamp type replaces them (with card 15); the compositor builds them from the person of the stamp and kind and name of the actor of the current word. The real minter applies the door's admission on every call.
 28. Card (module link, heartbeat): the module contract has eight words and none is a ping, so `beat` only renews the lease of the connection on the clock of the adapter and sends nothing. A real ping word (or a link-alive check of the connector client) is a request to the module contract; until then a module that died behind an open connection shows only on the next read (`connection-closed`).

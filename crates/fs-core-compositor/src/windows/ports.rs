@@ -117,5 +117,15 @@ pub trait Views: Send + Sync {
     /// The text the view `view` shows now to `caller` (the person of the window AND the actor of this word, the same caller the forms of
     /// the draw are read for, so the rights of an AI seat apply); `None` when there is no such view or the caller may not read it (the
     /// slot then stays empty, the window still opens).
+    ///
+    /// Why a slot stays empty without a word: an empty text, a text the display refuses (too long, not displayable) and a view the
+    /// caller may not read all give the same result, so a refusal tells nothing about the view; a visible notice or an audit line is a
+    /// later row (CHECKLIST card 21).
+    ///
+    /// Who counts as an AI seat: the real adapter decides by the KIND of the actor (`ActorKind::Ai`), never by a name prefix; the fake
+    /// of the kit only looks for the prefix `ai:` because its tests build actors by name.
+    ///
+    /// Which views are asked: only the views of the FIRST page of a description are read today (the window composes page 0); the views
+    /// of another page come with the choice of pages (CHECKLIST card 23).
     fn text(&self, caller: &Caller, view: &Name) -> Option<String>;
 }
