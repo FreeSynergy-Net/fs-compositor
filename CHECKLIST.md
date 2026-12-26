@@ -1,6 +1,6 @@
 # Checklist
 
-- [x] 26.12. The crate `fs-core-component`: block names, the catalog of the six first-light blocks read from `contract/blocks.toml`, the values of `empty-state`.
+- [x] 26.12. The crate `fs-core-component`: block names, the catalog of the six first-light blocks read from `crates/fs-core-component/contract/blocks.toml`, the values of `empty-state`.
 - [x] 26.12. The blocks of the cases: `board`, `board-card`, `text` (engine-free values); no block for the window frame (trusted layer of the compositor).
 - [ ] 26.12. The values of `form-field`, `select`, `table`, `detail-page` and `grid` (moved from the old components with thought, engine-free only).
 - [ ] 26.12. The theme contract (std only) moves in; it comes from the old components repository.

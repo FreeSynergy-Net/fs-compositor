@@ -10,7 +10,7 @@ use serde::Deserialize;
 use crate::{Block, BlockName, NameProblem};
 
 /// The contract file of the first light, as text.
-pub const FIRST_LIGHT: &str = include_str!("../../../contract/blocks.toml");
+pub const FIRST_LIGHT: &str = include_str!("../contract/blocks.toml");
 
 /// Why a contract file is refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
