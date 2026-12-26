@@ -4,10 +4,10 @@
 
 use serde::Deserialize;
 
-/// What a slot takes. A closed set: a contract file with another word is refused when it is read.
+/// What a slot takes. A closed set: a contract file with another word is refused when it is read, and a new kind breaks every
+/// consumer at compile time (the enum is not `non_exhaustive` on purpose).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-#[non_exhaustive]
 pub enum SlotKind {
     /// Records (rows, cards).
     Records,
