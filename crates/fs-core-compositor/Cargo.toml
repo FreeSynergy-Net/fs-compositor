@@ -10,8 +10,8 @@ rust-version.workspace = true
 publish = ["freesynergy"]
 
 [dependencies]
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
-fs-core-code = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-code = { version = "0.3.0", registry = "freesynergy" }
 # The entry contract the window table implements.
 fs-core-compositor-contract = { path = "../fs-core-compositor-contract", version = "0.1.0" }
 # Typed names only (BlockName, SlotName) of the ONE engine contract; no draw port is used here.
