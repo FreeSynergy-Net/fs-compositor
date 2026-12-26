@@ -12,10 +12,14 @@ pub mod fake_engine;
 pub mod fake_engine_ports;
 pub mod fake_ports;
 pub mod fake_sources;
+pub mod fake_time;
 pub mod fake_view;
+pub mod fake_views;
 
 pub use fake_engine::{FakeEngine, FakeView};
 pub use fake_engine_ports::{DrawLog, FakeActionSink, HandedOff, RecordingDraw};
-pub use fake_ports::{FakeClock, FakeDescriptionSource, FakeDoor, FakeNonceSource, FakeViews};
+pub use fake_ports::{FakeDescriptionSource, FakeDoor};
 pub use fake_sources::{FakeModuleLink, FakeModuleRead, SharedLink};
+pub use fake_time::{FakeClock, FakeNonceSource};
 pub use fake_view::FAKE_PICTURE_BYTES;
+pub use fake_views::FakeViews;
