@@ -4,13 +4,28 @@
 
 use serde::Deserialize;
 
+/// What a slot takes. A closed set: a contract file with another word is refused when it is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum SlotKind {
+    /// Records (rows, cards).
+    Records,
+    /// One displayed value.
+    Value,
+    /// A command the page may call.
+    Command,
+    /// A grouping of the records (columns, lanes).
+    Grouping,
+}
+
 /// One slot of a block: a named place a value, records or a command are bound to.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Slot {
     /// The slot name.
     pub slot: String,
-    /// What it takes: `records`, `value` or `command`.
-    pub kind: String,
+    /// What it takes.
+    pub kind: SlotKind,
     /// How many bindings it takes at most (commands), when said.
     #[serde(default)]
     pub repeat: Option<u32>,

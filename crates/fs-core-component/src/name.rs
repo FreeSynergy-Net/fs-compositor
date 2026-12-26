@@ -14,7 +14,12 @@ pub enum NameProblem {
     Character,
     /// `--` inside or `-` at the end.
     Hyphen,
+    /// The name starts with `trusted-`: those block names are reserved for the surfaces only the compositor draws.
+    Reserved,
 }
+
+/// The prefix of block names that only the trusted layer of the compositor may draw (the engine refuses them in a client tree too).
+pub const TRUSTED_PREFIX: &str = "trusted-";
 
 /// The name of a block.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -38,6 +43,9 @@ impl BlockName {
         }
         if text.contains("--") || text.ends_with('-') {
             return Err(NameProblem::Hyphen);
+        }
+        if text.starts_with(TRUSTED_PREFIX) {
+            return Err(NameProblem::Reserved);
         }
         Ok(Self(text.to_owned()))
     }

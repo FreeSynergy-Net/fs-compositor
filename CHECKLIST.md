@@ -7,7 +7,5 @@
 - [ ] 26.12. The graph block (model) and the `fs:` link chip (model) move in from the old components repository.
 - [ ] 26.12. Card: the words of a block (summary and the like) in another language are text objects with translations, not fields of the contract file.
 - [ ] 26.12. Card: the moved blocks leave the contract of the old `fs-kernel-components` in its next head (one home).
-- [ ] 26.12. Card: `BlockName` of this crate refuses the `trusted-` prefix, so the catalog fails early.
 - [ ] 26.12. Card: one `BlockName` type, defined once, when this crate and `fs-core-engine-contract` meet.
-- [ ] 26.12. Card: `Slot.kind` becomes a closed enum (`records`, `value`, `command`, ...) instead of text.
 - [ ] 26.12. Card: the `toml` dependency moves from 0.8 to 1.

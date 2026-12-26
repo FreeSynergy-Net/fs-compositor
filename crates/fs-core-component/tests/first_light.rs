@@ -55,10 +55,27 @@ fn a_block_name_has_one_rule() {
         ("a_b", NameProblem::Character),
         ("a--b", NameProblem::Hyphen),
         ("a-", NameProblem::Hyphen),
+        ("trusted-frame", NameProblem::Reserved),
     ] {
         assert_eq!(BlockName::parse(bad), Err(why), "{bad:?}");
     }
     assert!(BlockName::parse("detail-page").is_ok());
+}
+
+#[test]
+fn a_slot_kind_is_a_closed_set_and_a_file_with_another_word_is_refused() {
+    use fs_core_component::SlotKind;
+    let catalog = Catalog::first_light();
+    let select = catalog.get(&name("select")).expect("select");
+    assert_eq!(
+        select.slot("options").map(|s| s.kind),
+        Some(SlotKind::Records)
+    );
+    let bad = "[block.x]\naccepts = [{ slot = \"a\", kind = \"shouting\" }]\n";
+    assert!(matches!(
+        Catalog::read(bad),
+        Err(CatalogProblem::Unreadable(_))
+    ));
 }
 
 #[test]

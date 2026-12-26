@@ -18,6 +18,6 @@ pub mod empty_state;
 mod name;
 pub mod text;
 
-pub use block::{Block, Slot};
+pub use block::{Block, Slot, SlotKind};
 pub use catalog::{Catalog, CatalogProblem, FIRST_LIGHT};
 pub use name::{BlockName, NameProblem};
