@@ -8,3 +8,16 @@
 - [ ] 26.12. Card: the words of a block (summary and the like) in another language are text objects with translations, not fields of the contract file.
 - [ ] 26.12. Card: the moved blocks leave the contract of the old `fs-kernel-components` in its next head (one home).
 - [ ] 26.12. Card: one `BlockName` type, defined once, when this crate and `fs-core-engine-contract` meet.
+
+## Themes: the move out of the old catalogs crate (plan, no code before it is read)
+
+What the old `themes/` part is (about 580 lines): the names (`ThemeName`, `ThemeRef` with `@system` and `@user`), the closed kinds (`ThemeKind`: style, icon set, font, motion, sound, each with folder, index file, bottom set and resolution), the rule how sets combine (`Resolution`: merge or first hit), and a registry (`ThemeRegistry`, `Layered`, `MemoryRegistry`). It reads no CSS and no folder.
+
+1. [ ] Home: a crate `fs-core-theme` in this repository (std only plus `fs-core-value` for names and `fs-core-code` for refusals), engine-free and file-free. It holds the names, the refs, the kinds and the resolution rule. It does NOT take the deprecated adapters (`key`, `from_key`) and does not keep `fs-types`.
+2. [ ] The registry is the one registry pattern of `fs-core-registry` (an instance in this crate), not a second trait: `Layered` and `MemoryRegistry` are replaced by it, so a theme list has a revision and a live view like every other list.
+3. [ ] A theme CSS is a FORMAT (the format family reads and writes it, no part reads a file itself). The CSS reading of the old themes crate (the `theme_css` part, about 240 lines) becomes a format of that family that turns CSS text into theme values and back, under bounds. The engine gets the resolved look as data in the scene (`LookName`), never a file.
+4. [ ] The person's choice (theme, icon set, font, motion, sound) is a field of the "me" object: a `ThemeRef` text. The language and live-view owner defines the field; this crate only gives the ref and the resolution.
+5. [ ] The kind `Theme` is an object kind next to the other object-kind repositories (data on the object host): name, origin, kind word, parts. The shape is sent to the object-host owners once this crate has its head.
+6. [ ] Order, each a head with rows: (a) this plan read; (b) `fs-core-theme` with names, refs, kinds, resolution; (c) the registry instance; (d) the CSS format together with the format family; (e) the field in the me object and the kind `Theme`; (f) the old crates switch to these in one wave, the old part is deleted at zero consumers.
+7. [ ] Not here and not decided: icon, font, motion and sound content (only the kinds and the rule are moved), and the look of any block.
+
