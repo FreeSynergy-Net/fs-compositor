@@ -7,7 +7,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-publish = false
+publish = ["freesynergy"]
 
 [dependencies]
 fs-core-compositor-contract = { path = "../fs-core-compositor-contract", version = "0.1.0" }
