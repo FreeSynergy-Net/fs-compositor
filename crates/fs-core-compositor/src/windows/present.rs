@@ -18,7 +18,7 @@ use super::compositor::{Ports, StampedView};
 use super::connection::Drawer;
 use super::ports::{DescriptionSource, Resolved, Views};
 use super::table::Drawn;
-use crate::compose::{ComposeInput, LiveTexts, compose, source_form, view_names};
+use crate::compose::{ComposeInput, Composed, LiveTexts, compose, source_form, view_names};
 use crate::description::Description;
 
 fn failed(reason: &str) -> EngineRefusal {
@@ -90,16 +90,14 @@ impl<P: Ports> StampedView<P> {
         forms
     }
 
-    /// Composes and draws the window of `state`; `target` is its surface (`None`: a new one). On a failure a new surface is forgotten. Answers what
-    /// the window keeps and the frame the engine drew.
-    pub(super) fn present(
+    /// Composes the window of `state` (no engine is asked): the scene and the private routes, and whether the AI mark is on.
+    pub(super) fn compose_for(
         &self,
         window: WindowRef,
         state: &WindowState,
         actor: &Actor,
-        target: Option<DrawTarget>,
         marked: bool,
-    ) -> Result<(Drawn, Frame), EngineRefusal> {
+    ) -> Result<(Composed, bool), EngineRefusal> {
         let shared = &self.compositor.shared;
         let Resolved {
             description,
@@ -157,6 +155,31 @@ impl<P: Ports> StampedView<P> {
             settings,
         })
         .map_err(|r| failed(r.code().as_str()))?;
+        Ok((composed, marked))
+    }
+
+    /// Composes and draws the window of `state`; `target` is its surface (`None`: a new one). On a failure a new surface is forgotten. Answers what
+    /// the window keeps and the frame the engine drew.
+    pub(super) fn present(
+        &self,
+        window: WindowRef,
+        state: &WindowState,
+        actor: &Actor,
+        target: Option<DrawTarget>,
+        marked: bool,
+    ) -> Result<(Drawn, Frame), EngineRefusal> {
+        let (composed, marked) = self.compose_for(window, state, actor, marked)?;
+        self.draw_composed(target, composed, marked)
+    }
+
+    /// Draws a composed window on `target` (`None`: a new surface, forgotten again when the engine refuses).
+    pub(super) fn draw_composed(
+        &self,
+        target: Option<DrawTarget>,
+        composed: Composed,
+        marked: bool,
+    ) -> Result<(Drawn, Frame), EngineRefusal> {
+        let shared = &self.compositor.shared;
         let fresh = target.is_none();
         let target = target.unwrap_or_else(|| shared.draw.open_target());
         match shared.draw.draw(target, composed.scene()) {
