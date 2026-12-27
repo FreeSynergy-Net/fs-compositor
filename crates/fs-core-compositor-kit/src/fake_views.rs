@@ -14,6 +14,7 @@ use fs_core_compositor_sources::Caller;
 pub struct FakeViews {
     shown: Arc<Mutex<HashMap<String, String>>>,
     hidden_from_ai: Arc<Mutex<std::collections::HashSet<String>>>,
+    language: Arc<Mutex<Option<String>>>,
 }
 
 impl FakeViews {
@@ -36,6 +37,16 @@ impl FakeViews {
 }
 
 impl FakeViews {
+    /// The texts of the descriptions are looked up in `language` from now on (`None`: the language of the compose settings again).
+    ///
+    /// # Panics
+    /// When the lock of another test thread was poisoned.
+    pub fn set_language(&self, language: Option<&str>) {
+        *self.language.lock().expect("fake views lock") = language.map(str::to_owned);
+    }
+}
+
+impl FakeViews {
     /// The view `name` shows nothing to an AI actor (a ceiling of the AI seat), while a starter still reads it.
     ///
     /// # Panics
@@ -49,6 +60,14 @@ impl FakeViews {
 }
 
 impl Views for FakeViews {
+    fn language(&self, _caller: &Caller) -> Option<Name> {
+        self.language
+            .lock()
+            .expect("fake views lock")
+            .as_deref()
+            .and_then(Name::parse)
+    }
+
     fn text(&self, caller: &Caller, view: &Name) -> Option<String> {
         let ai = caller.actor.0.starts_with("ai:");
         if ai

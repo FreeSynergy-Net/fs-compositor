@@ -17,6 +17,7 @@ mod limits;
 mod place;
 mod ports;
 mod present;
+mod redraw;
 mod ring;
 mod table;
 mod words;
@@ -32,3 +33,4 @@ pub use limits::{
     WINDOWS_CODE_CEILING,
 };
 pub use ports::{Clock, DescriptionSource, Door, Moment, NonceSource, Resolved, Views};
+pub use redraw::Redrawn;

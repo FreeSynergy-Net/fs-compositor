@@ -128,4 +128,11 @@ pub trait Views: Send + Sync {
     /// Which views are asked: only the views of the FIRST page of a description are read today (the window composes page 0); the views
     /// of another page come with the choice of pages (CHECKLIST card 23).
     fn text(&self, caller: &Caller, view: &Name) -> Option<String>;
+
+    /// The language the texts of the description (the messages with a `lang`) are looked up in for `caller` now; `None` (the default)
+    /// keeps the language of the compose settings. Read once per draw, so a language that changes shows at the next draw (and at once in
+    /// every window with `StampedView::redraw_all`).
+    fn language(&self, _caller: &Caller) -> Option<Name> {
+        None
+    }
 }

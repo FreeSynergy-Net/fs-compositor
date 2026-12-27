@@ -130,6 +130,15 @@ impl<P: Ports> StampedView<P> {
             .get(&window)
             .map(|owned| owned.menu.clone())
             .unwrap_or_default();
+        // the language of the texts follows the live language when the views know one
+        let followed;
+        let settings = match shared.views.language(&caller) {
+            Some(language) => {
+                followed = shared.settings.clone().with_language(language);
+                &followed
+            }
+            None => &shared.settings,
+        };
         let composed = compose(&ComposeInput {
             menu: &menu,
             description: &description,
@@ -145,7 +154,7 @@ impl<P: Ports> StampedView<P> {
             } else {
                 ActorKind::Starter
             },
-            settings: &shared.settings,
+            settings,
         })
         .map_err(|r| failed(r.code().as_str()))?;
         let fresh = target.is_none();
