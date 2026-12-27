@@ -5,7 +5,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{BlockName, DisplayText, LookName};
+use fs_core_engine_contract::{BlockName, DisplayText, LookName, SlotName};
 
 use crate::description::Name;
 
@@ -22,6 +22,7 @@ pub struct ComposeSettings {
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
     pub(crate) records: usize,
+    pub(crate) flag_slots: Vec<SlotName>,
 }
 
 impl ComposeSettings {
@@ -40,6 +41,7 @@ impl ComposeSettings {
             frame_height: 24,
             item_height: 32,
             records: 256,
+            flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
         }
     }
 
@@ -76,6 +78,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_records(mut self, count: usize) -> Self {
         self.records = count.clamp(1, RECORDS_CODE_CEILING);
+        self
+    }
+
+    /// With the slots that hold a flag: a view bound to one of them is `true` while the view shows a text (a status line shows `problem`
+    /// while its problem view says something) and `false` while it shows nothing. Default: `problem`.
+    #[must_use]
+    pub fn with_flag_slots(mut self, slots: Vec<SlotName>) -> Self {
+        self.flag_slots = slots;
         self
     }
 
