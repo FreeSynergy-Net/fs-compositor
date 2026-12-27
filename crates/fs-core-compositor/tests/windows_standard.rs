@@ -1,0 +1,202 @@
+//! Rows of the standard lines: `standard-program` of a description is the program menu of the registry, today with the line Quit, which
+//! closes the window (the compositor's own word, no source behind it); the texts come from the messages of the description and fall
+//! back to the English text of the registry; `standard-help` has no line yet and shows nothing.
+//!
+//! Pattern: Example-based rows over the window table and the fakes of the ports.
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+mod windows_support;
+
+use fs_core_compositor::windows::{CompositorLimits, InputOutcome};
+use fs_core_compositor_contract::{Engine, EngineCode};
+use fs_core_engine_contract::{
+    BlockName, Gesture, KeyName, Node, Point, RawInput, SlotName, SlotValue,
+};
+use windows_support::{Fakes, code, fakes_described, frontend, person, read_text, request};
+
+fn description(extra: &str) -> String {
+    format!(
+        r#"
+schema = 4
+kind = "frontend"
+id = "standard"
+extends = "net.freesynergy.Tasks"
+title = "std-title"
+
+[[menu]]
+elem = "menu:0"
+kind = "standard-program"
+
+[[menu]]
+elem = "menu:9"
+kind = "standard-help"
+
+[[page]]
+elem = "page:main"
+page = "main"
+frame = "app-window"
+navigation = "single"
+
+[[page.place]]
+elem = "block:main/note"
+at = "note"
+block = "text"
+
+[[message]]
+elem = "message:title"
+key = "std-title"
+lang = "en"
+text = "Standard"
+{extra}
+"#
+    )
+}
+
+fn setup(extra: &str) -> Fakes {
+    fakes_described(
+        CompositorLimits::standard(),
+        vec![(frontend(), read_text(&description(extra)))],
+    )
+}
+
+fn entries(fake: &Fakes) -> Vec<Node> {
+    fn walk(node: &Node, out: &mut Vec<Node>) {
+        out.push(node.clone());
+        node.children.iter().for_each(|child| walk(child, out));
+    }
+    let scene = fake.engine.drawn().last().cloned().expect("a scene");
+    let mut all = Vec::new();
+    walk(&scene.root, &mut all);
+    let wanted = BlockName::parse("menu-entry").unwrap();
+    all.into_iter().filter(|n| n.block == wanted).collect()
+}
+
+fn text(node: &Node, slot: &str) -> Option<String> {
+    let wanted = SlotName::parse(slot).unwrap();
+    node.slots
+        .iter()
+        .find(|s| s.name == wanted)
+        .and_then(|s| match &s.value {
+            SlotValue::Text(t) => Some(t.as_str().to_owned()),
+            _ => None,
+        })
+}
+
+fn labels(fake: &Fakes) -> Vec<String> {
+    entries(fake)
+        .iter()
+        .map(|n| text(n, "label").unwrap_or_default())
+        .collect()
+}
+
+fn center(node: &Node) -> (i32, i32) {
+    let g = &node.geometry;
+    (
+        g.x() + i32::try_from(g.width() / 2).unwrap(),
+        g.y() + i32::try_from(g.height() / 2).unwrap(),
+    )
+}
+
+fn press(x: i32, y: i32) -> RawInput {
+    RawInput {
+        position: Some(Point { x, y }),
+        gesture: Gesture::Press(Point { x, y }),
+    }
+}
+
+fn key(word: &str) -> RawInput {
+    RawInput {
+        position: None,
+        gesture: Gesture::Key {
+            key: KeyName::parse(word).unwrap(),
+            repeat: false,
+        },
+    }
+}
+
+#[test]
+fn the_program_menu_has_a_quit_line_with_english_text_and_its_shortcut() {
+    let fake = setup("");
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    assert_eq!(
+        labels(&fake),
+        ["Program"],
+        "standard-help has no line yet and shows nothing"
+    );
+    let (x, y) = center(&entries(&fake)[0]);
+    view.input(window, press(x, y)).unwrap();
+    assert_eq!(labels(&fake), ["Program", "Quit"]);
+    assert_eq!(
+        text(&entries(&fake)[1], "shortcut").as_deref(),
+        Some("Primary+Q")
+    );
+}
+
+#[test]
+fn a_press_on_quit_closes_the_window() {
+    let fake = setup("");
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (x, y) = center(&entries(&fake)[0]);
+    view.input(window, press(x, y)).unwrap();
+    let (qx, qy) = center(&entries(&fake)[1]);
+    assert_eq!(
+        view.input(window, press(qx, qy)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        code(view.input(window, key("ctrl-q")).map(|_| ())),
+        EngineCode::WindowUnknown,
+        "the window is gone"
+    );
+    assert_eq!(
+        fake.draw.log().forgotten.len(),
+        1,
+        "its surface is forgotten"
+    );
+}
+
+#[test]
+fn the_shortcut_quits_with_the_menu_closed() {
+    let fake = setup("");
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    assert_eq!(
+        view.input(window, key("ctrl-q")).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        code(view.input(window, key("ctrl-q")).map(|_| ())),
+        EngineCode::WindowUnknown
+    );
+}
+
+#[test]
+fn the_description_may_word_the_standard_lines_in_its_own_language() {
+    let fake = setup(
+        r#"
+[[message]]
+elem = "message:quit"
+key = "shell-quit"
+lang = "en"
+text = "Beenden"
+
+[[message]]
+elem = "message:program"
+key = "shell-menu-program"
+lang = "en"
+text = "Programm"
+"#,
+    );
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (x, y) = center(&entries(&fake)[0]);
+    view.input(window, press(x, y)).unwrap();
+    assert_eq!(labels(&fake), ["Programm", "Beenden"]);
+}

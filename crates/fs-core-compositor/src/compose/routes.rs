@@ -21,6 +21,8 @@ pub(crate) struct Route {
     pub(crate) confirm: bool,
     /// The line is only valid while something is selected: checked again when the press arrives.
     pub(crate) needs_selection: bool,
+    /// What the compositor does itself for a standard line (no source behind the command).
+    pub(crate) shell: Option<super::standard::Shell>,
 }
 
 /// The place a node of a list that does not fit scrolls, and how far it can scroll (the index of the first item of the last page).

@@ -118,7 +118,7 @@ impl Build<'_> {
         }
         // The menu bar, when the description has a menu, takes the top strip of the page; the places share the rest. The bar is the LAST
         // child of the page: the lines below a line are drawn over the places and a press there reaches the line, not the place under it.
-        let (bar, area) = if self.description.menu.is_empty() {
+        let (bar, area) = if super::standard::expanded(&self.description.menu).is_empty() {
             (None, area)
         } else {
             let strip = self.settings.menu_height.min(area.height);
@@ -355,6 +355,7 @@ impl Build<'_> {
                         command,
                         confirm,
                         needs_selection: false,
+                        shell: None,
                     },
                 );
             }

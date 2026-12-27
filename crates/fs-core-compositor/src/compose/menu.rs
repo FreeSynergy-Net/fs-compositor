@@ -51,7 +51,7 @@ pub(crate) fn needs_selection(on: Option<&MenuCondition>) -> bool {
 impl Build<'_> {
     /// The bar node for the menu of the description, or none when the description has no menu line.
     pub(crate) fn menu_bar(&mut self, area: Rect) -> Result<Option<Node>, ComposeRefusal> {
-        let lines = &self.description.menu;
+        let lines = &super::standard::expanded(&self.description.menu);
         if lines.is_empty() {
             return Ok(None);
         }
@@ -85,7 +85,10 @@ impl Build<'_> {
         let block = self.named(&block)?;
         let mut node = Node::new(self.id(), block, area.geometry()?);
         self.menu_nodes.insert(node.id);
-        if let Some(shown) = line.label.as_ref().and_then(|key| self.message(key)) {
+        if let Some(shown) = line.label.as_ref().and_then(|key| {
+            self.message(key)
+                .or_else(|| super::standard::english(key.as_str()))
+        }) {
             node = node.with_slot(slot("label")?, SlotValue::Text(text(shown, "label")?));
         }
         if let Some(shortcut) = &line.shortcut {
@@ -118,6 +121,7 @@ impl Build<'_> {
                     command: command.clone(),
                     confirm,
                     needs_selection: needs_selection(line.on.as_ref()),
+                    shell: super::standard::shell_of(line.command.as_ref()),
                 },
             );
         }

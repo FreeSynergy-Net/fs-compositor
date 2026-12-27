@@ -20,7 +20,9 @@ use super::ports::Clock;
 use super::present::Commit;
 use fs_core_value::Reference;
 
-use crate::compose::{Composed, gesture_name, typing_takes};
+use fs_core_compositor_contract::Engine;
+
+use crate::compose::{Composed, Shell, gesture_name, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -235,6 +237,10 @@ impl<P: Ports> StampedView<P> {
         };
         match next {
             Next::Nothing => Ok(InputOutcome::Ignored),
+            Next::Close => {
+                self.close(window)?;
+                Ok(InputOutcome::Ignored)
+            }
             Next::Open(open) => {
                 self.set_menu(&subject, &actor, window, open)?;
                 Ok(InputOutcome::Ignored)
@@ -268,6 +274,8 @@ impl<P: Ports> StampedView<P> {
 /// What one input comes to, decided under the lock and done after it.
 enum Next {
     Nothing,
+    /// The window closes (the standard line Quit).
+    Close,
     Open(Vec<ElementId>),
     Focus(Option<ElementId>),
     /// A press on an item with a record that no action handles: it is selected.
@@ -292,6 +300,9 @@ struct Local<'a> {
 fn hand(route: &crate::compose::Route, local: &Local<'_>, select: Option<Reference>) -> Next {
     if route.needs_selection && !local.selected {
         return Next::Nothing;
+    }
+    if route.shell == Some(Shell::Quit) {
+        return Next::Close;
     }
     let record = if route.needs_selection {
         local.selection.cloned()

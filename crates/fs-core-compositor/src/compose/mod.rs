@@ -23,6 +23,7 @@ mod refusal;
 mod routes;
 mod run;
 mod settings;
+mod standard;
 
 pub use face::ProgramIdentity;
 pub use live::{LiveTexts, view_names};
@@ -32,3 +33,4 @@ pub use routes::Composed;
 pub(crate) use routes::Route;
 pub use run::{BlockSupport, ComposeInput, compose, source_form};
 pub use settings::ComposeSettings;
+pub(crate) use standard::Shell;

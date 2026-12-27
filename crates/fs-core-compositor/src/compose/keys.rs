@@ -169,6 +169,7 @@ fn walk(
                     command: command.clone(),
                     confirm: line.confirm || confirm_of(description, *source, command),
                     needs_selection: selection,
+                    shell: super::standard::shell_of(line.command.as_ref()),
                 };
                 table.insert(key, route);
             }
@@ -204,7 +205,7 @@ pub(crate) fn shortcut_table(
     let mut table = HashMap::new();
     let mut seen = HashSet::new();
     walk(
-        &description.menu,
+        &super::standard::expanded(&description.menu),
         false,
         description,
         settings,
