@@ -89,6 +89,11 @@ impl Composed {
         self.items.get(&node)
     }
 
+    /// Whether the scene shows an item of this record: only a record that is drawn can be acted on by a line that needs a selection.
+    pub(crate) fn draws(&self, record: &Reference) -> bool {
+        self.items.values().any(|shown| shown == record)
+    }
+
     /// The place a node stands for when a press on it gives it the focus (a node of a typing block), if it is one.
     pub(crate) fn focusable(&self, node: NodeId) -> Option<&ElementId> {
         self.focusables.get(&node)

@@ -177,7 +177,6 @@ impl<P: Ports> StampedView<P> {
             let focus_now = owned.menu.focus.clone();
             let selection_now = owned.menu.selection.clone();
             let scroll_now = owned.menu.scroll.clone();
-            let selected_now = owned.menu.selected;
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -192,7 +191,6 @@ impl<P: Ports> StampedView<P> {
                 open: &open_now,
                 focus: focus_now.as_ref(),
                 selection: selection_now.as_ref(),
-                selected: selected_now,
                 window,
             };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
@@ -253,6 +251,10 @@ impl<P: Ports> StampedView<P> {
                 self.set_scroll(&subject, &actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
             }
+            Next::Deselect => {
+                self.set_selection(&subject, &actor, window, None)?;
+                Ok(InputOutcome::Ignored)
+            }
             Next::Select(record) => {
                 self.set_selection(&subject, &actor, window, Some(record))?;
                 Ok(InputOutcome::Ignored)
@@ -280,6 +282,8 @@ enum Next {
     Focus(Option<ElementId>),
     /// A press on an item with a record that no action handles: it is selected.
     Select(Reference),
+    /// A line that needs a selection was pressed while the selected record is no longer drawn: nothing is handed off, the selection goes.
+    Deselect,
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
     /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
@@ -291,15 +295,24 @@ struct Local<'a> {
     open: &'a [ElementId],
     focus: Option<&'a ElementId>,
     selection: Option<&'a Reference>,
-    selected: bool,
     window: WindowRef,
 }
 
 /// The hand-off of a route: its condition is checked again against the selection of the window (it may have gone since the draw), and a
-/// command that needs a selection acts on the selected record.
-fn hand(route: &crate::compose::Route, local: &Local<'_>, select: Option<Reference>) -> Next {
-    if route.needs_selection && !local.selected {
-        return Next::Nothing;
+/// command that needs a selection acts on the selected record, but only while that record is an item of the scene that is drawn now: a
+/// selection of a record the person no longer sees hands off nothing and is dropped.
+fn hand(
+    route: &crate::compose::Route,
+    composed: &Composed,
+    local: &Local<'_>,
+    select: Option<Reference>,
+) -> Next {
+    if route.needs_selection {
+        match local.selection {
+            None => return Next::Nothing,
+            Some(record) if !composed.draws(record) => return Next::Deselect,
+            Some(_) => {}
+        }
     }
     if route.shell == Some(Shell::Quit) {
         return Next::Close;
@@ -367,7 +380,7 @@ fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -> Next {
         Next::Focus(Some(place.clone()))
     } else if let Some(route) = composed.route(node) {
         // a press on an item also selects it (after the hand-off)
-        hand(route, local, composed.item_record(node).cloned())
+        hand(route, composed, local, composed.item_record(node).cloned())
     } else if let Some(record) = composed.item_record(node) {
         Next::Select(record.clone())
     } else if local.focus.is_some() && !composed.is_menu(node) {
@@ -387,7 +400,7 @@ fn key_next(composed: &Composed, key: &str, local: &Local<'_>) -> Next {
     }
     composed
         .shortcut(key)
-        .map_or(Next::Nothing, |route| hand(route, local, None))
+        .map_or(Next::Nothing, |route| hand(route, composed, local, None))
 }
 
 /// The block of the node with this id in the scene.

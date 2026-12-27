@@ -121,7 +121,7 @@ impl<P: Ports> StampedView<P> {
                     })
             });
         // The menu state of a window that is in the table (a window being opened has none yet).
-        let menu = self
+        let mut menu = self
             .compositor
             .lock()
             .windows
@@ -137,24 +137,38 @@ impl<P: Ports> StampedView<P> {
             }
             None => &shared.settings,
         };
-        let composed = compose(&ComposeInput {
-            menu: &menu,
-            description: &description,
-            page: 0,
-            forms: &forms,
-            views: &views,
-            supported: &shared.supported,
-            size: state.size,
-            data: state.data,
-            face: &identity,
-            actor: if marked {
-                ActorKind::Ai
-            } else {
-                ActorKind::Starter
-            },
-            settings,
-        })
-        .map_err(|r| failed(r.code().as_str()))?;
+        let compose_with = |menu: &crate::compose::MenuState| {
+            compose(&ComposeInput {
+                menu,
+                description: &description,
+                page: 0,
+                forms: &forms,
+                views: &views,
+                supported: &shared.supported,
+                size: state.size,
+                data: state.data,
+                face: &identity,
+                actor: if marked {
+                    ActorKind::Ai
+                } else {
+                    ActorKind::Starter
+                },
+                settings,
+            })
+            .map_err(|r| failed(r.code().as_str()))
+        };
+        let mut composed = compose_with(&menu)?;
+        // A selection whose record is no longer drawn (a new state, a refreshed list, another page) goes: the window never offers a line
+        // that would act on a record the person cannot see. The scene is composed again without it (its lines are disabled).
+        if menu.selection.as_ref().is_some_and(|record| !composed.draws(record)) {
+            menu.selection = None;
+            menu.selected = false;
+            if let Some(owned) = self.compositor.lock().windows.get_mut(&window) {
+                owned.menu.selection = None;
+                owned.menu.selected = false;
+            }
+            composed = compose_with(&menu)?;
+        }
         Ok((composed, marked))
     }
 

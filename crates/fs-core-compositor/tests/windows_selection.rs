@@ -164,3 +164,44 @@ fn a_press_on_another_item_moves_the_selection() {
     view.input(window, press(x, y)).unwrap();
     assert_eq!(selected_items(&fake), [false, true]);
 }
+
+/// The same list with only the first task: the second record is gone from the source.
+const ONLY_FIRST: &str = r#"
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000a001"
+title = "Buy bread"
+"#;
+
+#[test]
+fn a_selection_whose_record_is_no_longer_drawn_goes_and_its_line_hands_off_nothing() {
+    let fake = setup(true);
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (ix, iy) = center(&nodes_of(&fake, "item")[1]);
+    view.input(window, press(ix, iy)).unwrap();
+    assert_eq!(selected_items(&fake), [false, true], "the second task is selected");
+    // the state is replaced: the source no longer has the second task
+    fake.link.admit_everywhere(
+        Admitted {
+            module: ModuleName::parse("tasks").unwrap(),
+            need: Need::at_least(1),
+        },
+        1,
+        vec![FormData {
+            form: task_form(),
+            pages: vec![ONLY_FIRST.as_bytes().to_vec()],
+        }],
+    );
+    view.redraw_all().unwrap();
+    assert_eq!(selected_items(&fake), [false], "the selection of a record that is not drawn is cleared");
+    let (x, y) = center(&nodes_of(&fake, "menu-entry")[0]);
+    view.input(window, press(x, y)).unwrap();
+    assert!(
+        delete_entry(&fake).state.has(StateFlag::Disabled),
+        "the line that needs a selection is disabled again"
+    );
+    let (dx, dy) = center(&delete_entry(&fake));
+    assert_eq!(view.input(window, press(dx, dy)).unwrap(), InputOutcome::Ignored);
+    assert!(fake.sink.handed().is_empty(), "nothing was handed off");
+}
