@@ -135,3 +135,26 @@ fn cs1_the_flag_slots_are_a_setting() {
         "no flag slot: an empty view leaves the slot empty"
     );
 }
+
+#[test]
+fn m4_an_engine_without_a_status_line_gets_a_text_block() {
+    let mut case = case(LiveTexts::none().with(name("status-text"), "3 tasks".to_owned()));
+    case.supported = fs_core_compositor::compose::BlockSupport::from_capabilities(
+        &fs_core_engine_contract::EngineCapabilities {
+            blocks: ["app-window", "text"]
+                .iter()
+                .map(|b| BlockName::parse(b).unwrap())
+                .collect(),
+            max_size: fs_core_engine_contract::MaxSize {
+                width: 4096,
+                height: 4096,
+            },
+            formats: vec![fs_core_engine_contract::FrameFormat::Png],
+        },
+    );
+    let composed = compose(&case.input()).unwrap();
+    assert_eq!(
+        composed.scene().root.children[0].block,
+        BlockName::parse("text").unwrap()
+    );
+}

@@ -7,16 +7,29 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Route;
 use super::settings::ComposeSettings;
-use crate::description::{CommandName, Description, MenuCondition, MenuKind, MenuLine};
+use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
 const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
 
-/// The normal spelling of a key combination, or none when it has no key (empty, or only modifiers).
+/// The combinations the trusted layer keeps, compiled in: settings can only ADD to them (`ComposeSettings::with_reserved_keys`), never
+/// remove one. Every combination with the `meta` modifier (the system key of the operating system) is kept as well.
+const RESERVED_FLOOR: [&str; 3] = ["ctrl-alt-delete", "ctrl-alt-backspace", "ctrl-alt-escape"];
+
+/// Whether a normalized combination is kept by the trusted layer: the compiled floor, any `meta` combination, or a key of the settings.
+fn reserved(key: &str, settings: &ComposeSettings) -> bool {
+    let meta = key
+        .split('-')
+        .take_while(|part| MODIFIERS.contains(part))
+        .any(|part| part == "meta");
+    meta || RESERVED_FLOOR.contains(&key) || settings.reserved_keys.iter().any(|extra| extra == key)
+}
+
+/// The normal spelling of a key combination, or none when it has no key (empty, or only modifiers) or a modifier stands after the key.
 #[must_use]
 pub(crate) fn normalize(text: &str) -> Option<String> {
     let lower = text.trim().to_ascii_lowercase();
@@ -31,7 +44,9 @@ pub(crate) fn normalize(text: &str) -> Option<String> {
     for part in parts {
         match MODIFIERS.iter().position(|m| *m == part) {
             Some(index) if key.is_empty() => held[index] = true,
-            _ => key.push(part),
+            // a modifier after the key (`s+ctrl`) is no combination
+            Some(_) => return None,
+            None => key.push(part),
         }
     }
     if key.is_empty() {
@@ -87,14 +102,18 @@ fn walk(
     description: &Description,
     settings: &ComposeSettings,
     table: &mut HashMap<String, Route>,
+    seen: &mut HashSet<String>,
 ) -> Result<(), ComposeRefusal> {
     for line in lines {
-        let selection = selection || matches!(line.on, Some(MenuCondition::Selected));
+        let selection = selection || super::menu::needs_selection(line.on.as_ref());
         if let Some(shortcut) = &line.shortcut {
             let key = normalize(shortcut.as_str())
                 .ok_or_else(|| refuse(ComposeCode::ShortcutBad, "key", shortcut.as_str()))?;
-            if settings.reserved_keys.contains(&key) {
+            if reserved(&key, settings) {
                 return Err(refuse(ComposeCode::ShortcutReserved, "key", &key));
+            }
+            if !seen.insert(key.clone()) {
+                return Err(refuse(ComposeCode::ShortcutDuplicate, "key", &key));
             }
             if let (MenuKind::Command, Some((source, command))) = (line.kind, &line.command) {
                 let route = Route {
@@ -104,12 +123,17 @@ fn walk(
                     confirm: line.confirm || confirm_of(description, *source, command),
                     needs_selection: selection,
                 };
-                if table.insert(key.clone(), route).is_some() {
-                    return Err(refuse(ComposeCode::ShortcutDuplicate, "key", &key));
-                }
+                table.insert(key, route);
             }
         }
-        walk(&line.children, selection, description, settings, table)?;
+        walk(
+            &line.children,
+            selection,
+            description,
+            settings,
+            table,
+            seen,
+        )?;
     }
     Ok(())
 }
@@ -131,7 +155,15 @@ pub(crate) fn shortcut_table(
     settings: &ComposeSettings,
 ) -> Result<HashMap<String, Route>, ComposeRefusal> {
     let mut table = HashMap::new();
-    walk(&description.menu, false, description, settings, &mut table)?;
+    let mut seen = HashSet::new();
+    walk(
+        &description.menu,
+        false,
+        description,
+        settings,
+        &mut table,
+        &mut seen,
+    )?;
     Ok(table)
 }
 
@@ -153,6 +185,11 @@ mod tests {
         assert_eq!(normalize("ctrl+"), None);
         assert_eq!(normalize(""), None);
         assert_eq!(normalize("ctrl+shift"), None);
+        assert_eq!(
+            normalize("s+ctrl"),
+            None,
+            "a modifier after the key is no combination"
+        );
     }
 
     /// The rule of row `CM3b`: a focused typing node takes what is typed (plain and shifted characters, editing keys, the clipboard combinations); a

@@ -34,6 +34,16 @@ pub struct MenuState {
     pub open: Vec<ElementId>,
 }
 
+/// Whether a line with this condition is valid only while something is selected. The ONE place that knows the conditions: the entry
+/// of the menu, the route of a press and the table of shortcuts all ask here.
+#[must_use]
+pub(crate) fn needs_selection(on: Option<&MenuCondition>) -> bool {
+    match on {
+        None => false,
+        Some(MenuCondition::Selected) => true,
+    }
+}
+
 impl Build<'_> {
     /// The bar node for the menu of the description, or none when the description has no menu line.
     pub(crate) fn menu_bar(&mut self, area: Rect) -> Result<Option<Node>, ComposeRefusal> {
@@ -48,13 +58,6 @@ impl Build<'_> {
             bar.children.push(self.entry(line, share, &[], true)?);
         }
         Ok(Some(bar))
-    }
-
-    fn holds(&self, on: Option<&MenuCondition>) -> bool {
-        match on {
-            None => true,
-            Some(MenuCondition::Selected) => self.menu.selected,
-        }
     }
 
     fn entry(
@@ -75,7 +78,7 @@ impl Build<'_> {
             ));
         }
         let block = BlockName::parse(MENU_ENTRY).expect("a valid block name");
-        self.named(&block)?;
+        let block = self.named(&block)?;
         let mut node = Node::new(self.id(), block, area.geometry()?);
         self.menu_nodes.insert(node.id);
         if let Some(shown) = line.label.as_ref().and_then(|key| self.message(key)) {
@@ -93,7 +96,7 @@ impl Build<'_> {
         let mut path = above.to_vec();
         path.push(line.element.clone());
         // A line is enabled only while every line above it is.
-        let enabled = parent_enabled && self.holds(line.on.as_ref());
+        let enabled = parent_enabled && (!needs_selection(line.on.as_ref()) || self.menu.selected);
         if !enabled {
             node = node.with_state(NodeState::default().with(StateFlag::Disabled));
         }
@@ -110,7 +113,7 @@ impl Build<'_> {
                     record: None,
                     command: command.clone(),
                     confirm,
-                    needs_selection: line.on.is_some(),
+                    needs_selection: needs_selection(line.on.as_ref()),
                 },
             );
         }

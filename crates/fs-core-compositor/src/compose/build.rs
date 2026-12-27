@@ -70,21 +70,28 @@ impl Build<'_> {
         first
     }
 
-    pub(super) fn named(&self, block: &BlockName) -> Result<(), ComposeRefusal> {
+    /// The block a node is composed with: the block itself when the engine lists it, else the named fallback of the settings when the
+    /// engine lists that one; never a block the engine did not list. A block with the trusted prefix is always refused.
+    pub(super) fn named(&self, block: &BlockName) -> Result<BlockName, ComposeRefusal> {
         let word = block.as_str();
         if word.starts_with(TRUSTED_BLOCK_PREFIX) {
             return Err(refuse(ComposeCode::TrustedBlockName, "block", word));
         }
-        if !self.supported.contains(block) {
-            return Err(refuse(ComposeCode::BlockUnsupported, "block", word));
+        if self.supported.contains(block) {
+            return Ok(block.clone());
         }
-        Ok(())
+        self.settings
+            .fallbacks
+            .iter()
+            .find(|(wanted, instead)| wanted == block && self.supported.contains(instead))
+            .map(|(_, instead)| instead.clone())
+            .ok_or_else(|| refuse(ComposeCode::BlockUnsupported, "block", word))
     }
 
     pub(super) fn container(&mut self, word: &str, area: Rect) -> Result<Node, ComposeRefusal> {
         let block =
             BlockName::parse(word).map_err(|_| refuse(ComposeCode::TextBad, "what", word))?;
-        self.named(&block)?;
+        let block = self.named(&block)?;
         Ok(Node::new(self.id(), block, area.geometry()?))
     }
 
@@ -184,8 +191,8 @@ impl Build<'_> {
         block: &BlockPlace,
         area: Rect,
     ) -> Result<Node, ComposeRefusal> {
-        self.named(&block.block)?;
-        let mut node = Node::new(self.id(), block.block.clone(), area.geometry()?);
+        let used = self.named(&block.block)?;
+        let mut node = Node::new(self.id(), used, area.geometry()?);
         for (key, name) in [(&block.title, "title"), (&block.text, "text")] {
             if let Some(shown) = key.as_ref().and_then(|key| self.message(key)) {
                 node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
@@ -257,7 +264,7 @@ impl Build<'_> {
         command: Option<&(u32, crate::description::CommandName, bool)>,
     ) -> Result<Node, ComposeRefusal> {
         let block_name = self.settings.item_block.clone();
-        self.named(&block_name)?;
+        let block_name = self.named(&block_name)?;
         let mut node = Node::new(self.id(), block_name, at.geometry()?);
         for bind in &block.binds {
             let BindFrom::Field { path, .. } = &bind.from else {

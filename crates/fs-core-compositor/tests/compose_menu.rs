@@ -210,3 +210,144 @@ fn a_shortcut_without_a_key_is_refused() {
         Err(ComposeCode::ShortcutBad)
     );
 }
+
+#[test]
+fn the_reserved_floor_cannot_be_shrunk_by_a_setting_and_a_setting_can_add() {
+    let shrunk = ComposeSettings::standard().with_reserved_keys(Vec::new());
+    for chord in [
+        "ctrl+alt+delete",
+        "ctrl+alt+backspace",
+        "ctrl+alt+escape",
+        "meta+l",
+        "ctrl+meta+d",
+    ] {
+        assert_eq!(
+            routes_with(chord, shrunk.clone()),
+            Err(ComposeCode::ShortcutReserved),
+            "{chord}"
+        );
+    }
+    assert_eq!(routes_with("ctrl+o", shrunk), Ok(0));
+    let added = ComposeSettings::standard().with_reserved_keys(vec!["ctrl-q".to_owned()]);
+    assert_eq!(
+        routes_with("Ctrl+Q", added.clone()),
+        Err(ComposeCode::ShortcutReserved)
+    );
+    assert_eq!(
+        routes_with("ctrl+alt+delete", added),
+        Err(ComposeCode::ShortcutReserved),
+        "the floor stays when a setting adds keys"
+    );
+}
+
+#[test]
+fn a_modifier_after_the_key_is_no_shortcut() {
+    assert_eq!(
+        with_shortcuts("s+ctrl", "ctrl+d"),
+        Err(ComposeCode::ShortcutBad)
+    );
+}
+
+#[test]
+fn an_opener_line_counts_in_the_duplicate_check() {
+    let text = NESTED
+        .replace("on = \"selected\"\n", "key = \"ctrl+m\"\n")
+        .replace(
+            "command = \"tasks.open\"",
+            "command = \"tasks.open\"\nkey = \"ctrl+m\"",
+        );
+    let known = KnownBlocks::from_names(["app-window", "text"]).unwrap();
+    let mut case = Case::tasks();
+    case.description = read_description(&text, &known, ReadLimits::default()).unwrap();
+    case.forms = Vec::new();
+    case.supported = menu_blocks(&["app-window", "text", "menu-bar", "menu-entry"]);
+    assert_eq!(
+        compose(&case.input()).map(|_| ()).map_err(|r| r.code()),
+        Err(ComposeCode::ShortcutDuplicate)
+    );
+}
+
+fn menu_blocks(names: &[&str]) -> BlockSupport {
+    BlockSupport::from_capabilities(&EngineCapabilities {
+        blocks: names.iter().map(|b| BlockName::parse(b).unwrap()).collect(),
+        max_size: MaxSize {
+            width: 4096,
+            height: 4096,
+        },
+        formats: vec![FrameFormat::Png],
+    })
+}
+
+fn routes_with(chord: &str, settings: ComposeSettings) -> Result<usize, ComposeCode> {
+    let text = NESTED.replace("on = \"selected\"\n", "").replace(
+        "command = \"tasks.open\"",
+        &format!("command = \"tasks.open\"\nkey = \"{chord}\""),
+    );
+    let known = KnownBlocks::from_names(["app-window", "text"]).unwrap();
+    let mut case = Case::tasks();
+    case.description = read_description(&text, &known, ReadLimits::default()).unwrap();
+    case.forms = Vec::new();
+    case.supported = menu_blocks(&["app-window", "text", "menu-bar", "menu-entry"]);
+    case.settings = settings;
+    compose(&case.input())
+        .map(|composed| composed.route_count())
+        .map_err(|refusal| refusal.code())
+}
+
+fn walk(node: &fs_core_engine_contract::Node, out: &mut Vec<String>) {
+    out.push(node.block.as_str().to_owned());
+    node.children.iter().for_each(|child| walk(child, out));
+}
+
+fn node_blocks(supported: &[&str]) -> Result<Vec<String>, ComposeCode> {
+    let known = KnownBlocks::from_names(["app-window", "text"]).unwrap();
+    let mut case = Case::tasks();
+    case.description = read_description(NESTED, &known, ReadLimits::default()).unwrap();
+    case.forms = Vec::new();
+    case.supported = menu_blocks(supported);
+    case.menu = MenuState {
+        selected: true,
+        open: vec![id("menu:1")],
+    };
+    let composed = compose(&case.input()).map_err(|refusal| refusal.code())?;
+    let mut all = Vec::new();
+    walk(&composed.scene().root, &mut all);
+    Ok(all)
+}
+
+#[test]
+fn m4_an_engine_without_the_menu_blocks_gets_the_named_fallbacks_and_never_a_block_it_lacks() {
+    let blocks = node_blocks(&["app-window", "text", "list", "item"]).unwrap();
+    assert!(
+        blocks.iter().any(|b| b == "list"),
+        "the bar as a list: {blocks:?}"
+    );
+    assert!(
+        blocks.iter().any(|b| b == "item"),
+        "the entries as items: {blocks:?}"
+    );
+    assert!(!blocks.iter().any(|b| b.starts_with("menu-")), "{blocks:?}");
+    let with = node_blocks(&[
+        "app-window",
+        "text",
+        "menu-bar",
+        "menu-entry",
+        "list",
+        "item",
+    ])
+    .unwrap();
+    assert!(with.iter().any(|b| b == "menu-bar") && with.iter().any(|b| b == "menu-entry"));
+}
+
+#[test]
+fn m4_no_block_and_no_fallback_is_refused_with_a_code() {
+    assert_eq!(
+        node_blocks(&["app-window", "text"]),
+        Err(ComposeCode::BlockUnsupported)
+    );
+    assert_eq!(
+        node_blocks(&["app-window", "text", "list"]),
+        Err(ComposeCode::BlockUnsupported),
+        "the entries have no fallback either"
+    );
+}

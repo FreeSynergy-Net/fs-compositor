@@ -25,6 +25,7 @@ pub struct ComposeSettings {
     pub(crate) menu_depth: u32,
     pub(crate) reserved_keys: Vec<String>,
     pub(crate) typing_blocks: Vec<BlockName>,
+    pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
     pub(crate) flag_slots: Vec<SlotName>,
 }
@@ -46,11 +47,21 @@ impl ComposeSettings {
             item_height: 32,
             menu_height: 24,
             menu_depth: 4,
-            reserved_keys: ["ctrl-alt-delete", "ctrl-alt-backspace", "ctrl-alt-escape"]
-                .iter()
-                .map(|key| (*key).to_owned())
-                .collect(),
+            reserved_keys: Vec::new(),
             typing_blocks: vec![BlockName::parse("form-field").expect("a valid name")],
+            fallbacks: [
+                ("status-line", "text"),
+                ("menu-bar", "list"),
+                ("menu-entry", "item"),
+            ]
+            .iter()
+            .map(|(wanted, instead)| {
+                (
+                    BlockName::parse(wanted).expect("a valid name"),
+                    BlockName::parse(instead).expect("a valid name"),
+                )
+            })
+            .collect(),
             records: 256,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
         }
@@ -100,8 +111,9 @@ impl ComposeSettings {
         self
     }
 
-    /// With the key combinations the trusted layer keeps (normalized: modifiers in the order ctrl, alt, shift, meta, then the key, joined
-    /// by `-`); a menu shortcut that names one is refused at compose. Default: `ctrl-alt-delete`, `ctrl-alt-backspace`, `ctrl-alt-escape`.
+    /// With key combinations the trusted layer keeps IN ADDITION to the compiled floor (`ctrl-alt-delete`, `ctrl-alt-backspace`,
+    /// `ctrl-alt-escape` and every combination with the `meta` modifier; settings can only add, never remove one). Normalized spelling:
+    /// modifiers in the order ctrl, alt, shift, meta, then the key, joined by `-`. A menu shortcut that names one is refused at compose.
     #[must_use]
     pub fn with_reserved_keys(mut self, keys: Vec<String>) -> Self {
         self.reserved_keys = keys;
@@ -113,6 +125,16 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_typing_blocks(mut self, blocks: Vec<BlockName>) -> Self {
         self.typing_blocks = blocks;
+        self
+    }
+
+    /// With the blocks that stand in for a block the engine does not list (`wanted`, `instead`): the node is composed with the block
+    /// `instead` when `wanted` is not in the capabilities of the engine and `instead` is; otherwise the window is refused with
+    /// `block-unsupported`. A block is never sent that the engine did not list. Default: `status-line` as `text`, `menu-bar` as `list`,
+    /// `menu-entry` as `item`.
+    #[must_use]
+    pub fn with_fallbacks(mut self, fallbacks: Vec<(BlockName, BlockName)>) -> Self {
+        self.fallbacks = fallbacks;
         self
     }
 
