@@ -14,7 +14,7 @@
 mod build;
 mod face;
 mod keys;
-pub(crate) use keys::{normalize as normalize_key, typing_takes};
+pub(crate) use keys::{gesture_name, typing_takes};
 mod layout;
 mod live;
 mod menu;

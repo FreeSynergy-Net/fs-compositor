@@ -18,7 +18,7 @@ use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::ports::Clock;
 use super::present::Commit;
-use crate::compose::{Composed, normalize_key, typing_takes};
+use crate::compose::{Composed, gesture_name, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -126,7 +126,7 @@ impl<P: Ports> StampedView<P> {
             let press = matches!(raw.gesture, Gesture::Press(_));
             let gesture_key = match &raw.gesture {
                 // the automatic repeats of a held key are no shortcut: a destroying shortcut fires on the first press only
-                Gesture::Key { key, repeat: false } => normalize_key(key.as_str(), "ctrl"),
+                Gesture::Key { key, repeat: false } => gesture_name(key.as_str()),
                 _ => None,
             };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
@@ -157,7 +157,7 @@ impl<P: Ports> StampedView<P> {
                         node,
                         gesture: Gesture::Key { key, repeat },
                     }) => {
-                        let key = normalize_key(key.as_str(), "ctrl").unwrap_or_default();
+                        let key = gesture_name(key.as_str()).unwrap_or_default();
                         let typing = block_of(drawn.composed.scene(), node)
                             .is_some_and(|block| shared.settings.typing_blocks.contains(&block));
                         if (typing && typing_takes(&key)) || repeat {

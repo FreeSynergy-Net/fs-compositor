@@ -5,8 +5,9 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-const ALLOWED: [&str; 7] = [
+const ALLOWED: [&str; 8] = [
     "fs-core-door-keys",
+    "fs-core-format-shortcut",
     "fs-core-code",
     "fs-core-value",
     "fs-core-compositor-contract",

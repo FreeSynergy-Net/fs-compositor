@@ -20,6 +20,8 @@ fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-core-compositor-sources = { path = "../fs-core-compositor-sources", version = "0.1.0" }
 # The ONE table of the keys the trusted layer and the consent prompt keep (owned by the door): a menu shortcut that names one is refused.
 fs-core-door-keys = { version = "0.1.0", registry = "freesynergy" }
+# The ONE reader of the shortcut notation (aria-keyshortcuts text plus Primary).
+fs-core-format-shortcut = { version = "0.1.0", registry = "freesynergy" }
 # The one TOML parser of the reader; parse only (its `Value` tree needs the `serde` feature of the parser crate; no serde code of our own).
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 

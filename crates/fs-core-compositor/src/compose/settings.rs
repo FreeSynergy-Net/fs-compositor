@@ -8,6 +8,7 @@
 use fs_core_engine_contract::{
     BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
 };
+use fs_core_format_shortcut::Platform;
 
 use crate::description::Name;
 
@@ -26,7 +27,7 @@ pub struct ComposeSettings {
     pub(crate) menu_height: u32,
     pub(crate) menu_depth: u32,
     pub(crate) reserved_keys: Vec<String>,
-    pub(crate) primary: String,
+    pub(crate) platform: Platform,
     pub(crate) typing_blocks: Vec<BlockName>,
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
@@ -51,7 +52,7 @@ impl ComposeSettings {
             menu_height: 24,
             menu_depth: 4,
             reserved_keys: Vec::new(),
-            primary: "ctrl".to_owned(),
+            platform: Platform::Linux,
             typing_blocks: vec![BlockName::parse("form-field").expect("a valid name")],
             fallbacks: [
                 (STATUS_LINE, "text"),
@@ -128,7 +129,11 @@ impl ComposeSettings {
     /// written with `Primary` is never refused as an OS key whatever this is.
     #[must_use]
     pub fn with_primary_modifier(mut self, primary: &str) -> Self {
-        if primary == "meta" { "meta" } else { "ctrl" }.clone_into(&mut self.primary);
+        self.platform = if primary == "meta" {
+            Platform::Mac
+        } else {
+            Platform::Linux
+        };
         self
     }
 
