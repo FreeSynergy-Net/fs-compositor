@@ -20,8 +20,12 @@ const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
 
 /// Whether a normalized combination is kept by the trusted layer: the ONE table of the door (`fs-core-door-keys`: the OS chords, every `meta`
 /// combination, a key that is not in the one spelling) or a key the settings add. Settings only add, never remove.
+/// The keys that move the focus: the window's own, never a menu shortcut.
+const FOCUS_KEYS: [&str; 2] = ["tab", "shift-tab"];
+
 fn reserved(key: &str, settings: &ComposeSettings) -> bool {
-    fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
+    FOCUS_KEYS.contains(&key)
+        || fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
         || settings.reserved_keys.iter().any(|extra| extra == key)
 }
 

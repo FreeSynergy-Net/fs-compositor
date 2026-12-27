@@ -374,3 +374,14 @@ fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
     assert_eq!(routes_with("F1", ComposeSettings::standard()), Ok(0));
     assert_eq!(routes_with("Primary+,", ComposeSettings::standard()), Ok(0));
 }
+
+#[test]
+fn the_keys_that_move_the_focus_are_no_menu_shortcuts() {
+    for key in ["Tab", "Shift+Tab"] {
+        assert_eq!(
+            routes_with(key, ComposeSettings::standard()),
+            Err(ComposeCode::ShortcutReserved),
+            "{key}"
+        );
+    }
+}

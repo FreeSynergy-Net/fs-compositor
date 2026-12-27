@@ -278,7 +278,7 @@ fn key_next(
     selected: bool,
     menu_open: bool,
 ) -> Next {
-    if composed.shortcut(key).is_none() && (key == "tab" || key == "shift-tab") {
+    if key == "tab" || key == "shift-tab" {
         return tab(composed, focus, key == "shift-tab");
     }
     shortcut(composed, key, window, selected, menu_open)
