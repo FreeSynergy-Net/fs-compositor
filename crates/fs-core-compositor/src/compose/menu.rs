@@ -57,9 +57,15 @@ impl Build<'_> {
         }
         let mut bar = self.container(MENU_BAR, area)?;
         self.menu_nodes.insert(bar.id);
-        let shares = area.share(lines.len(), true);
-        for (line, share) in lines.iter().zip(shares) {
-            bar.children.push(self.entry(line, share, &[], true)?);
+        // An entry sits at the width of its text setting, left to right (the last one is cut at the bar's edge), never at a share of the bar.
+        let mut x = area.x;
+        let end = area.x.saturating_add(i32::try_from(area.width).unwrap_or(i32::MAX));
+        for line in lines {
+            let left = u32::try_from(end.saturating_sub(x)).unwrap_or(0);
+            let width = self.settings.menu_entry_width.min(left);
+            let at = Rect { x, width, ..area };
+            bar.children.push(self.entry(line, at, &[], true)?);
+            x = x.saturating_add(i32::try_from(width).unwrap_or(i32::MAX));
         }
         Ok(Some(bar))
     }

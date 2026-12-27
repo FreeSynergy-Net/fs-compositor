@@ -57,4 +57,35 @@ impl Rect {
             })
             .collect()
     }
+
+    /// Shares the rectangle top to bottom among children of which some have a fixed height (`Some`): a fixed child takes its height (never
+    /// more than what is left), the others share the rest equally, the last of them takes the remainder.
+    pub(crate) fn share_rows(self, fixed: &[Option<u32>]) -> Vec<Rect> {
+        let taken: u32 = fixed.iter().flatten().fold(0, |sum, h| sum.saturating_add(*h));
+        let taken = taken.min(self.height);
+        let flexible = fixed.iter().filter(|h| h.is_none()).count();
+        let rest = Rect {
+            height: self.height - taken,
+            ..self
+        };
+        let mut shares = rest.share(flexible, false).into_iter();
+        let mut left = self.height;
+        let mut y = self.y;
+        let last_flexible = fixed.iter().rposition(Option::is_none);
+        fixed
+            .iter()
+            .enumerate()
+            .map(|(index, height)| {
+                let height = match height {
+                    Some(h) => (*h).min(left),
+                    None if Some(index) == last_flexible => left,
+                    None => shares.next().map_or(0, |one| one.height).min(left),
+                };
+                let at = Rect { y, height, ..self };
+                left -= height;
+                y = y.saturating_add(i32::try_from(height).unwrap_or(i32::MAX));
+                at
+            })
+            .collect()
+    }
 }

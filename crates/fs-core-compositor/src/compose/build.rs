@@ -135,12 +135,27 @@ impl Build<'_> {
                 },
             )
         };
-        let shares = area.share(places.len(), false);
+        let shares = area.share_rows(&self.fixed_heights(places));
         for (place, share) in places.iter().zip(shares) {
             node.children.push(self.place(place, share)?);
         }
         node.children.extend(bar);
         Ok(node)
+    }
+
+    /// The fixed height of each place: a place that holds a one-line block without a source has the height of a line.
+    fn fixed_heights(&self, places: &[Place]) -> Vec<Option<u32>> {
+        places
+            .iter()
+            .map(|place| match &place.content {
+                PlaceContent::Block(block)
+                    if block.source.is_none() && self.settings.line_blocks.contains(&block.block) =>
+                {
+                    Some(self.settings.line_height)
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
@@ -178,7 +193,11 @@ impl Build<'_> {
         } else {
             {
                 let along_x = setting("direction") != Some("rows");
-                let shares = area.share(frame.children.len(), along_x);
+                let shares = if along_x {
+                    area.share(frame.children.len(), true)
+                } else {
+                    area.share_rows(&self.fixed_heights(&frame.children))
+                };
                 for (child, share) in frame.children.iter().zip(shares) {
                     node.children.push(self.place(child, share)?);
                 }

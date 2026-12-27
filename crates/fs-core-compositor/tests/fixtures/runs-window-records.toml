@@ -1,0 +1,30 @@
+# The page of the module for the window "Runs" (what FormData carries, sample rows): runs and their steps as flat records.
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000b001"
+title = "Start task: Buy bread"
+indent = 0
+state = "done"
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000b002"
+title = "Check the rights"
+indent = 1
+state = "done"
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000b003"
+title = "Open the task"
+indent = 1
+state = "done"
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000b004"
+title = "Start task: Call Ben"
+indent = 0
+state = "running"
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000b005"
+title = "Check the rights"
+indent = 1
+state = "running"

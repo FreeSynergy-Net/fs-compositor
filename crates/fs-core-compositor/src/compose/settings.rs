@@ -12,6 +12,8 @@ use fs_core_format_shortcut::Platform;
 
 use crate::description::Name;
 
+const STATUS_LINE_WORD: &str = "status-line";
+
 /// The ceiling of records one source may show in the code.
 pub const RECORDS_CODE_CEILING: usize = 4096;
 
@@ -25,6 +27,9 @@ pub struct ComposeSettings {
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
+    pub(crate) menu_entry_width: u32,
+    pub(crate) line_height: u32,
+    pub(crate) line_blocks: Vec<BlockName>,
     pub(crate) menu_depth: u32,
     pub(crate) reserved_keys: Vec<String>,
     pub(crate) platform: Platform,
@@ -50,6 +55,12 @@ impl ComposeSettings {
             frame_height: 24,
             item_height: 32,
             menu_height: 24,
+            menu_entry_width: 120,
+            line_height: 24,
+            line_blocks: ["text", STATUS_LINE_WORD]
+                .iter()
+                .map(|word| BlockName::parse(word).expect("a valid name"))
+                .collect(),
             menu_depth: 4,
             reserved_keys: Vec::new(),
             platform: Platform::Linux,
@@ -105,6 +116,23 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_menu_height(mut self, height: u32) -> Self {
         self.menu_height = height.max(1);
+        self
+    }
+
+    /// With the width of one top-level menu entry (at least 1): an entry sits at this width, left to right, and the lines below it take the
+    /// width of their entry; a bar does not split its width equally.
+    #[must_use]
+    pub fn with_menu_entry_width(mut self, width: u32) -> Self {
+        self.menu_entry_width = width.max(1);
+        self
+    }
+
+    /// With the height of one line of text (at least 1) and the blocks that show ONE line (a place holding such a block without a source
+    /// takes this height; the other places share what is left equally).
+    #[must_use]
+    pub fn with_line_blocks(mut self, height: u32, blocks: Vec<BlockName>) -> Self {
+        self.line_height = height.max(1);
+        self.line_blocks = blocks;
         self
     }
 

@@ -1,0 +1,60 @@
+# Description of the demo window "Runs": ONE list of workflow runs; each run is an item line and its steps are further item lines (flat records,
+# the field `indent` is 0 for a run and 1 for a step). SAMPLE description for the first visible demo, not a real program description.
+schema = 4
+kind = "frontend"
+id = "runs-list"
+extends = "net.freesynergy.Runs"
+title = "runs-title"
+
+[[source]]
+elem = "source:1"
+n = 1
+contract = "workflow@>=0.0.1, <0.2.0"
+type = "Run"
+scope = "all"
+
+[[page]]
+elem = "page:main"
+page = "main"
+frame = "app-window"
+navigation = "single"
+
+[[page.place]]
+elem = "block:main/list"
+at = "list"
+block = "list"
+source = 1
+title = "runs-heading"
+
+[[page.place.bind]]
+elem = "bind:list/1"
+slot = "label"
+nth = 0
+field = "title"
+role = "display"
+
+[[page.place.bind]]
+elem = "bind:list/2"
+slot = "indent"
+nth = 1
+field = "indent"
+role = "display"
+
+[[page.place.bind]]
+elem = "bind:list/3"
+slot = "state"
+nth = 2
+field = "state"
+role = "display"
+
+[[message]]
+elem = "message:title"
+key = "runs-title"
+lang = "en"
+text = "Runs"
+
+[[message]]
+elem = "message:heading"
+key = "runs-heading"
+lang = "en"
+text = "Workflow runs"
