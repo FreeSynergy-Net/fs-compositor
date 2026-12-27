@@ -26,6 +26,7 @@ pub struct ComposeSettings {
     pub(crate) menu_height: u32,
     pub(crate) menu_depth: u32,
     pub(crate) reserved_keys: Vec<String>,
+    pub(crate) primary: String,
     pub(crate) typing_blocks: Vec<BlockName>,
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
@@ -50,6 +51,7 @@ impl ComposeSettings {
             menu_height: 24,
             menu_depth: 4,
             reserved_keys: Vec::new(),
+            primary: "ctrl".to_owned(),
             typing_blocks: vec![BlockName::parse("form-field").expect("a valid name")],
             fallbacks: [
                 (STATUS_LINE, "text"),
@@ -119,6 +121,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_reserved_keys(mut self, keys: Vec<String>) -> Self {
         self.reserved_keys = keys;
+        self
+    }
+
+    /// With the modifier `Primary` stands for in a written shortcut: `ctrl` (the default; Linux and Windows) or `meta` (macOS). A shortcut
+    /// written with `Primary` is never refused as an OS key whatever this is.
+    #[must_use]
+    pub fn with_primary_modifier(mut self, primary: &str) -> Self {
+        if primary == "meta" { "meta" } else { "ctrl" }.clone_into(&mut self.primary);
         self
     }
 

@@ -356,3 +356,21 @@ fn m4_no_block_and_no_fallback_is_refused_with_a_code() {
         "the entries have no fallback either"
     );
 }
+
+#[test]
+fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
+    assert_eq!(routes_with("Primary+O", ComposeSettings::standard()), Ok(0));
+    let mac = ComposeSettings::standard().with_primary_modifier("meta");
+    assert_eq!(
+        routes_with("Primary+O", mac.clone()),
+        Ok(0),
+        "Primary on macOS is meta, but it is the platform's own modifier, not the OS key"
+    );
+    assert_eq!(
+        routes_with("Meta+L", mac),
+        Err(ComposeCode::ShortcutReserved),
+        "a meta written out is the OS key"
+    );
+    assert_eq!(routes_with("F1", ComposeSettings::standard()), Ok(0));
+    assert_eq!(routes_with("Primary+,", ComposeSettings::standard()), Ok(0));
+}

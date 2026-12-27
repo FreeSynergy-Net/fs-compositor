@@ -23,11 +23,43 @@ fn reserved(key: &str, settings: &ComposeSettings) -> bool {
         || settings.reserved_keys.iter().any(|extra| extra == key)
 }
 
+/// The aria-keyshortcuts names and the punctuation of a written shortcut, in the spelling of the key names of the engine contract.
+const KEY_ALIASES: [(&str, &str); 24] = [
+    ("esc", "escape"),
+    ("return", "enter"),
+    ("del", "delete"),
+    ("spacebar", "space"),
+    ("arrowleft", "arrow-left"),
+    ("arrowright", "arrow-right"),
+    ("arrowup", "arrow-up"),
+    ("arrowdown", "arrow-down"),
+    ("left", "arrow-left"),
+    ("right", "arrow-right"),
+    ("up", "arrow-up"),
+    ("down", "arrow-down"),
+    ("pageup", "page-up"),
+    ("pagedown", "page-down"),
+    (",", "comma"),
+    (".", "period"),
+    ("/", "slash"),
+    (";", "semicolon"),
+    ("'", "quote"),
+    ("[", "bracket-left"),
+    ("]", "bracket-right"),
+    ("\\", "backslash"),
+    ("=", "equal"),
+    ("`", "backquote"),
+];
+
 /// The normal spelling of a key combination, or none when it has no key (empty, or only modifiers) or a modifier stands after the key.
+///
+/// A written shortcut is the aria-keyshortcuts grammar of the description format: `+` between the parts, the word `Primary` for the
+/// modifier of the platform (`primary`: `ctrl` on Linux and Windows, `meta` on macOS; the compose setting `primary_modifier`), the key
+/// names of aria (`Escape`, `ArrowLeft`, `F1`) and punctuation written as the character; a key gesture name is the same combination
+/// joined by `-`. A key named `+` or `-` is written `plus` or `minus`.
 #[must_use]
-pub(crate) fn normalize(text: &str) -> Option<String> {
+pub(crate) fn normalize(text: &str, primary: &str) -> Option<String> {
     let lower = text.trim().to_ascii_lowercase();
-    // `+` is the separator of a written shortcut; `-` that of a key gesture name. A key named `+` or `-` is written `plus` or `minus`.
     let parts: Vec<&str> = lower
         .split(['+', '-'])
         .map(str::trim)
@@ -36,6 +68,7 @@ pub(crate) fn normalize(text: &str) -> Option<String> {
     let mut held = [false; 4];
     let mut key: Vec<&str> = Vec::new();
     for part in parts {
+        let part = if part == "primary" { primary } else { part };
         match MODIFIERS.iter().position(|m| *m == part) {
             Some(index) if key.is_empty() => held[index] = true,
             // a modifier after the key (`s+ctrl`) is no combination
@@ -53,18 +86,29 @@ pub(crate) fn normalize(text: &str) -> Option<String> {
         .map(|(name, _)| *name)
         .collect();
     let joined = key.join("-");
-    out.push(&joined);
+    let aliased = KEY_ALIASES
+        .iter()
+        .find(|(from, _)| *from == joined)
+        .map_or(joined.as_str(), |(_, to)| *to);
+    out.push(aliased);
     Some(out.join("-"))
+}
+
+/// Whether a written shortcut names the modifier `Primary`.
+fn uses_primary(text: &str) -> bool {
+    text.to_ascii_lowercase()
+        .split('+')
+        .any(|part| part.trim() == "primary")
 }
 
 /// The editing keys a typing node takes (with no modifier but shift).
 const EDITING: [&str; 10] = [
     "backspace",
     "delete",
-    "left",
-    "right",
-    "up",
-    "down",
+    "arrow-left",
+    "arrow-right",
+    "arrow-up",
+    "arrow-down",
     "home",
     "end",
     "enter",
@@ -77,15 +121,20 @@ const COMBOS: [&str; 6] = ["c", "v", "x", "a", "z", "y"];
 /// clipboard combination. Any other key (`ctrl-s`, `f5`, `escape`) is not the node's and falls through to the window shortcuts.
 #[must_use]
 pub(crate) fn typing_takes(key: &str) -> bool {
-    let (modifiers, base) = match key.rsplit_once('-') {
-        Some((modifiers, base)) if MODIFIERS.iter().any(|m| modifiers.starts_with(m)) => {
-            (modifiers, base)
-        }
-        _ => ("", key),
-    };
-    match modifiers {
-        "" | "shift" => base.chars().count() == 1 || EDITING.contains(&base),
-        "ctrl" => COMBOS.contains(&base),
+    let parts: Vec<&str> = key.split('-').collect();
+    let held = parts
+        .iter()
+        .take_while(|part| MODIFIERS.contains(part))
+        .count();
+    // a combination of nothing but modifiers has no key; the base is what follows the modifiers
+    let modifiers = parts[..held].join("-");
+    let base = parts[held..].join("-");
+    if base.is_empty() {
+        return false;
+    }
+    match modifiers.as_str() {
+        "" | "shift" => base.chars().count() == 1 || EDITING.contains(&base.as_str()),
+        "ctrl" => COMBOS.contains(&base.as_str()),
         _ => false,
     }
 }
@@ -101,9 +150,13 @@ fn walk(
     for line in lines {
         let selection = selection || super::menu::needs_selection(line.on.as_ref());
         if let Some(shortcut) = &line.shortcut {
-            let key = normalize(shortcut.as_str())
-                .ok_or_else(|| refuse(ComposeCode::ShortcutBad, "key", shortcut.as_str()))?;
-            if reserved(&key, settings) {
+            let bad = || refuse(ComposeCode::ShortcutBad, "key", shortcut.as_str());
+            let key = normalize(shortcut.as_str(), &settings.primary).ok_or_else(bad)?;
+            // `Primary` is the platform's own modifier, not the OS key: the table of the door is asked with `Primary` as `ctrl`
+            let written = normalize(shortcut.as_str(), "ctrl").ok_or_else(bad)?;
+            if reserved(&written, settings)
+                || reserved(&key, settings) && !uses_primary(shortcut.as_str())
+            {
                 return Err(refuse(ComposeCode::ShortcutReserved, "key", &key));
             }
             if !seen.insert(key.clone()) {
@@ -163,7 +216,11 @@ pub(crate) fn shortcut_table(
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize, typing_takes};
+    use super::{normalize as normalize_with, typing_takes};
+
+    fn normalize(text: &str) -> Option<String> {
+        normalize_with(text, "ctrl")
+    }
 
     #[test]
     fn one_spelling_for_a_combination() {
@@ -196,8 +253,8 @@ mod tests {
             "7",
             "backspace",
             "enter",
-            "left",
-            "shift-right",
+            "arrow-left",
+            "shift-arrow-right",
             "ctrl-c",
             "ctrl-v",
             "ctrl-a",
