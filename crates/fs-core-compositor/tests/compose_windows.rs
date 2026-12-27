@@ -133,7 +133,7 @@ fn a_press_on_an_item_hands_exactly_one_request_for_that_window() {
     assert_eq!(handed.len(), 1);
     assert_eq!(handed[0].subject, anna);
     assert_eq!(handed[0].request.window, window);
-    assert_eq!(handed[0].request.command.as_str(), "tasks.open");
+    assert_eq!(handed[0].request.word().as_str(), "tasks.open");
     assert_eq!(
         handed[0].request.record,
         Some(Reference::parse(TASK_ID_2).unwrap())

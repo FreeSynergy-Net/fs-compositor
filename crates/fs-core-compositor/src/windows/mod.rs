@@ -23,7 +23,8 @@ mod table;
 mod words;
 
 pub use action::{
-    ActionParam, ActionRequest, ActionSink, CompositorEvent, InputOutcome, ParamValue,
+    ActionAnswer, ActionParam, ActionRequest, ActionSink, ActionTarget, CompositorEvent,
+    InputOutcome, ParamValue,
 };
 pub use actor::{ACTOR_NAME_MAX, Actor, ActorKind, ActorName};
 pub use compositor::{Compositor, Parts, PortSet, Ports, StampedView};

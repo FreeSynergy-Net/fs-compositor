@@ -11,6 +11,7 @@ use fs_core_engine_contract::TrustedEvent;
 use fs_core_value::{PersonRef, Reference};
 
 use super::actor::Actor;
+use crate::compose::ShellWord;
 use crate::description::{CommandName, Name};
 
 /// One parameter of an action: a name and a value.
@@ -34,15 +35,34 @@ pub enum ParamValue {
     Flag(bool),
 }
 
-/// What a press on a node asks for: the command word of a source, the record the node showed (when it showed one), the parameters.
+/// Who a request is for: a command of a source of the description, or a word of the shell. The compositor holds no logic of a word of the
+/// shell: it only names it, the sink answers it.
+#[non_exhaustive]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ActionTarget {
+    /// A command word on a source of the description.
+    Command {
+        /// The number of the source of the command.
+        source: u32,
+        /// The command word.
+        command: CommandName,
+    },
+    /// A word of a module of the shell (a standard line of the program menu), declared by the table of the crate.
+    Word {
+        /// The module that answers (`shell`).
+        module: Name,
+        /// The word, with its flags (`human-only`).
+        word: ShellWord,
+    },
+}
+
+/// What a press on a node asks for: its target, the record the node showed (when it showed one), the parameters.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionRequest {
     /// The window the press happened in.
     pub window: WindowRef,
-    /// The number of the source of the command.
-    pub source: u32,
-    /// The command word.
-    pub command: CommandName,
+    /// The command of a source or the word of the shell.
+    pub target: ActionTarget,
     /// The record the node showed; `None` when the node showed none.
     pub record: Option<Reference>,
     /// The parameters (none yet: a press has none).
@@ -51,11 +71,32 @@ pub struct ActionRequest {
     pub confirm: bool,
 }
 
+impl ActionRequest {
+    /// The command word of the request, whatever its target is.
+    #[must_use]
+    pub fn word(&self) -> &CommandName {
+        match &self.target {
+            ActionTarget::Command { command, .. } => command,
+            ActionTarget::Word { word, .. } => word.word(),
+        }
+    }
+}
+
+/// What the sink answers to a request. The compositor closes a window only when the answer says so (or the window's own close gesture does).
+#[non_exhaustive]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionAnswer {
+    /// Taken; the window stays.
+    Done,
+    /// Taken; the window the request came from closes.
+    CloseWindow,
+}
+
 /// The hand-off of an action to the workflow host. The compositor only hands the request over; it runs nothing itself.
 ///
 /// Pattern: Port. The subject AND the actor travel with the request: the workflow host judges the intersection.
 pub trait ActionSink: Send + Sync {
-    /// Takes the request of `subject`, acting through `actor`.
+    /// Takes the request of `subject`, acting through `actor`, and answers what the compositor does with the window.
     ///
     /// # Errors
     /// A refusal of the sink; the compositor passes it on unchanged.
@@ -64,7 +105,7 @@ pub trait ActionSink: Send + Sync {
         subject: &PersonRef,
         actor: &Actor,
         request: ActionRequest,
-    ) -> Result<(), EngineRefusal>;
+    ) -> Result<ActionAnswer, EngineRefusal>;
 }
 
 /// An event the compositor handles itself (the trusted layer is never the client's).

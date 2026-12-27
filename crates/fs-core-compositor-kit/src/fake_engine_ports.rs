@@ -5,7 +5,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use fs_core_compositor::windows::{ActionRequest, ActionSink, Actor};
+use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, ActionTarget, Actor};
 use fs_core_compositor_contract::EngineRefusal;
 use fs_core_engine_contract::{
     BlockName, CheckedScene, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame,
@@ -156,12 +156,19 @@ impl ActionSink for FakeActionSink {
         subject: &PersonRef,
         actor: &Actor,
         request: ActionRequest,
-    ) -> Result<(), EngineRefusal> {
+    ) -> Result<ActionAnswer, EngineRefusal> {
+        // the fake answers the word `app.quit` of the shell with a close of the window, like the real sink of a program would
+        let answer = match &request.target {
+            ActionTarget::Word { word, .. } if word.word().as_str() == "app.quit" => {
+                ActionAnswer::CloseWindow
+            }
+            _ => ActionAnswer::Done,
+        };
         self.handed.lock().expect("the sink lock").push(HandedOff {
             subject: subject.clone(),
             actor: actor.clone(),
             request,
         });
-        Ok(())
+        Ok(answer)
     }
 }

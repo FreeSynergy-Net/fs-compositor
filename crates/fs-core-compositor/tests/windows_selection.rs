@@ -124,7 +124,7 @@ fn a_press_on_an_item_selects_it_and_enables_the_lines_that_need_a_selection() {
     let (ix, iy) = center(&nodes_of(&fake, "item")[1]);
     match view.input(window, press(ix, iy)).unwrap() {
         InputOutcome::HandedOff(request) => {
-            assert_eq!(request.command.as_str(), "tasks.open");
+            assert_eq!(request.word().as_str(), "tasks.open");
             assert_eq!(request.record, Some(id(TASK_ID_2)));
         }
         other => panic!("a hand-off was expected, got {other:?}"),
@@ -140,7 +140,7 @@ fn a_press_on_an_item_selects_it_and_enables_the_lines_that_need_a_selection() {
     let (dx, dy) = center(&delete_entry(&fake));
     match view.input(window, press(dx, dy)).unwrap() {
         InputOutcome::HandedOff(request) => {
-            assert_eq!(request.command.as_str(), "tasks.delete");
+            assert_eq!(request.word().as_str(), "tasks.delete");
             assert_eq!(request.record, Some(id(TASK_ID_2)));
         }
         other => panic!("a hand-off was expected, got {other:?}"),

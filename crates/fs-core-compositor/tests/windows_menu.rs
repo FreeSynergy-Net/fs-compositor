@@ -317,8 +317,11 @@ fn cm1_a_command_line_is_an_entry_and_its_press_hands_off_that_command_only_and_
     let (x, y) = center(&by_label(&fake, "Open"));
     match view.input(window, press(x, y)).unwrap() {
         InputOutcome::HandedOff(request) => {
-            assert_eq!(request.command.as_str(), "tasks.open");
-            assert_eq!(request.source, 1);
+            assert_eq!(request.word().as_str(), "tasks.open");
+            assert!(matches!(
+                request.target,
+                fs_core_compositor::windows::ActionTarget::Command { source: 1, .. }
+            ));
             assert!(request.record.is_none());
             assert!(
                 request.confirm,
@@ -389,7 +392,7 @@ fn closed() -> (
 
 fn handed(outcome: InputOutcome) -> (String, bool) {
     match outcome {
-        InputOutcome::HandedOff(request) => (request.command.as_str().to_owned(), request.confirm),
+        InputOutcome::HandedOff(request) => (request.word().as_str().to_owned(), request.confirm),
         other => panic!("a hand-off was expected, got {other:?}"),
     }
 }

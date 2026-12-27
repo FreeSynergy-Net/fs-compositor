@@ -10,7 +10,8 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use super::shell_words::{ShellTable, ShellWord};
+use super::refusal::{ComposeCode, ComposeRefusal, refuse};
+use super::shell_words::{SHELL_PREFIX, ShellTable, ShellWord};
 use crate::description::{ElementId, MenuKind, MenuLine};
 
 /// The word of the shell a menu line stands for: only a line that came from the expansion of a standard line (marked there), never a
@@ -21,6 +22,24 @@ pub(crate) fn shell_of(line: &MenuLine) -> Option<ShellWord> {
     }
     let (_, command) = line.command.as_ref()?;
     ShellTable::builtin().word(command).cloned()
+}
+
+/// A line of a description that names a word of the shell (`app.*`) the table does not declare is refused: the shell answers only the words
+/// of its table. (A declared word on a line of the description's own is a command like any other: only the expansion makes a shell word.)
+///
+/// # Errors
+/// `shell-word-unknown`.
+pub(crate) fn check_word(line: &MenuLine) -> Result<(), ComposeRefusal> {
+    match &line.command {
+        Some((_, command))
+            if !line.standard
+                && command.as_str().starts_with(SHELL_PREFIX)
+                && ShellTable::builtin().word(command).is_none() =>
+        {
+            Err(refuse(ComposeCode::ShellWordUnknown, "word", command.as_str()))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn program_menu() -> MenuLine {

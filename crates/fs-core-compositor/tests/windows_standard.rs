@@ -8,7 +8,7 @@
 
 mod windows_support;
 
-use fs_core_compositor::windows::{CompositorLimits, InputOutcome};
+use fs_core_compositor::windows::{ActionTarget, CompositorLimits, InputOutcome};
 use fs_core_compositor_contract::{Engine, EngineCode};
 use fs_core_engine_contract::{
     BlockName, Gesture, KeyName, Node, Point, RawInput, SlotName, SlotValue,
@@ -144,10 +144,13 @@ fn a_press_on_quit_closes_the_window() {
     let (x, y) = center(&entries(&fake)[0]);
     view.input(window, press(x, y)).unwrap();
     let (qx, qy) = center(&entries(&fake)[1]);
-    assert_eq!(
-        view.input(window, press(qx, qy)).unwrap(),
-        InputOutcome::Ignored
-    );
+    match view.input(window, press(qx, qy)).unwrap() {
+        InputOutcome::HandedOff(request) => {
+            assert!(matches!(request.target, ActionTarget::Word { .. }), "{request:?}");
+            assert_eq!(request.word().as_str(), "app.quit");
+        }
+        other => panic!("the word of the shell is handed to the sink, got {other:?}"),
+    }
     assert_eq!(
         code(view.input(window, key("ctrl-q")).map(|_| ())),
         EngineCode::WindowUnknown,
@@ -166,10 +169,10 @@ fn the_shortcut_quits_with_the_menu_closed() {
     let anna = person(1);
     let view = fake.compositor.as_subject(anna.clone());
     let window = view.open(request(&anna)).unwrap();
-    assert_eq!(
+    assert!(matches!(
         view.input(window, key("ctrl-q")).unwrap(),
-        InputOutcome::Ignored
-    );
+        InputOutcome::HandedOff(_)
+    ));
     assert_eq!(
         code(view.input(window, key("ctrl-q")).map(|_| ())),
         EngineCode::WindowUnknown
@@ -219,7 +222,7 @@ command = "app.quit"
     // the bar holds the program menu and the line of the description
     let (x, y) = center(&entries(&fake)[1]);
     match view.input(window, press(x, y)).unwrap() {
-        InputOutcome::HandedOff(request) => assert_eq!(request.command.as_str(), "app.quit"),
+        InputOutcome::HandedOff(request) => assert_eq!(request.word().as_str(), "app.quit"),
         other => panic!("the line is a command like any other, got {other:?}"),
     }
     assert_eq!(fake.sink.handed().len(), 1, "it was handed off");
@@ -227,4 +230,65 @@ command = "app.quit"
         view.input(window, key("ctrl-w")).is_ok(),
         "the window is still open: the line did not close it"
     );
+}
+
+#[test]
+fn the_compositor_closes_a_window_only_when_the_sink_answers_so() {
+    // a line of the description's own with the word of quit is a command of a source: the sink answers Done, the window stays
+    let fake = setup(
+        r#"
+[[menu]]
+elem = "menu:7"
+kind = "command"
+label = "std-title"
+source = 1
+command = "app.quit"
+key = "Ctrl+W"
+"#,
+    );
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    match view.input(window, key("ctrl-w")).unwrap() {
+        InputOutcome::HandedOff(request) => {
+            assert!(matches!(request.target, ActionTarget::Command { source: 1, .. }));
+        }
+        other => panic!("a hand-off was expected, got {other:?}"),
+    }
+    assert!(view.input(window, key("ctrl-w")).is_ok(), "the window is still open");
+}
+
+#[test]
+fn the_word_of_the_shell_carries_its_module_and_the_human_only_flag() {
+    let fake = setup("");
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    view.input(window, key("ctrl-q")).unwrap();
+    let handed = fake.sink.handed();
+    match &handed[0].request.target {
+        ActionTarget::Word { module, word } => {
+            assert_eq!(module.as_str(), "shell");
+            assert!(word.human_only());
+        }
+        other => panic!("a word of the shell was expected, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_line_with_a_word_of_the_shell_that_the_table_does_not_declare_is_refused_at_compose() {
+    let fake = setup(
+        r#"
+[[menu]]
+elem = "menu:7"
+kind = "command"
+label = "std-title"
+source = 1
+command = "app.format-disk"
+"#,
+    );
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let refused = view.open(request(&anna)).map(|_| ());
+    assert_eq!(code(refused), EngineCode::ComposeFailed);
 }

@@ -157,6 +157,7 @@ fn walk(
     seen: &mut HashSet<String>,
 ) -> Result<(), ComposeRefusal> {
     for line in lines {
+        super::standard::check_word(line)?;
         let selection = selection || super::menu::needs_selection(line.on.as_ref());
         if let Some(shortcut) = &line.shortcut {
             let bad = || refuse(ComposeCode::ShortcutBad, "key", shortcut.as_str());
@@ -209,7 +210,7 @@ pub(crate) fn confirm_of(description: &Description, source: u32, command: &Comma
 /// The shortcuts of a description: one route per combination, whether the menu is open or not.
 ///
 /// # Errors
-/// `shortcut-bad`, `shortcut-reserved` and `shortcut-duplicate` (see [`ComposeCode`]).
+/// `shortcut-bad`, `shortcut-reserved`, `shortcut-duplicate` and `shell-word-unknown` (see [`ComposeCode`]).
 pub(crate) fn shortcut_table(
     description: &Description,
     settings: &ComposeSettings,

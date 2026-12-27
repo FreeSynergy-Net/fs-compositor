@@ -13,7 +13,7 @@ use fs_core_engine_contract::{
 };
 
 use super::action::ActionSink;
-use super::action::{ActionRequest, CompositorEvent, InputOutcome};
+use super::action::{ActionAnswer, ActionRequest, ActionTarget, CompositorEvent, InputOutcome};
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::ports::Clock;
@@ -235,10 +235,6 @@ impl<P: Ports> StampedView<P> {
         };
         match next {
             Next::Nothing => Ok(InputOutcome::Ignored),
-            Next::Close => {
-                self.close(window)?;
-                Ok(InputOutcome::Ignored)
-            }
             Next::Open(open) => {
                 self.set_menu(&subject, &actor, window, open)?;
                 Ok(InputOutcome::Ignored)
@@ -260,7 +256,13 @@ impl<P: Ports> StampedView<P> {
                 Ok(InputOutcome::Ignored)
             }
             Next::Hand(request, close_menu, select) => {
-                shared.sink.hand_off(&subject.0, &actor, request.clone())?;
+                // the window closes only when the sink's answer says so
+                if shared.sink.hand_off(&subject.0, &actor, request.clone())?
+                    == ActionAnswer::CloseWindow
+                {
+                    self.close(window)?;
+                    return Ok(InputOutcome::HandedOff(request));
+                }
                 if close_menu {
                     self.set_menu(&subject, &actor, window, Vec::new())?;
                 }
@@ -276,8 +278,6 @@ impl<P: Ports> StampedView<P> {
 /// What one input comes to, decided under the lock and done after it.
 enum Next {
     Nothing,
-    /// The window closes (the standard line Quit).
-    Close,
     Open(Vec<ElementId>),
     Focus(Option<ElementId>),
     /// A press on an item with a record that no action handles: it is selected.
@@ -314,9 +314,6 @@ fn hand(
             Some(_) => {}
         }
     }
-    if route.shell.as_ref().is_some_and(|word| word.word().as_str() == "app.quit") {
-        return Next::Close;
-    }
     let record = if route.needs_selection {
         local.selection.cloned()
     } else {
@@ -325,8 +322,16 @@ fn hand(
     Next::Hand(
         ActionRequest {
             window: local.window,
-            source: route.source,
-            command: route.command.clone(),
+            target: match &route.shell {
+                Some(word) => ActionTarget::Word {
+                    module: word.module().clone(),
+                    word: word.clone(),
+                },
+                None => ActionTarget::Command {
+                    source: route.source,
+                    command: route.command.clone(),
+                },
+            },
             record,
             params: Vec::new(),
             confirm: route.confirm,

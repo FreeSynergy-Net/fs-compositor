@@ -33,6 +33,8 @@ pub enum ComposeCode {
     ShortcutReserved,
     /// `{key}`: a shortcut is not a key combination (empty, or a modifier without a key).
     ShortcutBad,
+    /// `{word}`: a menu line of the description names a word of the shell (`app.*`) that the table of the crate does not declare.
+    ShellWordUnknown,
 }
 
 impl ErrorCode for ComposeCode {
@@ -49,6 +51,7 @@ impl ErrorCode for ComposeCode {
         Self::ShortcutDuplicate,
         Self::ShortcutReserved,
         Self::ShortcutBad,
+        Self::ShellWordUnknown,
     ];
 
     fn as_str(self) -> &'static str {
@@ -64,6 +67,7 @@ impl ErrorCode for ComposeCode {
             Self::ShortcutDuplicate => "shortcut-duplicate",
             Self::ShortcutReserved => "shortcut-reserved",
             Self::ShortcutBad => "shortcut-bad",
+            Self::ShellWordUnknown => "shell-word-unknown",
         }
     }
 }
