@@ -11,6 +11,7 @@ use compose_support::Case;
 use fs_core_compositor::compose::{BlockSupport, ComposeCode, ComposeSettings, MenuState, compose};
 use fs_core_compositor::description::{ElementId, KnownBlocks, ReadLimits, read_description};
 use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
+use fs_core_format_shortcut::Platform;
 
 const NESTED: &str = r#"
 schema = 4
@@ -358,9 +359,23 @@ fn m4_no_block_and_no_fallback_is_refused_with_a_code() {
 }
 
 #[test]
+fn the_primary_modifier_is_a_typed_platform_and_windows_is_a_value_of_its_own() {
+    let windows = ComposeSettings::standard().with_primary_modifier(Platform::Windows);
+    assert_eq!(
+        routes_with("Primary+O", windows.clone()),
+        Ok(0),
+        "Primary on Windows is ctrl"
+    );
+    assert_eq!(
+        routes_with("Meta+L", windows),
+        Err(ComposeCode::ShortcutReserved)
+    );
+}
+
+#[test]
 fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
     assert_eq!(routes_with("Primary+O", ComposeSettings::standard()), Ok(0));
-    let mac = ComposeSettings::standard().with_primary_modifier("meta");
+    let mac = ComposeSettings::standard().with_primary_modifier(Platform::Mac);
     assert_eq!(
         routes_with("Primary+O", mac.clone()),
         Ok(0),
@@ -378,7 +393,7 @@ fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
 #[test]
 fn a_chord_of_the_table_is_refused_on_a_platform_also_when_written_with_primary() {
     let mac = ComposeSettings::standard()
-        .with_primary_modifier("meta")
+        .with_primary_modifier(Platform::Mac)
         .with_reserved_keys(vec!["meta-tab".to_owned()]);
     assert_eq!(
         routes_with("Primary+Tab", mac),

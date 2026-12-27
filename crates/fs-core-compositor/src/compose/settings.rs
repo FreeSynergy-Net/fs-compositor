@@ -153,15 +153,12 @@ impl ComposeSettings {
         self
     }
 
-    /// With the modifier `Primary` stands for in a written shortcut: `ctrl` (the default; Linux and Windows) or `meta` (macOS). A shortcut
-    /// written with `Primary` is never refused as an OS key whatever this is.
+    /// With the platform whose modifier `Primary` stands for in a written shortcut: `ctrl` on Linux and Windows (the default), `meta` on
+    /// macOS. A shortcut written with `Primary` is never refused for the reserved modifier of the OS key whatever this is (a chord of
+    /// the table of the door still is).
     #[must_use]
-    pub fn with_primary_modifier(mut self, primary: &str) -> Self {
-        self.platform = if primary == "meta" {
-            Platform::Mac
-        } else {
-            Platform::Linux
-        };
+    pub fn with_primary_modifier(mut self, platform: Platform) -> Self {
+        self.platform = platform;
         self
     }
 
