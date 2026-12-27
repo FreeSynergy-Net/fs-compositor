@@ -18,6 +18,8 @@ use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::ports::Clock;
 use super::present::Commit;
+use fs_core_value::Reference;
+
 use crate::compose::{Composed, gesture_name, typing_takes};
 use crate::description::ElementId;
 
@@ -75,6 +77,33 @@ impl<P: Ports> StampedView<P> {
     }
 
     /// The place that has the focus in `window` becomes `focus`, and the window is drawn again; nothing happens when it is the same.
+    /// The record that is selected in `window` becomes `selection`, and the window is drawn again (the item carries the state `Selected`,
+    /// the lines that need a selection are enabled); nothing happens when it is the same.
+    fn set_selection(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        selection: Option<Reference>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.selection == selection {
+                return Ok(());
+            }
+            owned.menu.selected = selection.is_some();
+            owned.menu.selection = selection;
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     fn set_focus(
         &self,
         subject: &fs_core_compositor_contract::ActorRef,
@@ -116,9 +145,10 @@ impl<P: Ports> StampedView<P> {
             table.touch(&subject, shared.clock.now(), &shared.limits);
             let owned = table.own(&subject, window)?;
             let menu_open = !owned.menu.open.is_empty();
-            let selected = owned.menu.selected;
             let open_now = owned.menu.open.clone();
             let focus_now = owned.menu.focus.clone();
+            let selection_now = owned.menu.selection.clone();
+            let selected_now = owned.menu.selected;
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -128,6 +158,13 @@ impl<P: Ports> StampedView<P> {
                 // the automatic repeats of a held key are no shortcut: a destroying shortcut fires on the first press only
                 Gesture::Key { key, repeat: false } => gesture_name(key.as_str()),
                 _ => None,
+            };
+            let local = Local {
+                open: &open_now,
+                focus: focus_now.as_ref(),
+                selection: selection_now.as_ref(),
+                selected: selected_now,
+                window,
             };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
                 || matches!(&raw.gesture, Gesture::Key { key, .. } if key.as_str() == "escape");
@@ -141,16 +178,9 @@ impl<P: Ports> StampedView<P> {
                             event,
                         }));
                     }
-                    Routed::Client(event) if press => press_next(
-                        &drawn.composed,
-                        event.node,
-                        &Local {
-                            open: &open_now,
-                            focus: focus_now.as_ref(),
-                            selected,
-                            window,
-                        },
-                    ),
+                    Routed::Client(event) if press => {
+                        press_next(&drawn.composed, event.node, &local)
+                    }
                     // A key goes to the focused node first; a focused typing node takes the keys it types with, every other key (and a
                     // key with no focused node at all) is a window shortcut when a menu line has it.
                     Routed::Client(SceneEvent {
@@ -163,26 +193,11 @@ impl<P: Ports> StampedView<P> {
                         if (typing && typing_takes(&key)) || repeat {
                             Next::Nothing
                         } else {
-                            key_next(
-                                &drawn.composed,
-                                &key,
-                                focus_now.as_ref(),
-                                window,
-                                selected,
-                                menu_open,
-                            )
+                            key_next(&drawn.composed, &key, &local)
                         }
                     }
-                    Routed::Dropped => gesture_key.map_or(Next::Nothing, |key| {
-                        key_next(
-                            &drawn.composed,
-                            &key,
-                            focus_now.as_ref(),
-                            window,
-                            selected,
-                            menu_open,
-                        )
-                    }),
+                    Routed::Dropped => gesture_key
+                        .map_or(Next::Nothing, |key| key_next(&drawn.composed, &key, &local)),
                     Routed::Client(_) => Next::Nothing,
                 }
             }
@@ -197,10 +212,17 @@ impl<P: Ports> StampedView<P> {
                 self.set_focus(&subject, &actor, window, place)?;
                 Ok(InputOutcome::Ignored)
             }
-            Next::Hand(request, close_menu) => {
+            Next::Select(record) => {
+                self.set_selection(&subject, &actor, window, Some(record))?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::Hand(request, close_menu, select) => {
                 shared.sink.hand_off(&subject.0, &actor, request.clone())?;
                 if close_menu {
                     self.set_menu(&subject, &actor, window, Vec::new())?;
+                }
+                if let Some(record) = select {
+                    self.set_selection(&subject, &actor, window, Some(record))?;
                 }
                 Ok(InputOutcome::HandedOff(request))
             }
@@ -213,37 +235,48 @@ enum Next {
     Nothing,
     Open(Vec<ElementId>),
     Focus(Option<ElementId>),
-    Hand(ActionRequest, bool),
+    /// A press on an item with a record that no action handles: it is selected.
+    Select(Reference),
+    /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
+    Hand(ActionRequest, bool, Option<Reference>),
 }
 
-/// The hand-off of a route: its condition is checked again against the selection of the window (it may have gone since the draw).
-fn hand(route: &crate::compose::Route, window: WindowRef, selected: bool, menu_open: bool) -> Next {
-    if route.needs_selection && !selected {
-        return Next::Nothing;
-    }
-    Next::Hand(
-        ActionRequest {
-            window,
-            source: route.source,
-            command: route.command.clone(),
-            record: route.record.clone(),
-            params: Vec::new(),
-            confirm: route.confirm,
-        },
-        menu_open,
-    )
-}
-
-/// The window-local facts a press is decided with.
+/// The window-local facts an input is decided with.
 struct Local<'a> {
     open: &'a [ElementId],
     focus: Option<&'a ElementId>,
+    selection: Option<&'a Reference>,
     selected: bool,
     window: WindowRef,
 }
 
+/// The hand-off of a route: its condition is checked again against the selection of the window (it may have gone since the draw), and a
+/// command that needs a selection acts on the selected record.
+fn hand(route: &crate::compose::Route, local: &Local<'_>, select: Option<Reference>) -> Next {
+    if route.needs_selection && !local.selected {
+        return Next::Nothing;
+    }
+    let record = if route.needs_selection {
+        local.selection.cloned()
+    } else {
+        route.record.clone()
+    };
+    Next::Hand(
+        ActionRequest {
+            window: local.window,
+            source: route.source,
+            command: route.command.clone(),
+            record,
+            params: Vec::new(),
+            confirm: route.confirm,
+        },
+        !local.open.is_empty(),
+        select,
+    )
+}
+
 /// What a press on `node` comes to: it opens or closes a line, closes an open menu (a press outside is consumed), gives or takes the
-/// focus, or hands off the route of the node.
+/// focus, selects an item, or hands off the route of the node.
 fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -> Next {
     let menu_open = !local.open.is_empty();
     if let Some(path) = composed.opener(node) {
@@ -260,7 +293,10 @@ fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -> Next {
         // a press on a node of a typing block gives it the focus
         Next::Focus(Some(place.clone()))
     } else if let Some(route) = composed.route(node) {
-        hand(route, local.window, local.selected, menu_open)
+        // a press on an item also selects it (after the hand-off)
+        hand(route, local, composed.item_record(node).cloned())
+    } else if let Some(record) = composed.item_record(node) {
+        Next::Select(record.clone())
     } else if local.focus.is_some() && !composed.is_menu(node) {
         // a press on something that cannot take the focus takes it away
         Next::Focus(None)
@@ -270,38 +306,15 @@ fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -> Next {
 }
 
 /// A key nobody typed with: a window shortcut when a menu line has it, else Tab and Shift+Tab move the focus.
-fn key_next(
-    composed: &Composed,
-    key: &str,
-    focus: Option<&ElementId>,
-    window: WindowRef,
-    selected: bool,
-    menu_open: bool,
-) -> Next {
+fn key_next(composed: &Composed, key: &str, local: &Local<'_>) -> Next {
     if key == "tab" || key == "shift-tab" {
-        return tab(composed, focus, key == "shift-tab");
+        return composed
+            .next_focus(local.focus, key == "shift-tab")
+            .map_or(Next::Nothing, |place| Next::Focus(Some(place.clone())));
     }
-    shortcut(composed, key, window, selected, menu_open)
-}
-
-/// Tab (or Shift+Tab) moves the focus to the next place that takes it.
-fn tab(composed: &Composed, current: Option<&ElementId>, backwards: bool) -> Next {
     composed
-        .next_focus(current, backwards)
-        .map_or(Next::Nothing, |place| Next::Focus(Some(place.clone())))
-}
-
-/// The window shortcut for a normalized key, if a menu line has it.
-fn shortcut(
-    composed: &Composed,
-    key: &str,
-    window: WindowRef,
-    selected: bool,
-    menu_open: bool,
-) -> Next {
-    composed.shortcut(key).map_or(Next::Nothing, |route| {
-        hand(route, window, selected, menu_open)
-    })
+        .shortcut(key)
+        .map_or(Next::Nothing, |route| hand(route, local, None))
 }
 
 /// The block of the node with this id in the scene.

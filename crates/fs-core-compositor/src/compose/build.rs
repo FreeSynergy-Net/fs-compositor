@@ -46,6 +46,8 @@ pub(crate) struct Build<'a> {
     pub(crate) focusables: HashMap<NodeId, crate::description::ElementId>,
     /// The places that take the focus, in the order of the description (the order of Tab).
     pub(crate) focus_order: Vec<crate::description::ElementId>,
+    /// The record each item node shows.
+    pub(crate) items: HashMap<NodeId, fs_core_value::Reference>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
@@ -290,6 +292,12 @@ impl Build<'_> {
                 None => continue,
             };
             node = node.with_slot(bind.slot.clone(), value);
+        }
+        if let Some(id) = &record.id {
+            self.items.insert(node.id, id.clone());
+            if self.menu.selection.as_ref() == Some(id) {
+                node = node.with_state(NodeState::default().with(StateFlag::Selected));
+            }
         }
         // A record without an id has no route: a press on its item hands nothing.
         let command = command.filter(|_| record.id.is_some());

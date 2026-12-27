@@ -23,6 +23,18 @@ pub(crate) struct Route {
     pub(crate) needs_selection: bool,
 }
 
+/// What compose collects next to the scene, privately: the maps from an opaque node to what it stands for.
+#[derive(Debug, Default)]
+pub(crate) struct Indexes {
+    pub(crate) routes: HashMap<NodeId, Route>,
+    pub(crate) openers: HashMap<NodeId, Vec<ElementId>>,
+    pub(crate) menu_nodes: HashSet<NodeId>,
+    pub(crate) shortcuts: HashMap<String, Route>,
+    pub(crate) focusables: HashMap<NodeId, ElementId>,
+    pub(crate) focus_order: Vec<ElementId>,
+    pub(crate) items: HashMap<NodeId, Reference>,
+}
+
 /// A composed window: the scene (what the engine gets) and the private routes (what only the compositor keeps).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Composed {
@@ -33,32 +45,31 @@ pub struct Composed {
     shortcuts: HashMap<String, Route>,
     focusables: HashMap<NodeId, ElementId>,
     focus_order: Vec<ElementId>,
+    items: HashMap<NodeId, Reference>,
 }
 
 impl Composed {
-    pub(crate) fn new(
-        scene: Scene,
-        routes: HashMap<NodeId, Route>,
-        openers: HashMap<NodeId, Vec<ElementId>>,
-        menu_nodes: HashSet<NodeId>,
-        shortcuts: HashMap<String, Route>,
-        focusables: HashMap<NodeId, ElementId>,
-        focus_order: Vec<ElementId>,
-    ) -> Self {
+    pub(crate) fn new(scene: Scene, indexes: Indexes) -> Self {
         Self {
             scene,
-            routes,
-            openers,
-            menu_nodes,
-            shortcuts,
-            focusables,
-            focus_order,
+            routes: indexes.routes,
+            openers: indexes.openers,
+            menu_nodes: indexes.menu_nodes,
+            shortcuts: indexes.shortcuts,
+            focusables: indexes.focusables,
+            focus_order: indexes.focus_order,
+            items: indexes.items,
         }
     }
 
     /// The path of the menu line a node opens or closes (a line with lines below it), if it is one.
     pub(crate) fn opener(&self, node: NodeId) -> Option<&[ElementId]> {
         self.openers.get(&node).map(Vec::as_slice)
+    }
+
+    /// The record an item node shows (a press on it selects it), if it is an item with a record.
+    pub(crate) fn item_record(&self, node: NodeId) -> Option<&Reference> {
+        self.items.get(&node)
     }
 
     /// The place a node stands for when a press on it gives it the focus (a node of a typing block), if it is one.

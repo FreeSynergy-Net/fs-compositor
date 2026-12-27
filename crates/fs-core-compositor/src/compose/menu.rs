@@ -32,6 +32,8 @@ pub struct MenuState {
     /// The place that has the keyboard focus (a place of a typing block), set by a press on it; the compositor owns the focus and the
     /// engine only draws the flag.
     pub focus: Option<ElementId>,
+    /// The record that is selected (a press on an item of a list selects it): its item carries the state `Selected`, and `selected` is true.
+    pub selection: Option<fs_core_value::Reference>,
 }
 
 /// Whether a line with this condition is valid only while something is selected. The ONE place that knows the conditions: the entry

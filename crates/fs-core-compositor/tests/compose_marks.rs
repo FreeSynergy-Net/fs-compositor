@@ -76,8 +76,8 @@ fn an_ai_press_in_a_starter_drawn_window_redraws_it_with_the_mark_before_the_han
     ai.input(window, press_item()).unwrap();
     assert_eq!(
         fake.engine.drawn().len(),
-        drawn_before + 1,
-        "drawn again first"
+        drawn_before + 2,
+        "drawn again first with the mark, and once more because the pressed item is now selected"
     );
     assert_eq!(last_mark(&fake), Some(AiMark::Present));
     let handed = fake.sink.handed();
@@ -86,9 +86,9 @@ fn an_ai_press_in_a_starter_drawn_window_redraws_it_with_the_mark_before_the_han
         handed[0].actor.kind(),
         fs_core_compositor::windows::ActorKind::Ai
     );
-    // A second AI word does not draw again: the mark is already there.
+    // A second AI word does not draw again: the mark is already there and the item is already selected.
     ai.input(window, press_item()).unwrap();
-    assert_eq!(fake.engine.drawn().len(), drawn_before + 1);
+    assert_eq!(fake.engine.drawn().len(), drawn_before + 2);
 }
 
 #[test]

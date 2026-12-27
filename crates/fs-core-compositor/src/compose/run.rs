@@ -17,7 +17,7 @@ use super::layout::Rect;
 use super::live::LiveTexts;
 use super::records::{Record, read_records};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
-use super::routes::Composed;
+use super::routes::{Composed, Indexes};
 use super::settings::ComposeSettings;
 use crate::description::{Description, Source, Word};
 use crate::windows::ActorKind;
@@ -129,6 +129,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         menu_nodes: std::collections::HashSet::new(),
         focusables: HashMap::new(),
         focus_order: Vec::new(),
+        items: HashMap::new(),
     };
     let root = build.page(page.frame.word(), &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
@@ -141,11 +142,14 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
     })?;
     Ok(Composed::new(
         scene,
-        build.routes,
-        build.openers,
-        build.menu_nodes,
-        shortcuts,
-        build.focusables,
-        build.focus_order,
+        Indexes {
+            routes: build.routes,
+            openers: build.openers,
+            menu_nodes: build.menu_nodes,
+            shortcuts,
+            focusables: build.focusables,
+            focus_order: build.focus_order,
+            items: build.items,
+        },
     ))
 }
