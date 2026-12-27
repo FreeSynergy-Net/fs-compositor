@@ -1,91 +1,55 @@
-//! The standard lines of the program menu, as DATA: `standard-program` of a description stands for the lines of the shell. One entry of the
-//! registry is one line (its text key, its shortcut, what it does); a new standard line is a new entry, no match over ids. Today the
-//! registry holds `app.quit` only: the compositor closes the window itself. The other standard words (settings, help, about, undo, redo,
-//! open-row) need an answer of the shell and wait for the `Shell` port (CHECKLIST); `standard-help` stays out until it has a line.
+//! The standard lines of the program menu: `standard-program` of a description stands for the lines of the shell. The lines are DATA (the
+//! words of the shell with their label key and shortcut in `data/shell-words.toml`, the texts in `data/shell-texts.toml`, both read once
+//! by [`super::shell_words`]); this file keeps only the expansion of the menu tree. A new standard line is a new row of the data.
+//! `standard-help` stays out until it has a line.
 //!
-//! The texts: the keys are looked up in the messages of the description like any key; a key it lacks falls back to the English text of
-//! the registry, so a bare description still shows a working menu.
+//! The texts: the keys are looked up in the messages of the description like any key; a key it lacks is looked up in the shell texts of
+//! the crate (the same keys and words as the shared shell texts), so a bare description still shows a working menu.
 //!
 //! Pattern: Registry (data) plus a pure expansion of the menu tree.
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use crate::description::{CommandName, ElementId, MenuKind, MenuLine, Name, Text};
+use super::shell_words::{ShellTable, ShellWord};
+use crate::description::{ElementId, MenuKind, MenuLine};
 
-/// What a standard line does that is not a command of a source: the compositor does it itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Shell {
-    /// Closes the window.
-    Quit,
-}
-
-/// One standard line.
-struct Standard {
-    /// The command word (no source behind it).
-    word: &'static str,
-    /// What the compositor does.
-    shell: Shell,
-    /// The text key of the label.
-    label: &'static str,
-    /// The English text when the description has none.
-    english: &'static str,
-    /// The shortcut, in the notation of the description format.
-    shortcut: &'static str,
-}
-
-const PROGRAM_MENU_LABEL: (&str, &str) = ("shell-menu-program", "Program");
-
-const PROGRAM: [Standard; 1] = [Standard {
-    word: "app.quit",
-    shell: Shell::Quit,
-    label: "shell-quit",
-    english: "Quit",
-    shortcut: "Primary+Q",
-}];
-
-/// The English text of a standard key, when the description has no message for it.
-pub(crate) fn english(key: &str) -> Option<&'static str> {
-    if key == PROGRAM_MENU_LABEL.0 {
-        return Some(PROGRAM_MENU_LABEL.1);
-    }
-    PROGRAM.iter().find(|s| s.label == key).map(|s| s.english)
-}
-
-/// What a menu line does for the compositor itself: only a line that came from the expansion of a standard line (marked there), never a
+/// The word of the shell a menu line stands for: only a line that came from the expansion of a standard line (marked there), never a
 /// line a description writes itself, whatever command word it names.
-pub(crate) fn shell_of(line: &MenuLine) -> Option<Shell> {
+pub(crate) fn shell_of(line: &MenuLine) -> Option<ShellWord> {
     if !line.standard {
         return None;
     }
     let (_, command) = line.command.as_ref()?;
-    PROGRAM
-        .iter()
-        .find(|s| s.word == command.as_str())
-        .map(|s| s.shell)
+    ShellTable::builtin().word(command).cloned()
 }
 
 fn program_menu() -> MenuLine {
+    let table = ShellTable::builtin();
     MenuLine {
         element: ElementId::parse("menu:standard-program").expect("a valid id"),
         kind: MenuKind::Menu,
-        label: Name::parse(PROGRAM_MENU_LABEL.0),
+        label: Some(table.program_label().clone()),
         command: None,
         on: None,
         confirm: false,
         shortcut: None,
         view: None,
         standard: true,
-        children: PROGRAM
+        children: table
+            .words()
             .iter()
             .map(|line| MenuLine {
-                element: ElementId::parse(&format!("menu:standard-program.{}", line.word))
-                    .expect("a valid id"),
+                element: ElementId::parse(&format!(
+                    "menu:standard-program.{}",
+                    line.word().as_str()
+                ))
+                .expect("a valid id"),
                 kind: MenuKind::Command,
-                label: Name::parse(line.label),
-                command: CommandName::parse(line.word).map(|word| (0, word)),
+                label: Some(line.label().clone()),
+                command: Some((0, line.word().clone())),
                 on: None,
                 confirm: false,
-                shortcut: Text::parse(line.shortcut),
+                shortcut: Some(line.shortcut().clone()),
                 view: None,
                 standard: true,
                 children: Vec::new(),

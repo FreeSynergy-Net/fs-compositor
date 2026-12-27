@@ -22,7 +22,7 @@ use fs_core_value::Reference;
 
 use fs_core_compositor_contract::Engine;
 
-use crate::compose::{Composed, Shell, gesture_name, typing_takes};
+use crate::compose::{Composed, gesture_name, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -314,7 +314,7 @@ fn hand(
             Some(_) => {}
         }
     }
-    if route.shell == Some(Shell::Quit) {
+    if route.shell.as_ref().is_some_and(|word| word.word().as_str() == "app.quit") {
         return Next::Close;
     }
     let record = if route.needs_selection {

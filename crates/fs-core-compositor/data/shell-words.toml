@@ -1,0 +1,18 @@
+format = "fs-compositor-shell-words/1"
+
+# The words of the shell (the module `shell`) that a program menu may name through `standard-program`. A press on such a line hands the
+# word to the one action sink as a request to the module `shell`; the compositor does nothing else with it. A description cannot write a
+# word of this table itself, and a word `app.*` that is not in this table is refused at compose.
+
+# The text key of the label of the program menu that holds the standard lines.
+program-label = "shell-menu-program"
+
+[[word]]
+word = "app.quit"
+module = "shell"
+# The text key of the label (the texts are in shell-texts.toml, a description may word them itself).
+label = "shell-quit"
+# The shortcut, in the notation of the description format.
+shortcut = "Primary+Q"
+# Only a person's own press may do it; an AI actor cannot (the sink decides, this is the flag it reads).
+human-only = true

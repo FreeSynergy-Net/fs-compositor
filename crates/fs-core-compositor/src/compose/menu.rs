@@ -93,7 +93,7 @@ impl Build<'_> {
         self.menu_nodes.insert(node.id);
         if let Some(shown) = line.label.as_ref().and_then(|key| {
             self.message(key)
-                .or_else(|| super::standard::english(key.as_str()))
+                .or_else(|| super::shell_words::ShellTable::builtin().text(key, &self.settings.language))
         }) {
             node = node.with_slot(slot("label")?, SlotValue::Text(text(shown, "label")?));
         }
