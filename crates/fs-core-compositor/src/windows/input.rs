@@ -141,30 +141,16 @@ impl<P: Ports> StampedView<P> {
                             event,
                         }));
                     }
-                    Routed::Client(event) if press => {
-                        let node = event.node;
-                        if let Some(path) = drawn.composed.opener(node) {
-                            // a press on the line that is open closes it (and what is below it); otherwise it opens that path
-                            if open_now == path {
-                                Next::Open(path[..path.len() - 1].to_vec())
-                            } else {
-                                Next::Open(path.to_vec())
-                            }
-                        } else if menu_open && !drawn.composed.is_menu(node) {
-                            // a press outside the menu closes it and is consumed: it never reaches the place under the menu
-                            Next::Open(Vec::new())
-                        } else if let Some(place) = drawn.composed.focusable(node) {
-                            // a press on a node of a typing block gives it the focus
-                            Next::Focus(Some(place.clone()))
-                        } else if let Some(route) = drawn.composed.route(node) {
-                            hand(route, window, selected, menu_open)
-                        } else if focus_now.is_some() && !drawn.composed.is_menu(node) {
-                            // a press on something that cannot take the focus takes it away
-                            Next::Focus(None)
-                        } else {
-                            Next::Nothing
-                        }
-                    }
+                    Routed::Client(event) if press => press_next(
+                        &drawn.composed,
+                        event.node,
+                        &Local {
+                            open: &open_now,
+                            focus: focus_now.as_ref(),
+                            selected,
+                            window,
+                        },
+                    ),
                     // A key goes to the focused node first; a focused typing node takes the keys it types with, every other key (and a
                     // key with no focused node at all) is a window shortcut when a menu line has it.
                     Routed::Client(SceneEvent {
@@ -177,13 +163,26 @@ impl<P: Ports> StampedView<P> {
                         if (typing && typing_takes(&key)) || repeat {
                             Next::Nothing
                         } else {
-                            shortcut(&drawn.composed, &key, window, selected, menu_open)
+                            key_next(
+                                &drawn.composed,
+                                &key,
+                                focus_now.as_ref(),
+                                window,
+                                selected,
+                                menu_open,
+                            )
                         }
                     }
-                    Routed::Dropped => match gesture_key {
-                        Some(key) => shortcut(&drawn.composed, &key, window, selected, menu_open),
-                        None => Next::Nothing,
-                    },
+                    Routed::Dropped => gesture_key.map_or(Next::Nothing, |key| {
+                        key_next(
+                            &drawn.composed,
+                            &key,
+                            focus_now.as_ref(),
+                            window,
+                            selected,
+                            menu_open,
+                        )
+                    }),
                     Routed::Client(_) => Next::Nothing,
                 }
             }
@@ -233,6 +232,63 @@ fn hand(route: &crate::compose::Route, window: WindowRef, selected: bool, menu_o
         },
         menu_open,
     )
+}
+
+/// The window-local facts a press is decided with.
+struct Local<'a> {
+    open: &'a [ElementId],
+    focus: Option<&'a ElementId>,
+    selected: bool,
+    window: WindowRef,
+}
+
+/// What a press on `node` comes to: it opens or closes a line, closes an open menu (a press outside is consumed), gives or takes the
+/// focus, or hands off the route of the node.
+fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -> Next {
+    let menu_open = !local.open.is_empty();
+    if let Some(path) = composed.opener(node) {
+        // a press on the line that is open closes it (and what is below it); otherwise it opens that path
+        if local.open == path {
+            Next::Open(path[..path.len() - 1].to_vec())
+        } else {
+            Next::Open(path.to_vec())
+        }
+    } else if menu_open && !composed.is_menu(node) {
+        // a press outside the menu closes it and is consumed: it never reaches the place under the menu
+        Next::Open(Vec::new())
+    } else if let Some(place) = composed.focusable(node) {
+        // a press on a node of a typing block gives it the focus
+        Next::Focus(Some(place.clone()))
+    } else if let Some(route) = composed.route(node) {
+        hand(route, local.window, local.selected, menu_open)
+    } else if local.focus.is_some() && !composed.is_menu(node) {
+        // a press on something that cannot take the focus takes it away
+        Next::Focus(None)
+    } else {
+        Next::Nothing
+    }
+}
+
+/// A key nobody typed with: a window shortcut when a menu line has it, else Tab and Shift+Tab move the focus.
+fn key_next(
+    composed: &Composed,
+    key: &str,
+    focus: Option<&ElementId>,
+    window: WindowRef,
+    selected: bool,
+    menu_open: bool,
+) -> Next {
+    if composed.shortcut(key).is_none() && (key == "tab" || key == "shift-tab") {
+        return tab(composed, focus, key == "shift-tab");
+    }
+    shortcut(composed, key, window, selected, menu_open)
+}
+
+/// Tab (or Shift+Tab) moves the focus to the next place that takes it.
+fn tab(composed: &Composed, current: Option<&ElementId>, backwards: bool) -> Next {
+    composed
+        .next_focus(current, backwards)
+        .map_or(Next::Nothing, |place| Next::Focus(Some(place.clone())))
 }
 
 /// The window shortcut for a normalized key, if a menu line has it.

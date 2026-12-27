@@ -44,6 +44,8 @@ pub(crate) struct Build<'a> {
     pub(crate) menu_nodes: HashSet<NodeId>,
     /// The nodes that take the focus on a press, with their place.
     pub(crate) focusables: HashMap<NodeId, crate::description::ElementId>,
+    /// The places that take the focus, in the order of the description (the order of Tab).
+    pub(crate) focus_order: Vec<crate::description::ElementId>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
@@ -198,6 +200,7 @@ impl Build<'_> {
         let mut node = Node::new(self.id(), used, area.geometry()?);
         if self.settings.typing_blocks.contains(&block.block) {
             self.focusables.insert(node.id, place.element.clone());
+            self.focus_order.push(place.element.clone());
             if self.menu.focus.as_ref() == Some(&place.element) {
                 node = node.with_state(NodeState::default().with(StateFlag::Focused));
             }

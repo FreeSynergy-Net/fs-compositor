@@ -32,6 +32,7 @@ pub struct Composed {
     menu_nodes: HashSet<NodeId>,
     shortcuts: HashMap<String, Route>,
     focusables: HashMap<NodeId, ElementId>,
+    focus_order: Vec<ElementId>,
 }
 
 impl Composed {
@@ -42,6 +43,7 @@ impl Composed {
         menu_nodes: HashSet<NodeId>,
         shortcuts: HashMap<String, Route>,
         focusables: HashMap<NodeId, ElementId>,
+        focus_order: Vec<ElementId>,
     ) -> Self {
         Self {
             scene,
@@ -50,6 +52,7 @@ impl Composed {
             menu_nodes,
             shortcuts,
             focusables,
+            focus_order,
         }
     }
 
@@ -61,6 +64,27 @@ impl Composed {
     /// The place a node stands for when a press on it gives it the focus (a node of a typing block), if it is one.
     pub(crate) fn focusable(&self, node: NodeId) -> Option<&ElementId> {
         self.focusables.get(&node)
+    }
+
+    /// The place Tab (or Shift+Tab when `backwards`) moves the focus to from `current`: the next place that takes the focus in the order
+    /// of the description, wrapping round; with no focus yet, the first (the last backwards). None when no place takes the focus.
+    pub(crate) fn next_focus(
+        &self,
+        current: Option<&ElementId>,
+        backwards: bool,
+    ) -> Option<&ElementId> {
+        let count = self.focus_order.len();
+        if count == 0 {
+            return None;
+        }
+        let at = current.and_then(|c| self.focus_order.iter().position(|e| e == c));
+        let index = match (at, backwards) {
+            (None, false) => 0,
+            (None, true) => count - 1,
+            (Some(i), false) => (i + 1) % count,
+            (Some(i), true) => (i + count - 1) % count,
+        };
+        self.focus_order.get(index)
     }
 
     /// The route of a window shortcut (a normalized key combination), whether the menu is open or not.

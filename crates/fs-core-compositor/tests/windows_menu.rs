@@ -93,6 +93,11 @@ at = "field"
 block = "form-field"
 
 [[page.place]]
+elem = "block:main/field2"
+at = "field2"
+block = "form-field"
+
+[[page.place]]
 elem = "block:main/act"
 at = "act"
 block = "text"
@@ -528,4 +533,41 @@ fn a_press_on_something_that_cannot_take_the_focus_takes_it_away() {
     // the note place (no action, no focus)
     view.input(window, press(390, 60)).unwrap();
     assert!(!field_node(&fake).state.has(StateFlag::Focused));
+}
+
+fn focused_fields(fake: &Fakes) -> Vec<bool> {
+    let scene = fake.engine.drawn().last().cloned().expect("a scene");
+    let mut all = Vec::new();
+    walk(&scene.root, &mut all);
+    let wanted = BlockName::parse("form-field").unwrap();
+    all.into_iter()
+        .filter(|n| n.block == wanted)
+        .map(|n| n.state.has(StateFlag::Focused))
+        .collect()
+}
+
+#[test]
+fn tab_moves_the_focus_through_the_places_that_take_it_and_wraps() {
+    let (fake, view, window) = closed();
+    assert_eq!(focused_fields(&fake), [false, false]);
+    for (word, expected) in [
+        ("tab", [true, false]),
+        ("tab", [false, true]),
+        ("tab", [true, false]),
+        ("shift-tab", [false, true]),
+        ("shift-tab", [true, false]),
+    ] {
+        assert_eq!(
+            view.input(window, key(word)).unwrap(),
+            InputOutcome::Ignored
+        );
+        assert_eq!(focused_fields(&fake), expected, "after {word}");
+    }
+}
+
+#[test]
+fn shift_tab_with_no_focus_starts_at_the_last_place() {
+    let (fake, view, window) = closed();
+    view.input(window, key("shift-tab")).unwrap();
+    assert_eq!(focused_fields(&fake), [false, true]);
 }
