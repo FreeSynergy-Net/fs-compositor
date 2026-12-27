@@ -33,20 +33,22 @@ pub(crate) struct Build<'a> {
     pub(crate) records: &'a [Vec<Record>],
     /// What the live views show now.
     pub(crate) views: &'a LiveTexts,
+    /// The window-local state of the menu.
+    pub(crate) menu: &'a super::menu::MenuState,
     pub(crate) next: u64,
     pub(crate) routes: HashMap<NodeId, Route>,
 }
 
-fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
+pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
     DisplayText::new(value).map_err(|_| refuse(ComposeCode::TextBad, "what", what))
 }
 
-fn slot(name: &str) -> Result<SlotName, ComposeRefusal> {
+pub(super) fn slot(name: &str) -> Result<SlotName, ComposeRefusal> {
     SlotName::parse(name).map_err(|_| refuse(ComposeCode::TextBad, "what", name))
 }
 
 impl Build<'_> {
-    fn id(&mut self) -> NodeId {
+    pub(super) fn id(&mut self) -> NodeId {
         self.next += 1;
         NodeId::new(self.next)
     }
@@ -64,7 +66,7 @@ impl Build<'_> {
         first
     }
 
-    fn named(&self, block: &BlockName) -> Result<(), ComposeRefusal> {
+    pub(super) fn named(&self, block: &BlockName) -> Result<(), ComposeRefusal> {
         let word = block.as_str();
         if word.starts_with(TRUSTED_BLOCK_PREFIX) {
             return Err(refuse(ComposeCode::TrustedBlockName, "block", word));
@@ -75,7 +77,7 @@ impl Build<'_> {
         Ok(())
     }
 
-    fn container(&mut self, word: &str, area: Rect) -> Result<Node, ComposeRefusal> {
+    pub(super) fn container(&mut self, word: &str, area: Rect) -> Result<Node, ComposeRefusal> {
         let block =
             BlockName::parse(word).map_err(|_| refuse(ComposeCode::TextBad, "what", word))?;
         self.named(&block)?;
@@ -94,10 +96,30 @@ impl Build<'_> {
         if let Some(shown) = self.message(&self.description.title.clone()) {
             node = node.with_slot(slot("title")?, SlotValue::Text(text(shown, "title")?));
         }
+        // The menu bar, when the description has a menu, takes the top strip of the page; the places share the rest. The bar is the LAST
+        // child of the page: the lines below a line are drawn over the places and a press there reaches the line, not the place under it.
+        let (bar, area) = if self.description.menu.is_empty() {
+            (None, area)
+        } else {
+            let strip = self.settings.menu_height.min(area.height);
+            let bar = self.menu_bar(Rect {
+                height: strip,
+                ..area
+            })?;
+            (
+                bar,
+                Rect {
+                    y: area.y + i32::try_from(strip).unwrap_or(i32::MAX),
+                    height: area.height - strip,
+                    ..area
+                },
+            )
+        };
         let shares = area.share(places.len(), false);
         for (place, share) in places.iter().zip(shares) {
             node.children.push(self.place(place, share)?);
         }
+        node.children.extend(bar);
         Ok(node)
     }
 

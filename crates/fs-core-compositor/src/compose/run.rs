@@ -62,6 +62,8 @@ pub struct ComposeInput<'a> {
     pub actor: ActorKind,
     /// The settings of compose.
     pub settings: &'a ComposeSettings,
+    /// The window-local state of the menu (what is selected).
+    pub menu: &'a super::menu::MenuState,
 }
 
 /// The form a source reads: `urn:fs:form:` and the lower-case data type of the source (the bind part replaces this by the declared
@@ -119,6 +121,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         settings,
         records: &by_source,
         views: input.views,
+        menu: input.menu,
         next: 0,
         routes: HashMap::new(),
     };

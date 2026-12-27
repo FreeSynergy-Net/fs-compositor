@@ -21,6 +21,7 @@ pub struct ComposeSettings {
     pub(crate) item_block: BlockName,
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
+    pub(crate) menu_height: u32,
     pub(crate) records: usize,
     pub(crate) flag_slots: Vec<SlotName>,
 }
@@ -40,6 +41,7 @@ impl ComposeSettings {
             item_block: BlockName::parse("item").expect("a valid name"),
             frame_height: 24,
             item_height: 32,
+            menu_height: 24,
             records: 256,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
         }
@@ -71,6 +73,13 @@ impl ComposeSettings {
     pub fn with_heights(mut self, frame: u32, item: u32) -> Self {
         self.frame_height = frame.max(1);
         self.item_height = item.max(1);
+        self
+    }
+
+    /// With the height of one menu row (at least 1).
+    #[must_use]
+    pub fn with_menu_height(mut self, height: u32) -> Self {
+        self.menu_height = height.max(1);
         self
     }
 

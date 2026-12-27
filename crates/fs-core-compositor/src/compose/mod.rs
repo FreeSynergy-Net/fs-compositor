@@ -15,6 +15,7 @@ mod build;
 mod face;
 mod layout;
 mod live;
+mod menu;
 mod records;
 mod refusal;
 mod routes;
@@ -23,6 +24,7 @@ mod settings;
 
 pub use face::ProgramIdentity;
 pub use live::{LiveTexts, view_names};
+pub use menu::MenuState;
 pub use refusal::{ComposeCode, ComposeRefusal};
 pub use routes::Composed;
 pub use run::{BlockSupport, ComposeInput, compose, source_form};

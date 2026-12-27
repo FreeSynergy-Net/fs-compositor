@@ -7,7 +7,7 @@
 #![allow(dead_code)] // each test file uses a part
 
 use fs_core_compositor::compose::{
-    BlockSupport, ComposeInput, ComposeSettings, LiveTexts, ProgramIdentity,
+    BlockSupport, ComposeInput, ComposeSettings, LiveTexts, MenuState, ProgramIdentity,
 };
 use fs_core_compositor::description::{Description, KnownBlocks, ReadLimits, read_description};
 use fs_core_compositor_contract::{Size, SizeCeiling, WindowData};
@@ -174,6 +174,7 @@ pub struct Case {
     pub ai: bool,
     pub size: Size,
     pub views: LiveTexts,
+    pub menu: MenuState,
 }
 
 impl Case {
@@ -188,6 +189,7 @@ impl Case {
             ai: false,
             size: size(400, 224),
             views: LiveTexts::none(),
+            menu: MenuState::default(),
         }
     }
 
@@ -207,6 +209,7 @@ impl Case {
                 fs_core_compositor::windows::ActorKind::Starter
             },
             settings: &self.settings,
+            menu: &self.menu,
         }
     }
 }

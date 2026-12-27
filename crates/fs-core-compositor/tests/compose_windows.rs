@@ -74,6 +74,7 @@ fn two_programs_in_one_compositor_are_both_drawn_on_their_own_surfaces() {
             .root
             .children
             .iter()
+            .filter(|n| n.block.as_str() != "menu-bar")
             .all(|n| n.children.is_empty()),
         "the other program has no records"
     );
