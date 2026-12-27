@@ -127,6 +127,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         routes: HashMap::new(),
         openers: HashMap::new(),
         menu_nodes: std::collections::HashSet::new(),
+        focusables: HashMap::new(),
     };
     let root = build.page(page.frame.word(), &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
@@ -143,5 +144,6 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         build.openers,
         build.menu_nodes,
         shortcuts,
+        build.focusables,
     ))
 }

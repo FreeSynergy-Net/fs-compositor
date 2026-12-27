@@ -60,6 +60,14 @@ key = "Ctrl+Shift+A"
 confirm = "confirm"
 
 [[menu.entries]]
+elem = "menu:1.4"
+kind = "command"
+label = "menu-single"
+source = 1
+command = "tasks.single"
+key = "s"
+
+[[menu.entries]]
 elem = "menu:1.3"
 kind = "command"
 label = "menu-rename"
@@ -78,6 +86,11 @@ elem = "block:main/note"
 at = "note"
 block = "text"
 text = "menu-title"
+
+[[page.place]]
+elem = "block:main/field"
+at = "field"
+block = "form-field"
 
 [[page.place]]
 elem = "block:main/act"
@@ -116,6 +129,12 @@ elem = "message:archive"
 key = "menu-archive"
 lang = "en"
 text = "Archive"
+
+[[message]]
+elem = "message:single"
+key = "menu-single"
+lang = "en"
+text = "Single"
 
 [[message]]
 elem = "message:rename"
@@ -233,7 +252,7 @@ fn m1_the_lines_below_a_line_exist_only_while_it_is_open() {
     );
     assert_eq!(
         names(&fake),
-        ["File", "Open", "Delete", "Archive", "Rename"]
+        ["File", "Open", "Delete", "Archive", "Single", "Rename"]
     );
     assert_eq!(
         view.input(window, press(x, y)).unwrap(),
@@ -266,7 +285,7 @@ fn m1_a_press_where_an_entry_of_a_closed_submenu_would_be_yields_nothing() {
 fn m1_escape_focus_loss_and_a_press_outside_close_the_menu() {
     for close in ["escape", "focus-out", "outside"] {
         let (fake, view, window) = opened();
-        assert_eq!(names(&fake).len(), 5);
+        assert_eq!(names(&fake).len(), 6);
         let raw = match close {
             "escape" => key("escape"),
             "focus-out" => RawInput {
@@ -315,7 +334,7 @@ fn cm2_a_line_whose_condition_does_not_hold_is_disabled_and_yields_nothing() {
     );
     assert_eq!(
         names(&fake).len(),
-        5,
+        6,
         "a press on a disabled line leaves the menu as it is"
     );
 }
@@ -407,7 +426,77 @@ fn cm3_a_key_no_line_has_and_a_line_whose_condition_does_not_hold_yield_nothing(
 #[test]
 fn cm3_a_shortcut_closes_an_open_menu() {
     let (fake, view, window) = opened();
-    assert_eq!(names(&fake).len(), 5);
+    assert_eq!(names(&fake).len(), 6);
     handed(view.input(window, key("f2")).unwrap());
     assert_eq!(names(&fake), ["File"]);
+}
+
+fn field_node(fake: &Fakes) -> Node {
+    let scene = fake.engine.drawn().last().cloned().expect("a scene");
+    let mut all = Vec::new();
+    walk(&scene.root, &mut all);
+    let wanted = BlockName::parse("form-field").unwrap();
+    all.into_iter()
+        .find(|n| n.block == wanted)
+        .cloned()
+        .expect("the field is in the scene")
+}
+
+fn text_input(word: &str) -> RawInput {
+    RawInput {
+        position: None,
+        gesture: Gesture::TextInput(fs_core_engine_contract::DisplayText::new(word).unwrap()),
+    }
+}
+
+#[test]
+fn cm3b_a_focused_text_field_types_plain_s_and_ctrl_s_still_yields_the_shortcut() {
+    let (fake, view, window) = closed();
+    assert!(
+        !field_node(&fake).state.has(StateFlag::Focused),
+        "nothing has the focus before a press"
+    );
+    // no focus: the key `s` is the shortcut of the line "Single"
+    assert_eq!(
+        handed(view.input(window, key("s")).unwrap()),
+        ("tasks.single".to_owned(), false)
+    );
+    // a press on the field gives it the focus (the compositor owns the focus, the scene carries the flag)
+    let (x, y) = center(&field_node(&fake));
+    assert_eq!(
+        view.input(window, press(x, y)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert!(field_node(&fake).state.has(StateFlag::Focused));
+    // typed text goes to the field and is nobody's shortcut
+    assert_eq!(
+        view.input(window, text_input("s")).unwrap(),
+        InputOutcome::Ignored
+    );
+    // the key `s` of a typing node and the editing keys are the node's
+    assert_eq!(view.input(window, key("s")).unwrap(), InputOutcome::Ignored);
+    assert_eq!(
+        view.input(window, key("backspace")).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        view.input(window, key("ctrl-v")).unwrap(),
+        InputOutcome::Ignored
+    );
+    // everything else falls through to the shortcuts: ctrl-o is the line "Open"
+    assert_eq!(
+        handed(view.input(window, key("ctrl-o")).unwrap()),
+        ("tasks.open".to_owned(), true)
+    );
+}
+
+#[test]
+fn a_press_on_something_that_cannot_take_the_focus_takes_it_away() {
+    let (fake, view, window) = closed();
+    let (x, y) = center(&field_node(&fake));
+    view.input(window, press(x, y)).unwrap();
+    assert!(field_node(&fake).state.has(StateFlag::Focused));
+    // the note place (no action, no focus)
+    view.input(window, press(390, 60)).unwrap();
+    assert!(!field_node(&fake).state.has(StateFlag::Focused));
 }

@@ -25,13 +25,16 @@ pub(crate) const MENU_BAR: &str = "menu-bar";
 /// The block of one entry.
 pub(crate) const MENU_ENTRY: &str = "menu-entry";
 
-/// The window-local state a menu is composed with. It is never stored by the description, never persisted and never leaves the window.
+/// The window-local state a window is composed with (the menu and the focus). It is never stored by the description, never persisted and never leaves the window.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MenuState {
     /// True while something is selected in the window (the condition `selected` of a line holds then).
     pub selected: bool,
     /// The lines that are open, outermost first: a path of the menu tree. Only the lines below an open line are composed.
     pub open: Vec<ElementId>,
+    /// The place that has the keyboard focus (a place of a typing block), set by a press on it; the compositor owns the focus and the
+    /// engine only draws the flag.
+    pub focus: Option<ElementId>,
 }
 
 /// Whether a line with this condition is valid only while something is selected. The ONE place that knows the conditions: the entry

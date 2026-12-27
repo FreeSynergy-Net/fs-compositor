@@ -74,6 +74,31 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
     }
 
+    /// The place that has the focus in `window` becomes `focus`, and the window is drawn again; nothing happens when it is the same.
+    fn set_focus(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        focus: Option<ElementId>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.focus == focus {
+                return Ok(());
+            }
+            owned.menu.focus = focus;
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     /// One raw input into `window`.
     ///
     /// A press on a line that has lines below it opens or closes them; a press on a command line hands off its command and closes the
@@ -93,6 +118,7 @@ impl<P: Ports> StampedView<P> {
             let menu_open = !owned.menu.open.is_empty();
             let selected = owned.menu.selected;
             let open_now = owned.menu.open.clone();
+            let focus_now = owned.menu.focus.clone();
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -126,8 +152,14 @@ impl<P: Ports> StampedView<P> {
                         } else if menu_open && !drawn.composed.is_menu(node) {
                             // a press outside the menu closes it and is consumed: it never reaches the place under the menu
                             Next::Open(Vec::new())
+                        } else if let Some(place) = drawn.composed.focusable(node) {
+                            // a press on a node of a typing block gives it the focus
+                            Next::Focus(Some(place.clone()))
                         } else if let Some(route) = drawn.composed.route(node) {
                             hand(route, window, selected, menu_open)
+                        } else if focus_now.is_some() && !drawn.composed.is_menu(node) {
+                            // a press on something that cannot take the focus takes it away
+                            Next::Focus(None)
                         } else {
                             Next::Nothing
                         }
@@ -161,6 +193,10 @@ impl<P: Ports> StampedView<P> {
                 self.set_menu(&subject, &actor, window, open)?;
                 Ok(InputOutcome::Ignored)
             }
+            Next::Focus(place) => {
+                self.set_focus(&subject, &actor, window, place)?;
+                Ok(InputOutcome::Ignored)
+            }
             Next::Hand(request, close_menu) => {
                 shared.sink.hand_off(&subject.0, &actor, request.clone())?;
                 if close_menu {
@@ -176,6 +212,7 @@ impl<P: Ports> StampedView<P> {
 enum Next {
     Nothing,
     Open(Vec<ElementId>),
+    Focus(Option<ElementId>),
     Hand(ActionRequest, bool),
 }
 

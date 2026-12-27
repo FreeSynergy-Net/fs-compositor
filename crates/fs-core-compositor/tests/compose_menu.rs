@@ -107,11 +107,13 @@ fn a_disabled_line_disables_every_line_below_it() {
     let disabled = MenuState {
         selected: false,
         open: open.clone(),
+        ..MenuState::default()
     };
     assert_eq!(routes(disabled, ComposeSettings::standard()), Ok(0));
     let enabled = MenuState {
         selected: true,
         open,
+        ..MenuState::default()
     };
     assert_eq!(
         routes(enabled, ComposeSettings::standard()),
@@ -125,6 +127,7 @@ fn the_lines_below_a_closed_line_have_no_node_and_no_route() {
     let closed = MenuState {
         selected: true,
         open: Vec::new(),
+        ..MenuState::default()
     };
     assert_eq!(routes(closed, ComposeSettings::standard()), Ok(0));
 }
@@ -134,6 +137,7 @@ fn a_menu_nested_deeper_than_the_setting_is_refused() {
     let open = MenuState {
         selected: true,
         open: vec![id("menu:1"), id("menu:1.1")],
+        ..MenuState::default()
     };
     assert_eq!(
         routes(open.clone(), ComposeSettings::standard().with_menu_depth(2)),
@@ -308,6 +312,7 @@ fn node_blocks(supported: &[&str]) -> Result<Vec<String>, ComposeCode> {
     case.menu = MenuState {
         selected: true,
         open: vec![id("menu:1")],
+        ..MenuState::default()
     };
     let composed = compose(&case.input()).map_err(|refusal| refusal.code())?;
     let mut all = Vec::new();

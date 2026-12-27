@@ -31,6 +31,7 @@ pub struct Composed {
     openers: HashMap<NodeId, Vec<ElementId>>,
     menu_nodes: HashSet<NodeId>,
     shortcuts: HashMap<String, Route>,
+    focusables: HashMap<NodeId, ElementId>,
 }
 
 impl Composed {
@@ -40,6 +41,7 @@ impl Composed {
         openers: HashMap<NodeId, Vec<ElementId>>,
         menu_nodes: HashSet<NodeId>,
         shortcuts: HashMap<String, Route>,
+        focusables: HashMap<NodeId, ElementId>,
     ) -> Self {
         Self {
             scene,
@@ -47,12 +49,18 @@ impl Composed {
             openers,
             menu_nodes,
             shortcuts,
+            focusables,
         }
     }
 
     /// The path of the menu line a node opens or closes (a line with lines below it), if it is one.
     pub(crate) fn opener(&self, node: NodeId) -> Option<&[ElementId]> {
         self.openers.get(&node).map(Vec::as_slice)
+    }
+
+    /// The place a node stands for when a press on it gives it the focus (a node of a typing block), if it is one.
+    pub(crate) fn focusable(&self, node: NodeId) -> Option<&ElementId> {
+        self.focusables.get(&node)
     }
 
     /// The route of a window shortcut (a normalized key combination), whether the menu is open or not.

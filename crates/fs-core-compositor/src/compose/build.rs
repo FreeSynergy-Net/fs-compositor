@@ -10,7 +10,8 @@
 use std::collections::{HashMap, HashSet};
 
 use fs_core_engine_contract::{
-    BlockName, DisplayText, Node, NodeId, SlotName, SlotValue, TRUSTED_BLOCK_PREFIX,
+    BlockName, DisplayText, Node, NodeId, NodeState, SlotName, SlotValue, StateFlag,
+    TRUSTED_BLOCK_PREFIX,
 };
 
 use super::layout::Rect;
@@ -41,6 +42,8 @@ pub(crate) struct Build<'a> {
     pub(crate) openers: HashMap<NodeId, Vec<crate::description::ElementId>>,
     /// The nodes of the menu (bar and entries).
     pub(crate) menu_nodes: HashSet<NodeId>,
+    /// The nodes that take the focus on a press, with their place.
+    pub(crate) focusables: HashMap<NodeId, crate::description::ElementId>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
@@ -193,6 +196,12 @@ impl Build<'_> {
     ) -> Result<Node, ComposeRefusal> {
         let used = self.named(&block.block)?;
         let mut node = Node::new(self.id(), used, area.geometry()?);
+        if self.settings.typing_blocks.contains(&block.block) {
+            self.focusables.insert(node.id, place.element.clone());
+            if self.menu.focus.as_ref() == Some(&place.element) {
+                node = node.with_state(NodeState::default().with(StateFlag::Focused));
+            }
+        }
         for (key, name) in [(&block.title, "title"), (&block.text, "text")] {
             if let Some(shown) = key.as_ref().and_then(|key| self.message(key)) {
                 node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
