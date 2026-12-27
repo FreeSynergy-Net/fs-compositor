@@ -75,7 +75,8 @@ impl ShellTable {
     /// Never for a build whose rows pass: the data files are part of the crate and a row reads them.
     pub(crate) fn builtin() -> &'static Self {
         static TABLE_ONCE: OnceLock<ShellTable> = OnceLock::new();
-        TABLE_ONCE.get_or_init(|| Self::read(WORDS, TEXTS).expect("the shell tables of the crate read"))
+        TABLE_ONCE
+            .get_or_init(|| Self::read(WORDS, TEXTS).expect("the shell tables of the crate read"))
     }
 
     /// Reads the two data files.
@@ -164,13 +165,16 @@ fn rows<'a>(table: &'a toml::Table, key: &str) -> Result<Vec<&'a toml::Table>, S
         .and_then(toml::Value::as_array)
         .ok_or_else(|| format!("`{key}` rows are missing"))?;
     list.iter()
-        .map(|row| row.as_table().ok_or_else(|| format!("a `{key}` row is no table")))
+        .map(|row| {
+            row.as_table()
+                .ok_or_else(|| format!("a `{key}` row is no table"))
+        })
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ShellTable, SHELL_PREFIX};
+    use super::{SHELL_PREFIX, ShellTable};
     use crate::description::{CommandName, Name};
 
     fn name(text: &str) -> Name {
@@ -184,7 +188,10 @@ mod tests {
         for word in table.words() {
             assert!(word.word().as_str().starts_with(SHELL_PREFIX));
             assert_eq!(word.module().as_str(), "shell");
-            assert!(word.human_only(), "the words of the shell are human only by default");
+            assert!(
+                word.human_only(),
+                "the words of the shell are human only by default"
+            );
             for key in [word.label()] {
                 assert!(
                     table.text(key, &name("en")).is_some(),
@@ -202,15 +209,27 @@ mod tests {
         let quit = name("shell-quit");
         assert_eq!(table.text(&quit, &name("en")), Some("Quit"));
         assert_eq!(table.text(&quit, &name("de")), Some("Beenden"));
-        assert_eq!(table.text(&quit, &name("fr")), Some("Quit"), "else the first language of the table");
+        assert_eq!(
+            table.text(&quit, &name("fr")),
+            Some("Quit"),
+            "else the first language of the table"
+        );
         assert_eq!(table.text(&name("shell-nothing"), &name("en")), None);
     }
 
     #[test]
     fn a_word_that_the_table_does_not_declare_is_none() {
         let table = ShellTable::builtin();
-        assert!(table.word(&CommandName::parse("app.quit").unwrap()).is_some());
-        assert!(table.word(&CommandName::parse("app.other").unwrap()).is_none());
+        assert!(
+            table
+                .word(&CommandName::parse("app.quit").unwrap())
+                .is_some()
+        );
+        assert!(
+            table
+                .word(&CommandName::parse("app.other").unwrap())
+                .is_none()
+        );
     }
 
     #[test]

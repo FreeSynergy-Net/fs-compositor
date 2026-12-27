@@ -36,7 +36,11 @@ pub(crate) fn check_word(line: &MenuLine) -> Result<(), ComposeRefusal> {
                 && command.as_str().starts_with(SHELL_PREFIX)
                 && ShellTable::builtin().word(command).is_none() =>
         {
-            Err(refuse(ComposeCode::ShellWordUnknown, "word", command.as_str()))
+            Err(refuse(
+                ComposeCode::ShellWordUnknown,
+                "word",
+                command.as_str(),
+            ))
         }
         _ => Ok(()),
     }

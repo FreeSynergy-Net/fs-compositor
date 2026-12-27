@@ -146,7 +146,10 @@ fn a_press_on_quit_closes_the_window() {
     let (qx, qy) = center(&entries(&fake)[1]);
     match view.input(window, press(qx, qy)).unwrap() {
         InputOutcome::HandedOff(request) => {
-            assert!(matches!(request.target, ActionTarget::Word { .. }), "{request:?}");
+            assert!(
+                matches!(request.target, ActionTarget::Word { .. }),
+                "{request:?}"
+            );
             assert_eq!(request.word().as_str(), "app.quit");
         }
         other => panic!("the word of the shell is handed to the sink, got {other:?}"),
@@ -251,11 +254,17 @@ key = "Ctrl+W"
     let window = view.open(request(&anna)).unwrap();
     match view.input(window, key("ctrl-w")).unwrap() {
         InputOutcome::HandedOff(request) => {
-            assert!(matches!(request.target, ActionTarget::Command { source: 1, .. }));
+            assert!(matches!(
+                request.target,
+                ActionTarget::Command { source: 1, .. }
+            ));
         }
         other => panic!("a hand-off was expected, got {other:?}"),
     }
-    assert!(view.input(window, key("ctrl-w")).is_ok(), "the window is still open");
+    assert!(
+        view.input(window, key("ctrl-w")).is_ok(),
+        "the window is still open"
+    );
 }
 
 #[test]

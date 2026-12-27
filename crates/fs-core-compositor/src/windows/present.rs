@@ -160,7 +160,11 @@ impl<P: Ports> StampedView<P> {
         let mut composed = compose_with(&menu)?;
         // A selection whose record is no longer drawn (a new state, a refreshed list, another page) goes: the window never offers a line
         // that would act on a record the person cannot see. The scene is composed again without it (its lines are disabled).
-        if menu.selection.as_ref().is_some_and(|record| !composed.draws(record)) {
+        if menu
+            .selection
+            .as_ref()
+            .is_some_and(|record| !composed.draws(record))
+        {
             menu.selection = None;
             menu.selected = false;
             if let Some(owned) = self.compositor.lock().windows.get_mut(&window) {

@@ -180,7 +180,11 @@ fn a_selection_whose_record_is_no_longer_drawn_goes_and_its_line_hands_off_nothi
     let window = view.open(request(&anna)).unwrap();
     let (ix, iy) = center(&nodes_of(&fake, "item")[1]);
     view.input(window, press(ix, iy)).unwrap();
-    assert_eq!(selected_items(&fake), [false, true], "the second task is selected");
+    assert_eq!(
+        selected_items(&fake),
+        [false, true],
+        "the second task is selected"
+    );
     // the state is replaced: the source no longer has the second task
     fake.link.admit_everywhere(
         Admitted {
@@ -194,7 +198,11 @@ fn a_selection_whose_record_is_no_longer_drawn_goes_and_its_line_hands_off_nothi
         }],
     );
     view.redraw_all().unwrap();
-    assert_eq!(selected_items(&fake), [false], "the selection of a record that is not drawn is cleared");
+    assert_eq!(
+        selected_items(&fake),
+        [false],
+        "the selection of a record that is not drawn is cleared"
+    );
     let (x, y) = center(&nodes_of(&fake, "menu-entry")[0]);
     view.input(window, press(x, y)).unwrap();
     assert!(
@@ -202,6 +210,9 @@ fn a_selection_whose_record_is_no_longer_drawn_goes_and_its_line_hands_off_nothi
         "the line that needs a selection is disabled again"
     );
     let (dx, dy) = center(&delete_entry(&fake));
-    assert_eq!(view.input(window, press(dx, dy)).unwrap(), InputOutcome::Ignored);
+    assert_eq!(
+        view.input(window, press(dx, dy)).unwrap(),
+        InputOutcome::Ignored
+    );
     assert!(fake.sink.handed().is_empty(), "nothing was handed off");
 }

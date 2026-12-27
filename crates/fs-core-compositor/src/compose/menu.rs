@@ -59,7 +59,9 @@ impl Build<'_> {
         self.menu_nodes.insert(bar.id);
         // An entry sits at the width of its text setting, left to right (the last one is cut at the bar's edge), never at a share of the bar.
         let mut x = area.x;
-        let end = area.x.saturating_add(i32::try_from(area.width).unwrap_or(i32::MAX));
+        let end = area
+            .x
+            .saturating_add(i32::try_from(area.width).unwrap_or(i32::MAX));
         for line in lines {
             let left = u32::try_from(end.saturating_sub(x)).unwrap_or(0);
             let width = self.settings.menu_entry_width.min(left);
@@ -92,8 +94,9 @@ impl Build<'_> {
         let mut node = Node::new(self.id(), block, area.geometry()?);
         self.menu_nodes.insert(node.id);
         if let Some(shown) = line.label.as_ref().and_then(|key| {
-            self.message(key)
-                .or_else(|| super::shell_words::ShellTable::builtin().text(key, &self.settings.language))
+            self.message(key).or_else(|| {
+                super::shell_words::ShellTable::builtin().text(key, &self.settings.language)
+            })
         }) {
             node = node.with_slot(slot("label")?, SlotValue::Text(text(shown, "label")?));
         }

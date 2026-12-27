@@ -149,7 +149,8 @@ impl Build<'_> {
             .iter()
             .map(|place| match &place.content {
                 PlaceContent::Block(block)
-                    if block.source.is_none() && self.settings.line_blocks.contains(&block.block) =>
+                    if block.source.is_none()
+                        && self.settings.line_blocks.contains(&block.block) =>
                 {
                     Some(self.settings.line_height)
                 }
