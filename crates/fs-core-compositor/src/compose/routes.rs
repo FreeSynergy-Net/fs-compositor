@@ -5,12 +5,12 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use fs_core_engine_contract::{NodeId, Scene};
 use fs_core_value::Reference;
 
-use crate::description::CommandName;
+use crate::description::{CommandName, ElementId};
 
 /// What a press on a node means: a command of a source, on a record when the node shows one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,6 +19,8 @@ pub(crate) struct Route {
     pub(crate) record: Option<Reference>,
     pub(crate) command: CommandName,
     pub(crate) confirm: bool,
+    /// The line is only valid while something is selected: checked again when the press arrives.
+    pub(crate) needs_selection: bool,
 }
 
 /// A composed window: the scene (what the engine gets) and the private routes (what only the compositor keeps).
@@ -26,11 +28,33 @@ pub(crate) struct Route {
 pub struct Composed {
     scene: Scene,
     routes: HashMap<NodeId, Route>,
+    openers: HashMap<NodeId, Vec<ElementId>>,
+    menu_nodes: HashSet<NodeId>,
 }
 
 impl Composed {
-    pub(crate) fn new(scene: Scene, routes: HashMap<NodeId, Route>) -> Self {
-        Self { scene, routes }
+    pub(crate) fn new(
+        scene: Scene,
+        routes: HashMap<NodeId, Route>,
+        openers: HashMap<NodeId, Vec<ElementId>>,
+        menu_nodes: HashSet<NodeId>,
+    ) -> Self {
+        Self {
+            scene,
+            routes,
+            openers,
+            menu_nodes,
+        }
+    }
+
+    /// The path of the menu line a node opens or closes (a line with lines below it), if it is one.
+    pub(crate) fn opener(&self, node: NodeId) -> Option<&[ElementId]> {
+        self.openers.get(&node).map(Vec::as_slice)
+    }
+
+    /// Whether the node belongs to the menu (the bar or one of its entries).
+    pub(crate) fn is_menu(&self, node: NodeId) -> bool {
+        self.menu_nodes.contains(&node)
     }
 
     /// The scene of the window.

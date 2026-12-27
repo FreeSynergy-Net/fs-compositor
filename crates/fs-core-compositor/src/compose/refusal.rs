@@ -25,6 +25,8 @@ pub enum ComposeCode {
     TextBad,
     /// `{code}`: the scene failed its own check (`Scene::check`).
     SceneBad,
+    /// `{depth}`: the menu has lines nested deeper than the compose setting `menu_depth`.
+    MenuTooDeep,
 }
 
 impl ErrorCode for ComposeCode {
@@ -37,6 +39,7 @@ impl ErrorCode for ComposeCode {
         Self::SizeBad,
         Self::TextBad,
         Self::SceneBad,
+        Self::MenuTooDeep,
     ];
 
     fn as_str(self) -> &'static str {
@@ -48,6 +51,7 @@ impl ErrorCode for ComposeCode {
             Self::SizeBad => "size-bad",
             Self::TextBad => "text-bad",
             Self::SceneBad => "scene-bad",
+            Self::MenuTooDeep => "menu-too-deep",
         }
     }
 }

@@ -7,7 +7,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use fs_core_engine_contract::{
     BlockName, DisplayText, Node, NodeId, SlotName, SlotValue, TRUSTED_BLOCK_PREFIX,
@@ -37,6 +37,10 @@ pub(crate) struct Build<'a> {
     pub(crate) menu: &'a super::menu::MenuState,
     pub(crate) next: u64,
     pub(crate) routes: HashMap<NodeId, Route>,
+    /// The menu lines that open below themselves, by node.
+    pub(crate) openers: HashMap<NodeId, Vec<crate::description::ElementId>>,
+    /// The nodes of the menu (bar and entries).
+    pub(crate) menu_nodes: HashSet<NodeId>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
@@ -289,6 +293,7 @@ impl Build<'_> {
                         record,
                         command,
                         confirm,
+                        needs_selection: false,
                     },
                 );
             }

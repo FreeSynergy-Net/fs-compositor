@@ -124,6 +124,8 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         menu: input.menu,
         next: 0,
         routes: HashMap::new(),
+        openers: HashMap::new(),
+        menu_nodes: std::collections::HashSet::new(),
     };
     let root = build.page(page.frame.word(), &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
@@ -134,5 +136,10 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
             &fs_core_code::message_key(refusal.code()),
         )
     })?;
-    Ok(Composed::new(scene, build.routes))
+    Ok(Composed::new(
+        scene,
+        build.routes,
+        build.openers,
+        build.menu_nodes,
+    ))
 }

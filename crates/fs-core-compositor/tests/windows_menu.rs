@@ -62,6 +62,20 @@ at = "note"
 block = "text"
 text = "menu-title"
 
+[[page.place]]
+elem = "block:main/act"
+at = "act"
+block = "text"
+text = "menu-title"
+
+[[action]]
+elem = "action:open"
+at = "block:main/act"
+trigger = "activate"
+source = 1
+command = "tasks.open"
+confirm = "confirm"
+
 [[message]]
 elem = "message:title"
 key = "menu-title"
@@ -147,44 +161,23 @@ fn by_label(fake: &Fakes, wanted: &str) -> Node {
         .unwrap_or_else(|| panic!("no entry {wanted}"))
 }
 
-#[test]
-fn cm1_a_command_line_is_an_entry_and_its_press_hands_off_that_command_only() {
-    let fake = setup();
-    let anna = person(1);
-    let view = fake.compositor.as_subject(anna.clone());
-    let window = view.open(request(&anna)).unwrap();
-    assert_eq!(
-        entries(&fake).iter().map(label).collect::<Vec<_>>(),
-        ["File", "Open", "Delete"]
-    );
-    let (x, y) = center(&by_label(&fake, "Open"));
-    match view.input(window, press(x, y)).unwrap() {
-        InputOutcome::HandedOff(request) => {
-            assert_eq!(request.command.as_str(), "tasks.open");
-            assert_eq!(request.source, 1);
-            assert!(request.record.is_none());
-        }
-        other => panic!("a hand-off was expected, got {other:?}"),
+fn names(fake: &Fakes) -> Vec<String> {
+    entries(fake).iter().map(label).collect()
+}
+
+fn key(word: &str) -> RawInput {
+    RawInput {
+        position: None,
+        gesture: Gesture::Key(fs_core_engine_contract::KeyName::parse(word).unwrap()),
     }
 }
 
-#[test]
-fn cm2_a_line_whose_condition_does_not_hold_is_disabled_and_yields_nothing() {
-    let fake = setup();
-    let anna = person(1);
-    let view = fake.compositor.as_subject(anna.clone());
-    let window = view.open(request(&anna)).unwrap();
-    let delete = by_label(&fake, "Delete");
-    assert_eq!(delete.state, NodeState::default().with(StateFlag::Disabled));
-    let (x, y) = center(&delete);
-    assert_eq!(
-        view.input(window, press(x, y)).unwrap(),
-        InputOutcome::Ignored
-    );
-}
-
-#[test]
-fn a_menu_that_only_opens_has_no_route_and_a_miss_yields_nothing() {
+/// A window with the menu opened by a press on its first line.
+fn opened() -> (
+    Fakes,
+    fs_core_compositor::windows::StampedView<windows_support::TestPorts>,
+    fs_core_compositor_contract::WindowRef,
+) {
     let fake = setup();
     let anna = person(1);
     let view = fake.compositor.as_subject(anna.clone());
@@ -194,6 +187,113 @@ fn a_menu_that_only_opens_has_no_route_and_a_miss_yields_nothing() {
         view.input(window, press(x, y)).unwrap(),
         InputOutcome::Ignored
     );
+    (fake, view, window)
+}
+
+#[test]
+fn m1_the_lines_below_a_line_exist_only_while_it_is_open() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    assert_eq!(names(&fake), ["File"], "a closed submenu has no node");
+    let (x, y) = center(&by_label(&fake, "File"));
+    assert_eq!(
+        view.input(window, press(x, y)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(names(&fake), ["File", "Open", "Delete"]);
+    assert_eq!(
+        view.input(window, press(x, y)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        names(&fake),
+        ["File"],
+        "a second press on the line closes it"
+    );
+}
+
+#[test]
+fn m1_a_press_where_an_entry_of_a_closed_submenu_would_be_yields_nothing() {
+    let (fake, view, window) = opened();
+    let (x, y) = center(&by_label(&fake, "Open"));
+    // close by Escape, then press the place where the entry was
+    assert_eq!(
+        view.input(window, key("escape")).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(names(&fake), ["File"]);
+    assert_eq!(
+        view.input(window, press(x, y)).unwrap(),
+        InputOutcome::Ignored
+    );
+}
+
+#[test]
+fn m1_escape_focus_loss_and_a_press_outside_close_the_menu() {
+    for close in ["escape", "focus-out", "outside"] {
+        let (fake, view, window) = opened();
+        assert_eq!(names(&fake).len(), 3);
+        let raw = match close {
+            "escape" => key("escape"),
+            "focus-out" => RawInput {
+                position: None,
+                gesture: Gesture::FocusOut,
+            },
+            _ => press(390, 215),
+        };
+        assert_eq!(
+            view.input(window, raw).unwrap(),
+            InputOutcome::Ignored,
+            "{close}"
+        );
+        assert_eq!(names(&fake), ["File"], "{close}");
+    }
+}
+
+#[test]
+fn cm1_a_command_line_is_an_entry_and_its_press_hands_off_that_command_only_and_closes_the_menu() {
+    let (fake, view, window) = opened();
+    let (x, y) = center(&by_label(&fake, "Open"));
+    match view.input(window, press(x, y)).unwrap() {
+        InputOutcome::HandedOff(request) => {
+            assert_eq!(request.command.as_str(), "tasks.open");
+            assert_eq!(request.source, 1);
+            assert!(request.record.is_none());
+            assert!(
+                request.confirm,
+                "the confirm word of the action of the same command holds from the menu too"
+            );
+        }
+        other => panic!("a hand-off was expected, got {other:?}"),
+    }
+    assert_eq!(names(&fake), ["File"], "choosing a line closes the menu");
+}
+
+#[test]
+fn cm2_a_line_whose_condition_does_not_hold_is_disabled_and_yields_nothing() {
+    let (fake, view, window) = opened();
+    let delete = by_label(&fake, "Delete");
+    assert_eq!(delete.state, NodeState::default().with(StateFlag::Disabled));
+    let (x, y) = center(&delete);
+    assert_eq!(
+        view.input(window, press(x, y)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        names(&fake).len(),
+        3,
+        "a press on a disabled line leaves the menu as it is"
+    );
+}
+
+#[test]
+fn a_press_on_a_place_with_an_action_hands_it_off_while_the_menu_is_closed() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
     assert_eq!(
         view.input(window, press(390, 215)).unwrap(),
         InputOutcome::Ignored

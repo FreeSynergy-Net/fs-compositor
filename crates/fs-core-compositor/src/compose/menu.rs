@@ -1,8 +1,9 @@
 //! The menu of a description as nodes: a bar node (block `menu-bar`) at the top of the content area whose children are the top-level
-//! lines, each a `menu-entry` node; the lines below a line are its child entries, drawn below it. A command line is a press route (the
-//! command of its source and nothing else); a line whose condition does not hold is `Disabled` and has NO route (a press on it yields
-//! nothing); a line that only opens (a menu, a view, a separator) has no route either. Labels come from the text keys of the description,
-//! the shortcut is shown as written.
+//! lines, each a `menu-entry` node. The lines below a line are composed ONLY while their line is open (window-local [`MenuState`]): no
+//! node and no route exists for a closed submenu. A command line is a press route (the command of its source, its confirm word taken
+//! from the action of the same command, and nothing else); a line whose condition does not hold is `Disabled` and so is every line below
+//! it, with NO route; a line that only opens (a menu) is an opener (a press toggles it; the window keeps the state), a view line and a
+//! separator have no route. Labels come from the text keys of the description, the shortcut is shown as written.
 //!
 //! The compositor knows no program or command by name; the block names are a convention with the engine (it lists them in its
 //! capabilities), checked at compose like every block.
@@ -13,22 +14,24 @@
 
 use fs_core_engine_contract::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
-use super::build::Build;
+use super::build::{Build, slot, text};
 use super::layout::Rect;
-use super::refusal::ComposeRefusal;
+use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Route;
-use crate::description::{MenuCondition, MenuKind, MenuLine};
+use crate::description::{ElementId, MenuCondition, MenuKind, MenuLine};
 
 /// The block of the bar.
 pub(crate) const MENU_BAR: &str = "menu-bar";
 /// The block of one entry.
 pub(crate) const MENU_ENTRY: &str = "menu-entry";
 
-/// The window-local state a menu is composed with. It is never stored by the description and never leaves the window.
+/// The window-local state a menu is composed with. It is never stored by the description, never persisted and never leaves the window.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MenuState {
     /// True while something is selected in the window (the condition `selected` of a line holds then).
     pub selected: bool,
+    /// The lines that are open, outermost first: a path of the menu tree. Only the lines below an open line are composed.
+    pub open: Vec<ElementId>,
 }
 
 impl Build<'_> {
@@ -39,9 +42,10 @@ impl Build<'_> {
             return Ok(None);
         }
         let mut bar = self.container(MENU_BAR, area)?;
+        self.menu_nodes.insert(bar.id);
         let shares = area.share(lines.len(), true);
         for (line, share) in lines.iter().zip(shares) {
-            bar.children.push(self.entry(line, share)?);
+            bar.children.push(self.entry(line, share, &[], true)?);
         }
         Ok(Some(bar))
     }
@@ -53,26 +57,52 @@ impl Build<'_> {
         }
     }
 
-    fn entry(&mut self, line: &MenuLine, area: Rect) -> Result<Node, ComposeRefusal> {
+    /// The confirm word of a command: the one of the action that declares the same command of the same source (a command that is
+    /// declared with `confirm` anywhere asks first from the menu too).
+    fn confirm_of(&self, source: u32, command: &crate::description::CommandName) -> bool {
+        self.description
+            .actions
+            .iter()
+            .any(|a| a.source == source && &a.command == command && a.confirm)
+    }
+
+    fn entry(
+        &mut self,
+        line: &MenuLine,
+        area: Rect,
+        above: &[ElementId],
+        parent_enabled: bool,
+    ) -> Result<Node, ComposeRefusal> {
+        let depth = u32::try_from(above.len())
+            .unwrap_or(u32::MAX)
+            .saturating_add(1);
+        if depth > self.settings.menu_depth {
+            return Err(refuse(
+                ComposeCode::MenuTooDeep,
+                "depth",
+                &depth.to_string(),
+            ));
+        }
         let block = BlockName::parse(MENU_ENTRY).expect("a valid block name");
         self.named(&block)?;
         let mut node = Node::new(self.id(), block, area.geometry()?);
+        self.menu_nodes.insert(node.id);
         if let Some(shown) = line.label.as_ref().and_then(|key| self.message(key)) {
-            node = node.with_slot(
-                super::build::slot("label")?,
-                SlotValue::Text(super::build::text(shown, "label")?),
-            );
+            node = node.with_slot(slot("label")?, SlotValue::Text(text(shown, "label")?));
         }
         if let Some(shortcut) = &line.shortcut {
             node = node.with_slot(
-                super::build::slot("shortcut")?,
-                SlotValue::Text(super::build::text(shortcut.as_str(), "shortcut")?),
+                slot("shortcut")?,
+                SlotValue::Text(text(shortcut.as_str(), "shortcut")?),
             );
         }
         if line.kind == MenuKind::Separator {
-            node = node.with_slot(super::build::slot("separator")?, SlotValue::Flag(true));
+            node = node.with_slot(slot("separator")?, SlotValue::Flag(true));
         }
-        let enabled = self.holds(line.on.as_ref());
+        let mut path = above.to_vec();
+        path.push(line.element.clone());
+        // A line is enabled only while every line above it is.
+        let enabled = parent_enabled && self.holds(line.on.as_ref());
         if !enabled {
             node = node.with_state(NodeState::default().with(StateFlag::Disabled));
         }
@@ -80,30 +110,36 @@ impl Build<'_> {
             && line.kind == MenuKind::Command
             && let Some((source, command)) = &line.command
         {
+            let confirm = self.confirm_of(*source, command);
             self.routes.insert(
                 node.id,
                 Route {
                     source: *source,
                     record: None,
                     command: command.clone(),
-                    confirm: false,
+                    confirm,
+                    needs_selection: line.on.is_some(),
                 },
             );
         }
-        // The lines below a line are drawn below it, one row each, at the width of their parent.
-        for (index, child) in line.children.iter().enumerate() {
-            let below = Rect {
-                y: area.y
-                    + i32::try_from(
-                        self.settings
-                            .menu_height
-                            .saturating_mul(u32::try_from(index + 1).unwrap_or(u32::MAX)),
-                    )
-                    .unwrap_or(i32::MAX),
-                height: self.settings.menu_height,
-                ..area
-            };
-            node.children.push(self.entry(child, below)?);
+        if enabled && !line.children.is_empty() {
+            self.openers.insert(node.id, path.clone());
+        }
+        // The lines below a line exist only while their line is open: one row each below it, at the width of their parent.
+        if self.menu.open.contains(&line.element) {
+            for (index, child) in line.children.iter().enumerate() {
+                let rows = u32::try_from(index + 1).unwrap_or(u32::MAX);
+                let offset = self.settings.menu_height.saturating_mul(rows);
+                let below = Rect {
+                    y: area
+                        .y
+                        .saturating_add(i32::try_from(offset).unwrap_or(i32::MAX)),
+                    height: self.settings.menu_height,
+                    ..area
+                };
+                node.children
+                    .push(self.entry(child, below, &path, enabled)?);
+            }
         }
         Ok(node)
     }

@@ -12,7 +12,7 @@ use super::ports::Moment;
 use super::ring::SubjectRing;
 use fs_core_engine_contract::DrawTarget;
 
-use crate::compose::Composed;
+use crate::compose::{Composed, MenuState};
 use fs_core_compositor_contract::{
     ActorRef, EngineCode, EngineEvent, EngineRefusal, StartView, WindowRef, WindowState, refuse,
 };
@@ -37,6 +37,8 @@ pub(crate) struct Window {
     pub(crate) drawn: Option<Drawn>,
     /// An AI acted in this window since it opened: the AI mark is sticky, set under the lock and never cleared until the window closes.
     pub(crate) marked: bool,
+    /// The window-local state of the menu (which lines are open): never persisted, gone with the window.
+    pub(crate) menu: MenuState,
 }
 
 /// The windows of every subject and the ring of every subject whose ring is kept.
@@ -176,6 +178,7 @@ impl Table {
                 start_view,
                 stacking,
                 marked: drawn.as_ref().is_some_and(|d| d.marked),
+                menu: MenuState::default(),
                 drawn,
             },
         );

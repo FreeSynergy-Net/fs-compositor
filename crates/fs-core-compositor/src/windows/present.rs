@@ -18,7 +18,7 @@ use super::compositor::{Ports, StampedView};
 use super::connection::Drawer;
 use super::ports::{DescriptionSource, Resolved, Views};
 use super::table::Drawn;
-use crate::compose::{ComposeInput, LiveTexts, MenuState, compose, source_form, view_names};
+use crate::compose::{ComposeInput, LiveTexts, compose, source_form, view_names};
 use crate::description::Description;
 
 fn failed(reason: &str) -> EngineRefusal {
@@ -122,7 +122,14 @@ impl<P: Ports> StampedView<P> {
                         }
                     })
             });
-        let menu = MenuState::default();
+        // The menu state of a window that is in the table (a window being opened has none yet).
+        let menu = self
+            .compositor
+            .lock()
+            .windows
+            .get(&window)
+            .map(|owned| owned.menu.clone())
+            .unwrap_or_default();
         let composed = compose(&ComposeInput {
             menu: &menu,
             description: &description,

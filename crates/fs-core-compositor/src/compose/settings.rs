@@ -22,6 +22,7 @@ pub struct ComposeSettings {
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
+    pub(crate) menu_depth: u32,
     pub(crate) records: usize,
     pub(crate) flag_slots: Vec<SlotName>,
 }
@@ -42,6 +43,7 @@ impl ComposeSettings {
             frame_height: 24,
             item_height: 32,
             menu_height: 24,
+            menu_depth: 4,
             records: 256,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
         }
@@ -80,6 +82,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_menu_height(mut self, height: u32) -> Self {
         self.menu_height = height.max(1);
+        self
+    }
+
+    /// With the deepest nesting of menu lines compose draws (the top-level lines are depth 1; at least 1, at most 16); a deeper menu is
+    /// refused with `menu-too-deep`.
+    #[must_use]
+    pub fn with_menu_depth(mut self, depth: u32) -> Self {
+        self.menu_depth = depth.clamp(1, 16);
         self
     }
 
