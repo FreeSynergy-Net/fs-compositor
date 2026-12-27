@@ -110,6 +110,9 @@ pub struct MenuLine {
     pub view: Option<Name>,
     /// The lines below.
     pub children: Vec<MenuLine>,
+    /// Whether the line came from the expansion of a standard line (`standard-program`). The reader never sets it: a line a description
+    /// writes itself is never a standard line, whatever command word it names.
+    pub standard: bool,
 }
 
 /// A page.

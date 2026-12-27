@@ -64,6 +64,7 @@ impl Reader<'_> {
             shortcut: row.typed("key", "text", Text::parse)?,
             view: row.typed("view", "name", Name::parse)?,
             children: self.menu_rows(row, "entries", depth + 1)?,
+            standard: false,
         })
     }
 }

@@ -51,9 +51,13 @@ pub(crate) fn english(key: &str) -> Option<&'static str> {
     PROGRAM.iter().find(|s| s.label == key).map(|s| s.english)
 }
 
-/// What a command line does for the compositor itself, if it is a standard word.
-pub(crate) fn shell_of(command: Option<&(u32, CommandName)>) -> Option<Shell> {
-    let (_, command) = command?;
+/// What a menu line does for the compositor itself: only a line that came from the expansion of a standard line (marked there), never a
+/// line a description writes itself, whatever command word it names.
+pub(crate) fn shell_of(line: &MenuLine) -> Option<Shell> {
+    if !line.standard {
+        return None;
+    }
+    let (_, command) = line.command.as_ref()?;
     PROGRAM
         .iter()
         .find(|s| s.word == command.as_str())
@@ -70,6 +74,7 @@ fn program_menu() -> MenuLine {
         confirm: false,
         shortcut: None,
         view: None,
+        standard: true,
         children: PROGRAM
             .iter()
             .map(|line| MenuLine {
@@ -82,6 +87,7 @@ fn program_menu() -> MenuLine {
                 confirm: false,
                 shortcut: Text::parse(line.shortcut),
                 view: None,
+                standard: true,
                 children: Vec::new(),
             })
             .collect(),

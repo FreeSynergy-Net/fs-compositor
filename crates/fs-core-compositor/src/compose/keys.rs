@@ -181,7 +181,7 @@ fn walk(
                     command: command.clone(),
                     confirm: line.confirm || confirm_of(description, *source, command),
                     needs_selection: selection,
-                    shell: super::standard::shell_of(line.command.as_ref()),
+                    shell: super::standard::shell_of(line),
                 };
                 table.insert(key, route);
             }

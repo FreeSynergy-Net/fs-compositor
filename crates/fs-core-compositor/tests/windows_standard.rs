@@ -200,3 +200,31 @@ text = "Programm"
     view.input(window, press(x, y)).unwrap();
     assert_eq!(labels(&fake), ["Programm", "Beenden"]);
 }
+
+#[test]
+fn a_line_of_the_description_with_the_word_of_quit_is_not_the_quit_of_the_shell() {
+    let fake = setup(
+        r#"
+[[menu]]
+elem = "menu:7"
+kind = "command"
+label = "std-title"
+source = 1
+command = "app.quit"
+"#,
+    );
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    // the bar holds the program menu and the line of the description
+    let (x, y) = center(&entries(&fake)[1]);
+    match view.input(window, press(x, y)).unwrap() {
+        InputOutcome::HandedOff(request) => assert_eq!(request.command.as_str(), "app.quit"),
+        other => panic!("the line is a command like any other, got {other:?}"),
+    }
+    assert_eq!(fake.sink.handed().len(), 1, "it was handed off");
+    assert!(
+        view.input(window, key("ctrl-w")).is_ok(),
+        "the window is still open: the line did not close it"
+    );
+}

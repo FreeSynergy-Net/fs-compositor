@@ -127,7 +127,7 @@ impl Build<'_> {
                     command: command.clone(),
                     confirm,
                     needs_selection: needs_selection(line.on.as_ref()),
-                    shell: super::standard::shell_of(line.command.as_ref()),
+                    shell: super::standard::shell_of(line),
                 },
             );
         }
