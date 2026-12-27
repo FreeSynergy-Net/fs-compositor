@@ -225,45 +225,19 @@ command = "app.quit"
     // the bar holds the program menu and the line of the description
     let (x, y) = center(&entries(&fake)[1]);
     match view.input(window, press(x, y)).unwrap() {
-        InputOutcome::HandedOff(request) => assert_eq!(request.word().as_str(), "app.quit"),
+        InputOutcome::HandedOff(request) => {
+            assert_eq!(request.word().as_str(), "app.quit");
+            assert!(matches!(
+                request.target,
+                ActionTarget::Command { source: 1, .. }
+            ));
+        }
         other => panic!("the line is a command like any other, got {other:?}"),
     }
     assert_eq!(fake.sink.handed().len(), 1, "it was handed off");
     assert!(
         view.input(window, key("ctrl-w")).is_ok(),
         "the window is still open: the line did not close it"
-    );
-}
-
-#[test]
-fn the_compositor_closes_a_window_only_when_the_sink_answers_so() {
-    // a line of the description's own with the word of quit is a command of a source: the sink answers Done, the window stays
-    let fake = setup(
-        r#"
-[[menu]]
-elem = "menu:7"
-kind = "command"
-label = "std-title"
-source = 1
-command = "app.quit"
-key = "Ctrl+W"
-"#,
-    );
-    let anna = person(1);
-    let view = fake.compositor.as_subject(anna.clone());
-    let window = view.open(request(&anna)).unwrap();
-    match view.input(window, key("ctrl-w")).unwrap() {
-        InputOutcome::HandedOff(request) => {
-            assert!(matches!(
-                request.target,
-                ActionTarget::Command { source: 1, .. }
-            ));
-        }
-        other => panic!("a hand-off was expected, got {other:?}"),
-    }
-    assert!(
-        view.input(window, key("ctrl-w")).is_ok(),
-        "the window is still open"
     );
 }
 

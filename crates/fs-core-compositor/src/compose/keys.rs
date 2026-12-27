@@ -10,6 +10,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
+use super::reserved::{chord_kept, reserved};
 use super::routes::Route;
 use super::settings::ComposeSettings;
 use fs_core_format_shortcut::{Platform, Shortcut};
@@ -17,27 +18,6 @@ use fs_core_format_shortcut::{Platform, Shortcut};
 use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
 const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
-
-/// Whether a normalized combination is kept by the trusted layer: the ONE table of the door (`fs-core-door-keys`: the OS chords, every `meta`
-/// combination, a key that is not in the one spelling) or a key the settings add. Settings only add, never remove.
-/// The keys that move the focus: the window's own, never a menu shortcut.
-const FOCUS_KEYS: [&str; 2] = ["tab", "shift-tab"];
-
-/// Whether a combination is one of the CHORDS kept: a chord of the door table or a key the settings add. A chord is kept on every platform,
-/// also when it is written with `Primary` (the exception of `Primary` lifts the rule of the reserved modifier only).
-fn chord_kept(key: &str, settings: &ComposeSettings) -> bool {
-    fs_core_door_keys::ReservedKeys::builtin()
-        .chords()
-        .iter()
-        .any(|chord| chord == key)
-        || settings.reserved_keys.iter().any(|extra| extra == key)
-}
-
-fn reserved(key: &str, settings: &ComposeSettings) -> bool {
-    FOCUS_KEYS.contains(&key)
-        || chord_kept(key, settings)
-        || fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
-}
 
 /// The punctuation of a written shortcut in the spelling of the key names of the engine contract.
 const PUNCTUATION: [(&str, &str); 14] = [

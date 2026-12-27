@@ -20,6 +20,7 @@ mod live;
 mod menu;
 mod records;
 mod refusal;
+mod reserved;
 mod routes;
 mod run;
 mod settings;
