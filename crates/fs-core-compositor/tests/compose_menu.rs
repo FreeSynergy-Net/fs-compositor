@@ -376,6 +376,18 @@ fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
 }
 
 #[test]
+fn a_chord_of_the_table_is_refused_on_a_platform_also_when_written_with_primary() {
+    let mac = ComposeSettings::standard()
+        .with_primary_modifier("meta")
+        .with_reserved_keys(vec!["meta-tab".to_owned()]);
+    assert_eq!(
+        routes_with("Primary+Tab", mac),
+        Err(ComposeCode::ShortcutReserved),
+        "Primary+Tab is meta-tab on a Mac: a chord, so no exception of Primary lifts it"
+    );
+}
+
+#[test]
 fn the_keys_that_move_the_focus_are_no_menu_shortcuts() {
     for key in ["Tab", "Shift+Tab"] {
         assert_eq!(

@@ -23,10 +23,20 @@ const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
 /// The keys that move the focus: the window's own, never a menu shortcut.
 const FOCUS_KEYS: [&str; 2] = ["tab", "shift-tab"];
 
+/// Whether a combination is one of the CHORDS kept: a chord of the door table or a key the settings add. A chord is kept on every platform,
+/// also when it is written with `Primary` (the exception of `Primary` lifts the rule of the reserved modifier only).
+fn chord_kept(key: &str, settings: &ComposeSettings) -> bool {
+    fs_core_door_keys::ReservedKeys::builtin()
+        .chords()
+        .iter()
+        .any(|chord| chord == key)
+        || settings.reserved_keys.iter().any(|extra| extra == key)
+}
+
 fn reserved(key: &str, settings: &ComposeSettings) -> bool {
     FOCUS_KEYS.contains(&key)
+        || chord_kept(key, settings)
         || fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
-        || settings.reserved_keys.iter().any(|extra| extra == key)
 }
 
 /// The punctuation of a written shortcut in the spelling of the key names of the engine contract.
@@ -153,9 +163,11 @@ fn walk(
             let key = normalize(shortcut.as_str(), settings.platform).ok_or_else(bad)?;
             // `Primary` is the platform's own modifier, not the OS key: the table of the door is asked with `Primary` as `ctrl`
             let written = normalize(shortcut.as_str(), Platform::Linux).ok_or_else(bad)?;
+            // the exception of `Primary` lifts the rule of the reserved MODIFIER only; a chord of the table is always checked
+            let primary = Shortcut::parse(shortcut.as_str()).is_ok_and(|s| s.modifiers().primary);
             if reserved(&written, settings)
-                || reserved(&key, settings)
-                    && !Shortcut::parse(shortcut.as_str()).is_ok_and(|s| s.modifiers().primary)
+                || chord_kept(&key, settings)
+                || reserved(&key, settings) && !primary
             {
                 return Err(refuse(ComposeCode::ShortcutReserved, "key", &key));
             }
