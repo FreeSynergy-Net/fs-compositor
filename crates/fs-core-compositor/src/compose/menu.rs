@@ -34,6 +34,8 @@ pub struct MenuState {
     pub focus: Option<ElementId>,
     /// The record that is selected (a press on an item of a list selects it): its item carries the state `Selected`, and `selected` is true.
     pub selection: Option<fs_core_value::Reference>,
+    /// The first item shown of each list that does not fit, by place (scrolled by the wheel).
+    pub scroll: std::collections::BTreeMap<ElementId, usize>,
 }
 
 /// Whether a line with this condition is valid only while something is selected. The ONE place that knows the conditions: the entry

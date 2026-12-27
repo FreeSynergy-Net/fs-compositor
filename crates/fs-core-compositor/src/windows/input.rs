@@ -104,6 +104,32 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
     }
 
+    /// The list at `place` shows from the item `first`, and the window is drawn again; nothing happens when it is the same.
+    fn set_scroll(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: ElementId,
+        first: usize,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.scroll.get(&place).copied().unwrap_or(0) == first {
+                return Ok(());
+            }
+            owned.menu.scroll.insert(place, first);
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     fn set_focus(
         &self,
         subject: &fs_core_compositor_contract::ActorRef,
@@ -148,6 +174,7 @@ impl<P: Ports> StampedView<P> {
             let open_now = owned.menu.open.clone();
             let focus_now = owned.menu.focus.clone();
             let selection_now = owned.menu.selection.clone();
+            let scroll_now = owned.menu.scroll.clone();
             let selected_now = owned.menu.selected;
             let drawn = owned
                 .drawn
@@ -198,6 +225,10 @@ impl<P: Ports> StampedView<P> {
                     }
                     Routed::Dropped => gesture_key
                         .map_or(Next::Nothing, |key| key_next(&drawn.composed, &key, &local)),
+                    Routed::Client(SceneEvent {
+                        node,
+                        gesture: Gesture::Scroll { vertical, .. },
+                    }) => scroll_next(&drawn.composed, node, vertical, &scroll_now),
                     Routed::Client(_) => Next::Nothing,
                 }
             }
@@ -210,6 +241,10 @@ impl<P: Ports> StampedView<P> {
             }
             Next::Focus(place) => {
                 self.set_focus(&subject, &actor, window, place)?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::Scroll(place, first) => {
+                self.set_scroll(&subject, &actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Select(record) => {
@@ -237,6 +272,8 @@ enum Next {
     Focus(Option<ElementId>),
     /// A press on an item with a record that no action handles: it is selected.
     Select(Reference),
+    /// A list scrolls: its place and the first item shown.
+    Scroll(ElementId, usize),
     /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
     Hand(ActionRequest, bool, Option<Reference>),
 }
@@ -273,6 +310,31 @@ fn hand(route: &crate::compose::Route, local: &Local<'_>, select: Option<Referen
         !local.open.is_empty(),
         select,
     )
+}
+
+/// A scroll step over a node of a list that does not fit: `vertical` > 0 moves down (the first shown item grows by that many, never past
+/// the last page), < 0 moves up (never before the first item).
+fn scroll_next(
+    composed: &Composed,
+    node: NodeId,
+    vertical: i32,
+    now: &std::collections::BTreeMap<ElementId, usize>,
+) -> Next {
+    let Some(scroll) = composed.scroll(node) else {
+        return Next::Nothing;
+    };
+    let current = now
+        .get(&scroll.place)
+        .copied()
+        .unwrap_or(0)
+        .min(scroll.last_first);
+    let step = usize::try_from(vertical.unsigned_abs()).unwrap_or(usize::MAX);
+    let first = if vertical >= 0 {
+        current.saturating_add(step).min(scroll.last_first)
+    } else {
+        current.saturating_sub(step)
+    };
+    Next::Scroll(scroll.place.clone(), first)
 }
 
 /// What a press on `node` comes to: it opens or closes a line, closes an open menu (a press outside is consumed), gives or takes the

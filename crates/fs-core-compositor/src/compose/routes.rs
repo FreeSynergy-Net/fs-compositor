@@ -23,6 +23,13 @@ pub(crate) struct Route {
     pub(crate) needs_selection: bool,
 }
 
+/// The place a node of a list that does not fit scrolls, and how far it can scroll (the index of the first item of the last page).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Scroll {
+    pub(crate) place: ElementId,
+    pub(crate) last_first: usize,
+}
+
 /// What compose collects next to the scene, privately: the maps from an opaque node to what it stands for.
 #[derive(Debug, Default)]
 pub(crate) struct Indexes {
@@ -33,6 +40,7 @@ pub(crate) struct Indexes {
     pub(crate) focusables: HashMap<NodeId, ElementId>,
     pub(crate) focus_order: Vec<ElementId>,
     pub(crate) items: HashMap<NodeId, Reference>,
+    pub(crate) scrolls: HashMap<NodeId, Scroll>,
 }
 
 /// A composed window: the scene (what the engine gets) and the private routes (what only the compositor keeps).
@@ -46,6 +54,7 @@ pub struct Composed {
     focusables: HashMap<NodeId, ElementId>,
     focus_order: Vec<ElementId>,
     items: HashMap<NodeId, Reference>,
+    scrolls: HashMap<NodeId, Scroll>,
 }
 
 impl Composed {
@@ -59,12 +68,18 @@ impl Composed {
             focusables: indexes.focusables,
             focus_order: indexes.focus_order,
             items: indexes.items,
+            scrolls: indexes.scrolls,
         }
     }
 
     /// The path of the menu line a node opens or closes (a line with lines below it), if it is one.
     pub(crate) fn opener(&self, node: NodeId) -> Option<&[ElementId]> {
         self.openers.get(&node).map(Vec::as_slice)
+    }
+
+    /// The place a node of a list scrolls (the list node or one of its items), if that list does not fit.
+    pub(crate) fn scroll(&self, node: NodeId) -> Option<&Scroll> {
+        self.scrolls.get(&node)
     }
 
     /// The record an item node shows (a press on it selects it), if it is an item with a record.

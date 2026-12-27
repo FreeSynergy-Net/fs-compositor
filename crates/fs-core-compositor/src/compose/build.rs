@@ -18,7 +18,7 @@ use super::layout::Rect;
 use super::live::LiveTexts;
 use super::records::{Field, Record};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
-use super::routes::Route;
+use super::routes::{Route, Scroll};
 use super::run::BlockSupport;
 use super::settings::ComposeSettings;
 use crate::description::{
@@ -48,6 +48,8 @@ pub(crate) struct Build<'a> {
     pub(crate) focus_order: Vec<crate::description::ElementId>,
     /// The record each item node shows.
     pub(crate) items: HashMap<NodeId, fs_core_value::Reference>,
+    /// The nodes of a list that does not fit, with the place that scrolls.
+    pub(crate) scrolls: HashMap<NodeId, Scroll>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {
@@ -252,7 +254,30 @@ impl Build<'_> {
             return Ok(self.route_of(node, None, command));
         };
         let fit = (area.height / self.settings.item_height) as usize;
-        for (index, record) in records.iter().take(fit).enumerate() {
+        // The items that do not fit are scrolled: the window keeps the first shown item of this place (never past the last page).
+        let last_first = records.len().saturating_sub(fit);
+        let first = self
+            .menu
+            .scroll
+            .get(&place.element)
+            .copied()
+            .unwrap_or(0)
+            .min(last_first);
+        if records.len() > fit {
+            let count = i64::try_from(records.len()).unwrap_or(i64::MAX);
+            let offset = i64::try_from(first).unwrap_or(i64::MAX);
+            node = node
+                .with_slot(slot("count")?, SlotValue::Number(count))
+                .with_slot(slot("offset")?, SlotValue::Number(offset));
+            self.scrolls.insert(
+                node.id,
+                Scroll {
+                    place: place.element.clone(),
+                    last_first,
+                },
+            );
+        }
+        for (index, record) in records.iter().skip(first).take(fit).enumerate() {
             let at = Rect {
                 y: area.y
                     + i32::try_from(
@@ -265,6 +290,15 @@ impl Build<'_> {
                 ..area
             };
             let item = self.item(block, record, at, command.as_ref())?;
+            if records.len() > fit {
+                self.scrolls.insert(
+                    item.id,
+                    Scroll {
+                        place: place.element.clone(),
+                        last_first,
+                    },
+                );
+            }
             node.children.push(item);
         }
         Ok(self.route_of(node, None, command))
