@@ -66,34 +66,13 @@ fn kebab(key: &str) -> String {
     out
 }
 
-/// Whether one word of a written shortcut is a modifier (and not a key).
-fn is_modifier(word: &str) -> bool {
-    Shortcut::parse(&format!("{word}+A")).is_ok_and(|s| s.key() == "A")
-}
-
 /// The normal spelling of a written shortcut, or none when it is no shortcut. The grammar is read by `fs-core-format-shortcut` (the one
 /// reader of the new line: `Primary`, `Control`/`Ctrl`, `Alt`, `Shift`, `Meta`, aria key names, `Primary++` for the plus key); this
 /// function only spells the result as the key names of the engine contract (modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then
-/// the key, kebab, joined by `-`) with `Primary` resolved for `platform`. A modifier written after the key (`s+ctrl`) is refused.
+/// the key, kebab, joined by `-`) with `Primary` resolved for `platform`. A modifier written after the key (`s+ctrl`) is refused by the reader itself.
 #[must_use]
 pub(crate) fn normalize(text: &str, platform: Platform) -> Option<String> {
     let shortcut = Shortcut::parse(text).ok()?;
-    // a modifier after the key is no combination
-    let mut seen_key = false;
-    for word in text
-        .trim()
-        .trim_end_matches('+')
-        .split('+')
-        .filter(|w| !w.is_empty())
-    {
-        if is_modifier(word) {
-            if seen_key {
-                return None;
-            }
-        } else {
-            seen_key = true;
-        }
-    }
     let held = shortcut.modifiers().resolved(platform);
     let mut out: Vec<String> = [
         (held.control, "ctrl"),
