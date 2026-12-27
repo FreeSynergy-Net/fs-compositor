@@ -5,7 +5,9 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{BlockName, DisplayText, LookName, SlotName};
+use fs_core_engine_contract::{
+    BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
+};
 
 use crate::description::Name;
 
@@ -50,9 +52,9 @@ impl ComposeSettings {
             reserved_keys: Vec::new(),
             typing_blocks: vec![BlockName::parse("form-field").expect("a valid name")],
             fallbacks: [
-                ("status-line", "text"),
-                ("menu-bar", "list"),
-                ("menu-entry", "item"),
+                (STATUS_LINE, "text"),
+                (MENU_BAR, "list"),
+                (MENU_ENTRY, "item"),
             ]
             .iter()
             .map(|(wanted, instead)| {

@@ -12,18 +12,15 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{BlockName, Node, NodeState, SlotValue, StateFlag};
+use fs_core_engine_contract::{
+    BlockName, MENU_BAR, MENU_ENTRY, Node, NodeState, SlotValue, StateFlag,
+};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Route;
 use crate::description::{ElementId, MenuCondition, MenuKind, MenuLine};
-
-/// The block of the bar.
-pub(crate) const MENU_BAR: &str = "menu-bar";
-/// The block of one entry.
-pub(crate) const MENU_ENTRY: &str = "menu-entry";
 
 /// The window-local state a window is composed with (the menu and the focus). It is never stored by the description, never persisted and never leaves the window.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

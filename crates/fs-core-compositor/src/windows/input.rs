@@ -125,11 +125,12 @@ impl<P: Ports> StampedView<P> {
                 .ok_or_else(|| refuse(EngineCode::WindowUnknown))?;
             let press = matches!(raw.gesture, Gesture::Press(_));
             let gesture_key = match &raw.gesture {
-                Gesture::Key(key) => normalize_key(key.as_str()),
+                // the automatic repeats of a held key are no shortcut: a destroying shortcut fires on the first press only
+                Gesture::Key { key, repeat: false } => normalize_key(key.as_str()),
                 _ => None,
             };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
-                || matches!(&raw.gesture, Gesture::Key(key) if key.as_str() == "escape");
+                || matches!(&raw.gesture, Gesture::Key { key, .. } if key.as_str() == "escape");
             if menu_open && closes {
                 Next::Open(Vec::new())
             } else {
@@ -168,12 +169,12 @@ impl<P: Ports> StampedView<P> {
                     // key with no focused node at all) is a window shortcut when a menu line has it.
                     Routed::Client(SceneEvent {
                         node,
-                        gesture: Gesture::Key(key),
+                        gesture: Gesture::Key { key, repeat },
                     }) => {
                         let key = normalize_key(key.as_str()).unwrap_or_default();
                         let typing = block_of(drawn.composed.scene(), node)
                             .is_some_and(|block| shared.settings.typing_blocks.contains(&block));
-                        if typing && typing_takes(&key) {
+                        if (typing && typing_takes(&key)) || repeat {
                             Next::Nothing
                         } else {
                             shortcut(&drawn.composed, &key, window, selected, menu_open)

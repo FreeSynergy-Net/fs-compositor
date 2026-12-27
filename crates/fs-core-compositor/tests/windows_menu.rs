@@ -216,7 +216,10 @@ fn names(fake: &Fakes) -> Vec<String> {
 fn key(word: &str) -> RawInput {
     RawInput {
         position: None,
-        gesture: Gesture::Key(fs_core_engine_contract::KeyName::parse(word).unwrap()),
+        gesture: Gesture::Key {
+            key: fs_core_engine_contract::KeyName::parse(word).unwrap(),
+            repeat: false,
+        },
     }
 }
 
@@ -440,6 +443,32 @@ fn field_node(fake: &Fakes) -> Node {
         .find(|n| n.block == wanted)
         .cloned()
         .expect("the field is in the scene")
+}
+
+fn repeat(word: &str) -> RawInput {
+    RawInput {
+        position: None,
+        gesture: Gesture::Key {
+            key: fs_core_engine_contract::KeyName::parse(word).unwrap(),
+            repeat: true,
+        },
+    }
+}
+
+#[test]
+fn a_held_key_hands_off_on_the_first_press_only() {
+    let (_fake, view, window) = closed();
+    assert_eq!(
+        handed(view.input(window, key("f2")).unwrap()),
+        ("tasks.rename".to_owned(), false)
+    );
+    for _ in 0..3 {
+        assert_eq!(
+            view.input(window, repeat("f2")).unwrap(),
+            InputOutcome::Ignored,
+            "the automatic repeats of the held key yield nothing"
+        );
+    }
 }
 
 fn text_input(word: &str) -> RawInput {
