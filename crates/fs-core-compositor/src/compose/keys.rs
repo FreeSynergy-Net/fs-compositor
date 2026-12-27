@@ -16,17 +16,11 @@ use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
 const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
 
-/// The combinations the trusted layer keeps, compiled in: settings can only ADD to them (`ComposeSettings::with_reserved_keys`), never
-/// remove one. Every combination with the `meta` modifier (the system key of the operating system) is kept as well.
-const RESERVED_FLOOR: [&str; 3] = ["ctrl-alt-delete", "ctrl-alt-backspace", "ctrl-alt-escape"];
-
-/// Whether a normalized combination is kept by the trusted layer: the compiled floor, any `meta` combination, or a key of the settings.
+/// Whether a normalized combination is kept by the trusted layer: the ONE table of the door (`fs-core-door-keys`: the OS chords, every `meta`
+/// combination, a key that is not in the one spelling) or a key the settings add. Settings only add, never remove.
 fn reserved(key: &str, settings: &ComposeSettings) -> bool {
-    let meta = key
-        .split('-')
-        .take_while(|part| MODIFIERS.contains(part))
-        .any(|part| part == "meta");
-    meta || RESERVED_FLOOR.contains(&key) || settings.reserved_keys.iter().any(|extra| extra == key)
+    fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
+        || settings.reserved_keys.iter().any(|extra| extra == key)
 }
 
 /// The normal spelling of a key combination, or none when it has no key (empty, or only modifiers) or a modifier stands after the key.

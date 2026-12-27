@@ -113,8 +113,8 @@ impl ComposeSettings {
         self
     }
 
-    /// With key combinations the trusted layer keeps IN ADDITION to the compiled floor (`ctrl-alt-delete`, `ctrl-alt-backspace`,
-    /// `ctrl-alt-escape` and every combination with the `meta` modifier; settings can only add, never remove one). Normalized spelling:
+    /// With key combinations the trusted layer keeps IN ADDITION to the ONE table of the door (`fs-core-door-keys`: the OS chords and every
+    /// combination with the `meta` modifier; settings can only add, never remove one). Normalized spelling:
     /// modifiers in the order ctrl, alt, shift, meta, then the key, joined by `-`. A menu shortcut that names one is refused at compose.
     #[must_use]
     pub fn with_reserved_keys(mut self, keys: Vec<String>) -> Self {
