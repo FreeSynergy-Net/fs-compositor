@@ -13,6 +13,8 @@
 
 mod build;
 mod face;
+mod keys;
+pub(crate) use keys::{normalize as normalize_key, typing_takes};
 mod layout;
 mod live;
 mod menu;
@@ -27,5 +29,6 @@ pub use live::{LiveTexts, view_names};
 pub use menu::MenuState;
 pub use refusal::{ComposeCode, ComposeRefusal};
 pub use routes::Composed;
+pub(crate) use routes::Route;
 pub use run::{BlockSupport, ComposeInput, compose, source_form};
 pub use settings::ComposeSettings;

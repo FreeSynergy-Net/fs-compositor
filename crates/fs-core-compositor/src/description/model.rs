@@ -101,6 +101,9 @@ pub struct MenuLine {
     pub command: Option<(u32, CommandName)>,
     /// When the line applies.
     pub on: Option<MenuCondition>,
+    /// Whether the reader is asked first (the word `confirm` on the line); a command that an action of the description declares with
+    /// `confirm` asks first from the menu too.
+    pub confirm: bool,
     /// The keyboard shortcut.
     pub shortcut: Option<Text>,
     /// The name of the view a view line opens.

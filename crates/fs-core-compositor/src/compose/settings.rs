@@ -23,6 +23,8 @@ pub struct ComposeSettings {
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
     pub(crate) menu_depth: u32,
+    pub(crate) reserved_keys: Vec<String>,
+    pub(crate) typing_blocks: Vec<BlockName>,
     pub(crate) records: usize,
     pub(crate) flag_slots: Vec<SlotName>,
 }
@@ -44,6 +46,11 @@ impl ComposeSettings {
             item_height: 32,
             menu_height: 24,
             menu_depth: 4,
+            reserved_keys: ["ctrl-alt-delete", "ctrl-alt-backspace", "ctrl-alt-escape"]
+                .iter()
+                .map(|key| (*key).to_owned())
+                .collect(),
+            typing_blocks: vec![BlockName::parse("form-field").expect("a valid name")],
             records: 256,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
         }
@@ -90,6 +97,22 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_menu_depth(mut self, depth: u32) -> Self {
         self.menu_depth = depth.clamp(1, 16);
+        self
+    }
+
+    /// With the key combinations the trusted layer keeps (normalized: modifiers in the order ctrl, alt, shift, meta, then the key, joined
+    /// by `-`); a menu shortcut that names one is refused at compose. Default: `ctrl-alt-delete`, `ctrl-alt-backspace`, `ctrl-alt-escape`.
+    #[must_use]
+    pub fn with_reserved_keys(mut self, keys: Vec<String>) -> Self {
+        self.reserved_keys = keys;
+        self
+    }
+
+    /// With the blocks whose node takes typing keys when it is focused (a printable key, an editing key and the clipboard combinations
+    /// are the node's; every other key falls through to the window shortcuts). Default: `form-field`.
+    #[must_use]
+    pub fn with_typing_blocks(mut self, blocks: Vec<BlockName>) -> Self {
+        self.typing_blocks = blocks;
         self
     }
 

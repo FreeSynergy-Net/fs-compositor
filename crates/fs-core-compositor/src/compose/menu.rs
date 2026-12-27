@@ -57,15 +57,6 @@ impl Build<'_> {
         }
     }
 
-    /// The confirm word of a command: the one of the action that declares the same command of the same source (a command that is
-    /// declared with `confirm` anywhere asks first from the menu too).
-    fn confirm_of(&self, source: u32, command: &crate::description::CommandName) -> bool {
-        self.description
-            .actions
-            .iter()
-            .any(|a| a.source == source && &a.command == command && a.confirm)
-    }
-
     fn entry(
         &mut self,
         line: &MenuLine,
@@ -110,7 +101,8 @@ impl Build<'_> {
             && line.kind == MenuKind::Command
             && let Some((source, command)) = &line.command
         {
-            let confirm = self.confirm_of(*source, command);
+            let confirm =
+                line.confirm || super::keys::confirm_of(self.description, *source, command);
             self.routes.insert(
                 node.id,
                 Route {

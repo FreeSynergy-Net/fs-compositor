@@ -144,3 +144,69 @@ fn a_menu_nested_deeper_than_the_setting_is_refused() {
         Ok(2)
     );
 }
+
+fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
+    let text = NESTED
+        .replace("on = \"selected\"\n", "")
+        .replace(
+            "command = \"tasks.open\"",
+            &format!("command = \"tasks.open\"\nkey = \"{first}\""),
+        )
+        .replace(
+            "command = \"tasks.deep\"",
+            &format!("command = \"tasks.deep\"\nkey = \"{second}\""),
+        );
+    let mut case = Case::tasks();
+    let known = KnownBlocks::from_names(["app-window", "text"]).unwrap();
+    case.description = read_description(&text, &known, ReadLimits::default()).unwrap();
+    case.forms = Vec::new();
+    case.supported = BlockSupport::from_capabilities(&EngineCapabilities {
+        blocks: ["app-window", "text", "menu-bar", "menu-entry"]
+            .iter()
+            .map(|b| BlockName::parse(b).unwrap())
+            .collect(),
+        max_size: MaxSize {
+            width: 4096,
+            height: 4096,
+        },
+        formats: vec![FrameFormat::Png],
+    });
+    compose(&case.input())
+        .map(|composed| composed.route_count())
+        .map_err(|refusal| refusal.code())
+}
+
+#[test]
+fn m3_two_lines_with_the_same_shortcut_are_refused_never_first_wins() {
+    assert_eq!(with_shortcuts("ctrl+o", "ctrl+d"), Ok(0));
+    assert_eq!(
+        with_shortcuts("Ctrl+S", "ctrl+s"),
+        Err(ComposeCode::ShortcutDuplicate),
+        "the spelling does not matter"
+    );
+    assert_eq!(
+        with_shortcuts("shift+ctrl+s", "ctrl+shift+s"),
+        Err(ComposeCode::ShortcutDuplicate),
+        "nor the order of the modifiers"
+    );
+}
+
+#[test]
+fn m5_a_key_the_trusted_layer_keeps_is_refused_from_one_data_list() {
+    assert_eq!(
+        with_shortcuts("ctrl+alt+delete", "ctrl+d"),
+        Err(ComposeCode::ShortcutReserved)
+    );
+    assert_eq!(
+        with_shortcuts("alt+ctrl+escape", "ctrl+d"),
+        Err(ComposeCode::ShortcutReserved)
+    );
+}
+
+#[test]
+fn a_shortcut_without_a_key_is_refused() {
+    assert_eq!(
+        with_shortcuts("ctrl+", "ctrl+d"),
+        Err(ComposeCode::ShortcutBad)
+    );
+}

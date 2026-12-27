@@ -8,7 +8,9 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_compositor_contract::{EngineCode, EngineRefusal, WindowRef, refuse};
-use fs_core_engine_contract::{Gesture, RawInput, Routed, route_input};
+use fs_core_engine_contract::{
+    BlockName, Gesture, Node, NodeId, RawInput, Routed, Scene, SceneEvent, route_input,
+};
 
 use super::action::ActionSink;
 use super::action::{ActionRequest, CompositorEvent, InputOutcome};
@@ -16,6 +18,7 @@ use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::ports::Clock;
 use super::present::Commit;
+use crate::compose::{Composed, normalize_key, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -95,6 +98,10 @@ impl<P: Ports> StampedView<P> {
                 .as_ref()
                 .ok_or_else(|| refuse(EngineCode::WindowUnknown))?;
             let press = matches!(raw.gesture, Gesture::Press(_));
+            let gesture_key = match &raw.gesture {
+                Gesture::Key(key) => normalize_key(key.as_str()),
+                _ => None,
+            };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
                 || matches!(&raw.gesture, Gesture::Key(key) if key.as_str() == "escape");
             if menu_open && closes {
@@ -120,27 +127,31 @@ impl<P: Ports> StampedView<P> {
                             // a press outside the menu closes it and is consumed: it never reaches the place under the menu
                             Next::Open(Vec::new())
                         } else if let Some(route) = drawn.composed.route(node) {
-                            if route.needs_selection && !selected {
-                                // the condition is checked again at the press: the selection may have gone since the draw
-                                Next::Nothing
-                            } else {
-                                Next::Hand(
-                                    ActionRequest {
-                                        window,
-                                        source: route.source,
-                                        command: route.command.clone(),
-                                        record: route.record.clone(),
-                                        params: Vec::new(),
-                                        confirm: route.confirm,
-                                    },
-                                    menu_open,
-                                )
-                            }
+                            hand(route, window, selected, menu_open)
                         } else {
                             Next::Nothing
                         }
                     }
-                    _ => Next::Nothing,
+                    // A key goes to the focused node first; a focused typing node takes the keys it types with, every other key (and a
+                    // key with no focused node at all) is a window shortcut when a menu line has it.
+                    Routed::Client(SceneEvent {
+                        node,
+                        gesture: Gesture::Key(key),
+                    }) => {
+                        let key = normalize_key(key.as_str()).unwrap_or_default();
+                        let typing = block_of(drawn.composed.scene(), node)
+                            .is_some_and(|block| shared.settings.typing_blocks.contains(&block));
+                        if typing && typing_takes(&key) {
+                            Next::Nothing
+                        } else {
+                            shortcut(&drawn.composed, &key, window, selected, menu_open)
+                        }
+                    }
+                    Routed::Dropped => match gesture_key {
+                        Some(key) => shortcut(&drawn.composed, &key, window, selected, menu_open),
+                        None => Next::Nothing,
+                    },
+                    Routed::Client(_) => Next::Nothing,
                 }
             }
         };
@@ -166,4 +177,46 @@ enum Next {
     Nothing,
     Open(Vec<ElementId>),
     Hand(ActionRequest, bool),
+}
+
+/// The hand-off of a route: its condition is checked again against the selection of the window (it may have gone since the draw).
+fn hand(route: &crate::compose::Route, window: WindowRef, selected: bool, menu_open: bool) -> Next {
+    if route.needs_selection && !selected {
+        return Next::Nothing;
+    }
+    Next::Hand(
+        ActionRequest {
+            window,
+            source: route.source,
+            command: route.command.clone(),
+            record: route.record.clone(),
+            params: Vec::new(),
+            confirm: route.confirm,
+        },
+        menu_open,
+    )
+}
+
+/// The window shortcut for a normalized key, if a menu line has it.
+fn shortcut(
+    composed: &Composed,
+    key: &str,
+    window: WindowRef,
+    selected: bool,
+    menu_open: bool,
+) -> Next {
+    composed.shortcut(key).map_or(Next::Nothing, |route| {
+        hand(route, window, selected, menu_open)
+    })
+}
+
+/// The block of the node with this id in the scene.
+fn block_of(scene: &Scene, node: NodeId) -> Option<BlockName> {
+    fn find(from: &Node, node: NodeId) -> Option<BlockName> {
+        if from.id == node {
+            return Some(from.block.clone());
+        }
+        from.children.iter().find_map(|child| find(child, node))
+    }
+    find(&scene.root, node)
 }

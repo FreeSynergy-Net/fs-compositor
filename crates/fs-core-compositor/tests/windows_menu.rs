@@ -50,6 +50,23 @@ source = 1
 command = "tasks.delete"
 on = "selected"
 
+[[menu.entries]]
+elem = "menu:1.2"
+kind = "command"
+label = "menu-archive"
+source = 1
+command = "tasks.archive"
+key = "Ctrl+Shift+A"
+confirm = "confirm"
+
+[[menu.entries]]
+elem = "menu:1.3"
+kind = "command"
+label = "menu-rename"
+source = 1
+command = "tasks.rename"
+key = "f2"
+
 [[page]]
 elem = "page:main"
 page = "main"
@@ -93,6 +110,18 @@ elem = "message:open"
 key = "menu-open"
 lang = "en"
 text = "Open"
+
+[[message]]
+elem = "message:archive"
+key = "menu-archive"
+lang = "en"
+text = "Archive"
+
+[[message]]
+elem = "message:rename"
+key = "menu-rename"
+lang = "en"
+text = "Rename"
 
 [[message]]
 elem = "message:delete"
@@ -202,7 +231,10 @@ fn m1_the_lines_below_a_line_exist_only_while_it_is_open() {
         view.input(window, press(x, y)).unwrap(),
         InputOutcome::Ignored
     );
-    assert_eq!(names(&fake), ["File", "Open", "Delete"]);
+    assert_eq!(
+        names(&fake),
+        ["File", "Open", "Delete", "Archive", "Rename"]
+    );
     assert_eq!(
         view.input(window, press(x, y)).unwrap(),
         InputOutcome::Ignored
@@ -234,7 +266,7 @@ fn m1_a_press_where_an_entry_of_a_closed_submenu_would_be_yields_nothing() {
 fn m1_escape_focus_loss_and_a_press_outside_close_the_menu() {
     for close in ["escape", "focus-out", "outside"] {
         let (fake, view, window) = opened();
-        assert_eq!(names(&fake).len(), 3);
+        assert_eq!(names(&fake).len(), 5);
         let raw = match close {
             "escape" => key("escape"),
             "focus-out" => RawInput {
@@ -283,7 +315,7 @@ fn cm2_a_line_whose_condition_does_not_hold_is_disabled_and_yields_nothing() {
     );
     assert_eq!(
         names(&fake).len(),
-        3,
+        5,
         "a press on a disabled line leaves the menu as it is"
     );
 }
@@ -314,4 +346,68 @@ fn a_description_without_a_menu_has_no_menu_node() {
         .open(request(&anna))
         .unwrap();
     assert_eq!(entries(&fake), Vec::<Node>::new());
+}
+
+fn closed() -> (
+    Fakes,
+    fs_core_compositor::windows::StampedView<windows_support::TestPorts>,
+    fs_core_compositor_contract::WindowRef,
+) {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    (fake, view, window)
+}
+
+fn handed(outcome: InputOutcome) -> (String, bool) {
+    match outcome {
+        InputOutcome::HandedOff(request) => (request.command.as_str().to_owned(), request.confirm),
+        other => panic!("a hand-off was expected, got {other:?}"),
+    }
+}
+
+#[test]
+fn cm3_a_window_shortcut_with_no_focused_node_hands_off_the_command_of_its_menu_line() {
+    let (fake, view, window) = closed();
+    assert_eq!(
+        names(&fake),
+        ["File"],
+        "the menu is closed: the shortcut works anyway"
+    );
+    assert_eq!(
+        handed(view.input(window, key("ctrl-o")).unwrap()),
+        ("tasks.open".to_owned(), true)
+    );
+    // the same combination is the same however it is written or reported
+    assert_eq!(
+        handed(view.input(window, key("ctrl-shift-a")).unwrap()),
+        ("tasks.archive".to_owned(), true),
+        "the menu line itself carries the confirm word (no button declares this command)"
+    );
+    assert_eq!(
+        handed(view.input(window, key("f2")).unwrap()),
+        ("tasks.rename".to_owned(), false)
+    );
+}
+
+#[test]
+fn cm3_a_key_no_line_has_and_a_line_whose_condition_does_not_hold_yield_nothing() {
+    let (_fake, view, window) = closed();
+    assert_eq!(
+        view.input(window, key("ctrl-q")).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(
+        view.input(window, key("f9")).unwrap(),
+        InputOutcome::Ignored
+    );
+}
+
+#[test]
+fn cm3_a_shortcut_closes_an_open_menu() {
+    let (fake, view, window) = opened();
+    assert_eq!(names(&fake).len(), 5);
+    handed(view.input(window, key("f2")).unwrap());
+    assert_eq!(names(&fake), ["File"]);
 }

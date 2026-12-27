@@ -30,6 +30,7 @@ pub struct Composed {
     routes: HashMap<NodeId, Route>,
     openers: HashMap<NodeId, Vec<ElementId>>,
     menu_nodes: HashSet<NodeId>,
+    shortcuts: HashMap<String, Route>,
 }
 
 impl Composed {
@@ -38,18 +39,25 @@ impl Composed {
         routes: HashMap<NodeId, Route>,
         openers: HashMap<NodeId, Vec<ElementId>>,
         menu_nodes: HashSet<NodeId>,
+        shortcuts: HashMap<String, Route>,
     ) -> Self {
         Self {
             scene,
             routes,
             openers,
             menu_nodes,
+            shortcuts,
         }
     }
 
     /// The path of the menu line a node opens or closes (a line with lines below it), if it is one.
     pub(crate) fn opener(&self, node: NodeId) -> Option<&[ElementId]> {
         self.openers.get(&node).map(Vec::as_slice)
+    }
+
+    /// The route of a window shortcut (a normalized key combination), whether the menu is open or not.
+    pub(crate) fn shortcut(&self, key: &str) -> Option<&Route> {
+        self.shortcuts.get(key)
     }
 
     /// Whether the node belongs to the menu (the bar or one of its entries).

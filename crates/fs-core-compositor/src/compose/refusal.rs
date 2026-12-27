@@ -27,6 +27,12 @@ pub enum ComposeCode {
     SceneBad,
     /// `{depth}`: the menu has lines nested deeper than the compose setting `menu_depth`.
     MenuTooDeep,
+    /// `{key}`: two menu lines have the same shortcut.
+    ShortcutDuplicate,
+    /// `{key}`: a shortcut names a key the trusted layer keeps (the setting `reserved_keys`).
+    ShortcutReserved,
+    /// `{key}`: a shortcut is not a key combination (empty, or a modifier without a key).
+    ShortcutBad,
 }
 
 impl ErrorCode for ComposeCode {
@@ -40,6 +46,9 @@ impl ErrorCode for ComposeCode {
         Self::TextBad,
         Self::SceneBad,
         Self::MenuTooDeep,
+        Self::ShortcutDuplicate,
+        Self::ShortcutReserved,
+        Self::ShortcutBad,
     ];
 
     fn as_str(self) -> &'static str {
@@ -52,6 +61,9 @@ impl ErrorCode for ComposeCode {
             Self::TextBad => "text-bad",
             Self::SceneBad => "scene-bad",
             Self::MenuTooDeep => "menu-too-deep",
+            Self::ShortcutDuplicate => "shortcut-duplicate",
+            Self::ShortcutReserved => "shortcut-reserved",
+            Self::ShortcutBad => "shortcut-bad",
         }
     }
 }

@@ -98,6 +98,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
                 .unwrap_or_default()
         })
         .collect();
+    let shortcuts = super::keys::shortcut_table(input.description, settings)?;
     let (width, height) = (input.size.width(), input.size.height());
     if height <= settings.frame_height {
         return Err(refuse(ComposeCode::SizeBad, "what", "frame"));
@@ -141,5 +142,6 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         build.routes,
         build.openers,
         build.menu_nodes,
+        shortcuts,
     ))
 }

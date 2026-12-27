@@ -9,7 +9,7 @@ use super::fields::Fields;
 use super::model::MenuLine;
 use super::names::{CommandName, Name, Text};
 use super::read::{Reader, element};
-use super::words::{MenuCondition, MenuKind};
+use super::words::{Confirmation, MenuCondition, MenuKind};
 
 type Found<T> = Result<T, DescriptionRefusal>;
 
@@ -60,6 +60,7 @@ impl Reader<'_> {
             label: row.typed("label", "name", Name::parse)?,
             command: source.zip(command),
             on: row.word::<MenuCondition>("on")?,
+            confirm: row.word::<Confirmation>("confirm")?.is_some(),
             shortcut: row.typed("key", "text", Text::parse)?,
             view: row.typed("view", "name", Name::parse)?,
             children: self.menu_rows(row, "entries", depth + 1)?,
