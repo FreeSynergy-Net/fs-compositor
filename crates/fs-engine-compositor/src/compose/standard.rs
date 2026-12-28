@@ -11,7 +11,7 @@
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::shell_words::{SHELL_PREFIX, ShellTable, ShellWord};
-use fs_core_format_shortcut::Platform;
+use fs_object_shortcut::Platform;
 
 use crate::description::{ElementId, MenuKind, MenuLine};
 

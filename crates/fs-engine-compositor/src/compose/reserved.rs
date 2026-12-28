@@ -5,7 +5,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_format_shortcut::{Platform, Shortcut};
+use fs_object_shortcut::{Platform, Shortcut};
 
 use super::settings::ComposeSettings;
 

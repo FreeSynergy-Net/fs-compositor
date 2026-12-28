@@ -8,8 +8,8 @@
 use std::collections::{HashMap, HashSet};
 
 use fs_core_engine_contract::{NodeId, Scene};
-use fs_core_format_shortcut::Shortcut;
 use fs_core_value::Reference;
+use fs_object_shortcut::Shortcut;
 
 use super::note::ComposeNote;
 use crate::description::{CommandName, ElementId};

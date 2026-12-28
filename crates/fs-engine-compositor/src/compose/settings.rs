@@ -8,7 +8,7 @@
 use fs_core_engine_contract::{
     BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
 };
-use fs_core_format_shortcut::{Platform, Shortcut};
+use fs_object_shortcut::{Platform, Shortcut};
 
 use super::shared_texts::SharedTexts;
 use crate::description::Name;

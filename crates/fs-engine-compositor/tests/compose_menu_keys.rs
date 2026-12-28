@@ -10,9 +10,9 @@ mod compose_support;
 
 use compose_support::{Case, NESTED, menu_blocks};
 use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
-use fs_core_format_shortcut::{Platform, Shortcut};
 use fs_engine_compositor::compose::{BlockSupport, ComposeCode, ComposeSettings, compose};
 use fs_engine_compositor::description::{KnownBlocks, ReadLimits, read_description};
+use fs_object_shortcut::{Platform, Shortcut};
 
 fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
     let text = NESTED

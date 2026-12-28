@@ -8,7 +8,7 @@
 
 use std::sync::OnceLock;
 
-use fs_core_format_shortcut::Platform;
+use fs_object_shortcut::Platform;
 
 use crate::description::{CommandName, Name, Text};
 
@@ -182,7 +182,7 @@ fn rows<'a>(table: &'a toml::Table, key: &str) -> Result<Vec<&'a toml::Table>, S
 mod tests {
     use super::{SHELL_PREFIX, ShellTable};
     use crate::description::CommandName;
-    use fs_core_format_shortcut::Platform;
+    use fs_object_shortcut::Platform;
 
     #[test]
     fn the_table_of_the_crate_reads_and_every_word_is_a_word_of_the_shell() {

@@ -1,6 +1,6 @@
 //! Keys: the table of shortcuts of a description (one route per combination, keyed by the shortcut RESOLVED for the platform: `Primary`
 //! is Control or Meta there; a duplicate or a key the trusted layer keeps is refused at compose), the shortcut a key gesture of the engine
-//! stands for, and the rule which keys a focused typing node takes. The notation is read by `fs-core-format-shortcut`, the reserved keys
+//! stands for, and the rule which keys a focused typing node takes. The notation is read by `fs-object-shortcut`, the reserved keys
 //! are the answer of the door table (`fs-core-door-keys`).
 //!
 //! Pattern: Pure functions over the description; no state.
@@ -13,7 +13,7 @@ use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::reserved::reserved;
 use super::routes::Route;
 use super::settings::ComposeSettings;
-use fs_core_format_shortcut::{Modifiers, Platform, Shortcut};
+use fs_object_shortcut::{Modifiers, Platform, Shortcut};
 
 use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
@@ -197,7 +197,7 @@ pub(crate) fn shortcut_table(
 #[cfg(test)]
 mod tests {
     use super::{shortcut_of_gesture, typing_takes};
-    use fs_core_format_shortcut::{Platform, Shortcut};
+    use fs_object_shortcut::{Platform, Shortcut};
 
     fn same(gesture: &str, written: &str) -> bool {
         shortcut_of_gesture(gesture) == Some(Shortcut::parse(written).unwrap())
