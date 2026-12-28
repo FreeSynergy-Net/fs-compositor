@@ -6,6 +6,8 @@
 //! Written with AI help (Claude Sonnet 5.5).
 #![allow(dead_code)] // each test file uses a part
 
+pub mod menu;
+
 use fs_core_compositor::compose::{ComposeSettings, SharedTexts};
 use fs_core_compositor::description::{
     Description, KnownBlocks, Name, ReadLimits, read_description,
