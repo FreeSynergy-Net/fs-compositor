@@ -25,6 +25,7 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
             "grid",
             "partial-notice",
             "select",
+            "split",
             "table",
             "text",
             "workbench"
@@ -179,4 +180,12 @@ fn the_workbench_is_a_frame_with_a_root_and_a_divider() {
     );
     assert!(workbench.has_state("default"));
     assert!(workbench.slot("side-width").is_some_and(|s| !s.required));
+}
+
+#[test]
+fn the_split_is_a_frame_with_a_root_a_pane_and_a_divider() {
+    let catalog = Catalog::first_light();
+    let split = catalog.get(&name("split")).expect("split");
+    assert!(split.has_part("root") && split.has_part("pane") && split.has_part("divider"));
+    assert!(split.has_state("default"));
 }

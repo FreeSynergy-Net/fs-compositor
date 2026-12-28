@@ -261,3 +261,19 @@ scope = "general"
 summary = "A list of items to tick off; a tick that cannot be set is shown disabled with the reason."
 parts = ["root", "item", "tick", "label", "reason", "more"]
 states = ["default", "empty"]
+
+[block.split]
+role = "frame"
+# A frame that divides its area into two or more panes along one axis: the compositor puts the panes inside it as children and gives each
+# its own area (the description sets the axis `row` or `column` and the shares `sizes`). It draws nothing of its own but its area and a
+# divider line at every inner edge between two panes; the axis is read from where the panes stand, so no slot is needed.
+accepts = []
+naming = "own"
+reason = "WAI-ARIA APG window splitter: the separator is a role, but the frame that owns the panes and their sizes has no name in ARIA or Open UI."
+scope = "general"
+summary = "A frame that divides its area into two or more panes along one axis (row or column); the frame sets the sizes."
+parts = ["root", "pane", "divider"]
+states = ["default"]
+places = [
+  { place = "pane", takes = ["form", "frame"], min = 2, max = "n", order = "layout" },
+]
