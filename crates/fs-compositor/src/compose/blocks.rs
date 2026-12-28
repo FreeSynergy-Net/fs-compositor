@@ -23,6 +23,26 @@ impl Build<'_> {
         })
     }
 
+    /// A slot bound to a live view shows the text the view shows now; a view that shows nothing leaves the slot empty. A slot that holds a
+    /// flag (a setting of compose) is `true` while the view shows a text and `false` otherwise.
+    fn view_slots(&self, mut node: Node, block: &BlockPlace) -> Node {
+        for bind in &block.binds {
+            let BindFrom::View(view) = &bind.from else {
+                continue;
+            };
+            let shown = self.views.get(view).filter(|shown| !shown.is_empty());
+            if self.settings.flag_slots.contains(&bind.slot) {
+                node = node.with_slot(bind.slot.clone(), SlotValue::Flag(shown.is_some()));
+            } else if let Some(shown) = shown
+                && let Ok(shown) = DisplayText::new(shown)
+            {
+                // A text the display refuses (too long) leaves the slot empty; it never fails the window.
+                node = node.with_slot(bind.slot.clone(), SlotValue::Text(shown));
+            }
+        }
+        node
+    }
+
     pub(super) fn block(
         &mut self,
         place: &Place,
@@ -43,22 +63,7 @@ impl Build<'_> {
                 node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
             }
         }
-        // A slot bound to a live view shows the text the view shows now; a view that shows nothing leaves the slot empty. A slot that holds a
-        // flag (a setting of compose) is `true` while the view shows a text and `false` otherwise.
-        for bind in &block.binds {
-            let BindFrom::View(view) = &bind.from else {
-                continue;
-            };
-            let shown = self.views.get(view).filter(|shown| !shown.is_empty());
-            if self.settings.flag_slots.contains(&bind.slot) {
-                node = node.with_slot(bind.slot.clone(), SlotValue::Flag(shown.is_some()));
-            } else if let Some(shown) = shown
-                && let Ok(shown) = DisplayText::new(shown)
-            {
-                // A text the display refuses (too long) leaves the slot empty; it never fails the window.
-                node = node.with_slot(bind.slot.clone(), SlotValue::Text(shown));
-            }
-        }
+        node = self.view_slots(node, block);
         let command = self
             .action_for(place)
             .map(|a| (a.source, a.command.clone(), a.confirm))
