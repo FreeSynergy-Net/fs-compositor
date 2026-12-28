@@ -10,6 +10,7 @@ mod windows_support;
 
 use compose_support::{RECORDS, TASKS, task_form};
 use fs_core_compositor::windows::{CompositorLimits, InputOutcome};
+use fs_core_compositor_contract::Engine;
 use fs_core_compositor_sources::{Admitted, FormData, ModuleName, Need};
 use fs_core_engine_contract::{Gesture, KeyName, RawInput};
 use windows_support::{fakes_described, frontend, person, read_text, request};
