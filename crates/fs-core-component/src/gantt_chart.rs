@@ -105,7 +105,7 @@ fn walk<'a>(
     }
     path.push(at);
     for to in next.get(at).into_iter().flatten() {
-        walk(*to, next, path, done, closing);
+        walk(to, next, path, done, closing);
     }
     path.pop();
 }
