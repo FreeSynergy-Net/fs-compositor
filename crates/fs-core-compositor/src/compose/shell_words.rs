@@ -206,7 +206,8 @@ mod tests {
         assert!(quit.shortcut_for(Platform::Apple).is_none());
         for platform in [Platform::Linux, Platform::Windows] {
             assert_eq!(
-                quit.shortcut_for(platform).map(|text| text.as_str()),
+                quit.shortcut_for(platform)
+                    .map(crate::description::Text::as_str),
                 Some("Primary+Q")
             );
         }
