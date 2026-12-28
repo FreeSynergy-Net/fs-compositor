@@ -9,4 +9,5 @@ fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", re
 fs-core-engine-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "c09ccc52daf63898015c8424fd629629fad5c10d" }
 fs-core-engine-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "c09ccc52daf63898015c8424fd629629fad5c10d" }
 fs-core-format-shortcut = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c2e364c640c339160420ed1d1ba1347993962ff5" }
+fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
 fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
