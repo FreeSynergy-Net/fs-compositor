@@ -185,7 +185,14 @@ fn spread(avail: f32, first: usize, g: &[FlowItem], gap: f32, justify: Justify) 
 ///
 /// A line is as high as its highest panel (`Fit::height`). If all lines fit into `avail_h`, the rest is shared equally by
 /// the lines that hold a `fill` panel; otherwise the flow scrolls as a whole (`true`) and the lines keep their height.
+///
+/// A non-finite `avail_h` (NaN or infinite) counts as 0, like the width in [`lines`].
 pub fn heights(avail_h: f32, lines: &[Line], fits: &[Fit]) -> (Vec<f32>, bool) {
+    let avail_h = if avail_h.is_finite() {
+        avail_h.max(0.0)
+    } else {
+        0.0
+    };
     let mut h: Vec<f32> = Vec::with_capacity(lines.len());
     let mut fills: Vec<bool> = Vec::with_capacity(lines.len());
     for l in lines {

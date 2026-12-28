@@ -23,11 +23,13 @@ pub enum Len {
 }
 
 impl Len {
-    /// The length in lpx, `None` for `Fit`, `Fill` and non-finite or negative numbers.
+    /// The length in lpx, `None` for `Fit`, `Fill`, non-finite or negative numbers and for an `em` that is not a finite, non-negative size
+    /// (a negative length times a negative `em` is not a positive length).
     pub fn resolve(self, em: f32) -> Option<f32> {
         let v = match self {
             Len::Lpx(x) => x,
-            Len::Em(x) => x * em,
+            Len::Em(x) if em.is_finite() && em >= 0.0 => x * em,
+            Len::Em(_) => return None,
             Len::Fit | Len::Fill => return None,
         };
         (v.is_finite() && v >= 0.0).then_some(v)
