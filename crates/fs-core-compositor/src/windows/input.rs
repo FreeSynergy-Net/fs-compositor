@@ -218,7 +218,7 @@ impl<P: Ports> StampedView<P> {
                         let key = gesture_name(key.as_str()).unwrap_or_default();
                         let typing = block_of(drawn.composed.scene(), node)
                             .is_some_and(|block| shared.settings.typing_blocks.contains(&block));
-                        if (typing && typing_takes(&key)) || repeat {
+                        if (typing && typing_takes(&key, shared.settings.platform)) || repeat {
                             Next::Nothing
                         } else {
                             key_next(&drawn.composed, &key, &local)

@@ -52,7 +52,7 @@ pub(crate) fn needs_selection(on: Option<&MenuCondition>) -> bool {
 impl Build<'_> {
     /// The bar node for the menu of the description, or none when the description has no menu line.
     pub(crate) fn menu_bar(&mut self, area: Rect) -> Result<Option<Node>, ComposeRefusal> {
-        let lines = &super::standard::expanded(&self.description.menu);
+        let lines = &super::standard::expanded(&self.description.menu, self.settings.platform);
         if lines.is_empty() {
             return Ok(None);
         }

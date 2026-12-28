@@ -14,5 +14,8 @@ module = "shell"
 label = "shell-quit"
 # The shortcut, in the notation of the description format.
 shortcut = "Primary+Q"
+# The shortcut on Apple when it differs; an empty text means NO shortcut there (Cmd+Q is a key the operating system owns and the door table
+# keeps, so a line with it would be refused at compose).
+shortcut-apple = ""
 # Only a person's own press may do it; an AI actor cannot (the sink decides, this is the flag it reads).
 human-only = true

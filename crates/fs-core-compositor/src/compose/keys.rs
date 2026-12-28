@@ -13,7 +13,7 @@ use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::reserved::reserved;
 use super::routes::Route;
 use super::settings::ComposeSettings;
-use fs_core_format_shortcut::{Modifiers, Shortcut};
+use fs_core_format_shortcut::{Modifiers, Platform, Shortcut};
 
 use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
@@ -87,9 +87,10 @@ const EDITING: [&str; 10] = [
 const COMBOS: [&str; 6] = ["c", "v", "x", "a", "z", "y"];
 
 /// Whether a focused node of a typing block takes this key (a normalized key): a printable key, an editing key (shift allowed), or a
-/// clipboard combination. Any other key (`ctrl-s`, `f5`, `escape`) is not the node's and falls through to the window shortcuts.
+/// clipboard combination of the platform (`Primary` there: `ctrl` on Linux and Windows, `meta` on Apple). Any other key (`ctrl-s`, `f5`,
+/// `escape`) is not the node's and falls through to the window shortcuts.
 #[must_use]
-pub(crate) fn typing_takes(key: &str) -> bool {
+pub(crate) fn typing_takes(key: &str, platform: Platform) -> bool {
     let parts: Vec<&str> = key.split('-').collect();
     let held = parts
         .iter()
@@ -101,9 +102,15 @@ pub(crate) fn typing_takes(key: &str) -> bool {
     if base.is_empty() {
         return false;
     }
+    let primary = Modifiers {
+        primary: true,
+        ..Modifiers::default()
+    }
+    .resolved(platform);
+    let clipboard = if primary.meta { "meta" } else { "ctrl" };
     match modifiers.as_str() {
         "" | "shift" => base.chars().count() == 1 || EDITING.contains(&base.as_str()),
-        "ctrl" => COMBOS.contains(&base.as_str()),
+        held if held == clipboard => COMBOS.contains(&base.as_str()),
         _ => false,
     }
 }
@@ -177,7 +184,7 @@ pub(crate) fn shortcut_table(
     let mut table = HashMap::new();
     let mut seen = HashSet::new();
     walk(
-        &super::standard::expanded(&description.menu),
+        &super::standard::expanded(&description.menu, settings.platform),
         false,
         description,
         settings,
@@ -190,7 +197,7 @@ pub(crate) fn shortcut_table(
 #[cfg(test)]
 mod tests {
     use super::{shortcut_of_gesture, typing_takes};
-    use fs_core_format_shortcut::Shortcut;
+    use fs_core_format_shortcut::{Platform, Shortcut};
 
     fn same(gesture: &str, written: &str) -> bool {
         shortcut_of_gesture(gesture) == Some(Shortcut::parse(written).unwrap())
@@ -230,7 +237,7 @@ mod tests {
             "ctrl-z",
             "space",
         ] {
-            assert!(typing_takes(typed), "{typed} is typing");
+            assert!(typing_takes(typed, Platform::Linux), "{typed} is typing");
         }
         for shortcut in [
             "ctrl-s",
@@ -242,7 +249,34 @@ mod tests {
             "meta-c",
             "ctrl-o",
         ] {
-            assert!(!typing_takes(shortcut), "{shortcut} is a shortcut");
+            assert!(
+                !typing_takes(shortcut, Platform::Linux),
+                "{shortcut} is a shortcut"
+            );
         }
+    }
+
+    /// On Apple the clipboard combinations are `meta-*` (Cmd), and `ctrl-c` is the shortcut that falls through there.
+    #[test]
+    fn on_apple_the_clipboard_keys_are_the_meta_ones() {
+        for typed in [
+            "meta-c", "meta-v", "meta-x", "meta-a", "meta-z", "s", "shift-s",
+        ] {
+            assert!(
+                typing_takes(typed, Platform::Apple),
+                "{typed} is typing on Apple"
+            );
+        }
+        for shortcut in ["ctrl-c", "ctrl-v", "meta-s", "meta-o", "alt-c"] {
+            assert!(
+                !typing_takes(shortcut, Platform::Apple),
+                "{shortcut} is a shortcut on Apple"
+            );
+        }
+        assert!(
+            !typing_takes("meta-c", Platform::Linux),
+            "meta-c is no clipboard key off Apple"
+        );
+        assert!(!typing_takes("meta-c", Platform::Windows));
     }
 }

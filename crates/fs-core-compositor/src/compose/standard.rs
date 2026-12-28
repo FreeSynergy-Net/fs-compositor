@@ -11,6 +11,8 @@
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::shell_words::{SHELL_PREFIX, ShellTable, ShellWord};
+use fs_core_format_shortcut::Platform;
+
 use crate::description::{ElementId, MenuKind, MenuLine};
 
 /// The word of the shell a menu line stands for: only a line that came from the expansion of a standard line (marked there), never a
@@ -45,7 +47,7 @@ pub(crate) fn check_word(line: &MenuLine) -> Result<(), ComposeRefusal> {
     }
 }
 
-fn program_menu() -> MenuLine {
+fn program_menu(platform: Platform) -> MenuLine {
     let table = ShellTable::builtin();
     MenuLine {
         element: ElementId::parse("menu:standard-program").expect("a valid id"),
@@ -71,7 +73,7 @@ fn program_menu() -> MenuLine {
                 command: Some((0, line.word().clone())),
                 on: None,
                 confirm: false,
-                shortcut: Some(line.shortcut().clone()),
+                shortcut: line.shortcut_for(platform).cloned(),
                 view: None,
                 standard: true,
                 children: Vec::new(),
@@ -80,16 +82,17 @@ fn program_menu() -> MenuLine {
     }
 }
 
-/// The menu of a description with its standard lines expanded: `standard-program` becomes the program menu of the registry,
+/// The menu of a description with its standard lines expanded for `platform` (a standard line may have no shortcut on a platform):
+/// `standard-program` becomes the program menu of the registry,
 /// `standard-help` is left out (no line yet).
-pub(crate) fn expanded(lines: &[MenuLine]) -> Vec<MenuLine> {
+pub(crate) fn expanded(lines: &[MenuLine], platform: Platform) -> Vec<MenuLine> {
     lines
         .iter()
         .filter_map(|line| match line.kind {
-            MenuKind::StandardProgram => Some(program_menu()),
+            MenuKind::StandardProgram => Some(program_menu(platform)),
             MenuKind::StandardHelp => None,
             _ => Some(MenuLine {
-                children: expanded(&line.children),
+                children: expanded(&line.children, platform),
                 ..line.clone()
             }),
         })

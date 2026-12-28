@@ -7,18 +7,21 @@
 mod compose_support;
 
 use compose_support::{Case, TASKS, read};
-use fs_core_compositor::compose::{ComposeSettings, SharedTexts, compose};
-use fs_core_compositor::description::Name;
+use fs_core_compositor::compose::{ComposeSettings, MenuState, SharedTexts, compose};
+use fs_core_compositor::description::{ElementId, Name};
 use fs_core_engine_contract::{Node, SlotName, SlotValue};
+use fs_core_format_shortcut::Platform;
 
-fn labels(node: &Node, out: &mut Vec<String>) {
-    let wanted = SlotName::parse("label").unwrap();
-    for slot in node.slots.iter().filter(|s| s.name == wanted) {
-        if let SlotValue::Text(text) = &slot.value {
+fn texts_of(node: &Node, slot: &str, out: &mut Vec<String>) {
+    let wanted = SlotName::parse(slot).unwrap();
+    for found in node.slots.iter().filter(|s| s.name == wanted) {
+        if let SlotValue::Text(text) = &found.value {
             out.push(text.as_str().to_owned());
         }
     }
-    node.children.iter().for_each(|child| labels(child, out));
+    node.children
+        .iter()
+        .for_each(|child| texts_of(child, slot, out));
 }
 
 fn labels_with(settings: ComposeSettings) -> Vec<String> {
@@ -29,7 +32,7 @@ fn labels_with(settings: ComposeSettings) -> Vec<String> {
     case.settings = settings;
     let composed = compose(&case.input()).expect("composes");
     let mut out = Vec::new();
-    labels(&composed.scene().root, &mut out);
+    texts_of(&composed.scene().root, "label", &mut out);
     out
 }
 
@@ -51,4 +54,29 @@ fn a_shared_text_wins_over_the_key() {
     let shown = labels_with(ComposeSettings::standard().with_shared_texts(pack));
     assert!(shown.contains(&"Program".to_owned()), "{shown:?}");
     assert!(!shown.contains(&"shell-menu-program".to_owned()));
+}
+
+/// The shortcut texts of the open standard program menu on `platform`.
+fn standard_shortcuts(platform: Platform) -> Vec<String> {
+    let mut case = Case::tasks();
+    case.description = read(&format!(
+        "{TASKS}\n[[menu]]\nelem = \"menu:0\"\nkind = \"standard-program\"\n"
+    ));
+    case.settings = ComposeSettings::standard().with_primary_modifier(platform);
+    case.menu = MenuState {
+        open: vec![ElementId::parse("menu:standard-program").unwrap()],
+        ..MenuState::default()
+    };
+    let composed = compose(&case.input()).expect("the standard menu composes on every platform");
+    let mut out = Vec::new();
+    texts_of(&composed.scene().root, "shortcut", &mut out);
+    out
+}
+
+#[test]
+fn the_standard_quit_has_no_shortcut_on_apple_and_keeps_it_elsewhere() {
+    assert_eq!(standard_shortcuts(Platform::Apple), Vec::<String>::new());
+    for platform in [Platform::Linux, Platform::Windows] {
+        assert_eq!(standard_shortcuts(platform), ["Primary+Q"]);
+    }
 }

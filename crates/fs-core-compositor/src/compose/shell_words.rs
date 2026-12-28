@@ -8,6 +8,8 @@
 
 use std::sync::OnceLock;
 
+use fs_core_format_shortcut::Platform;
+
 use crate::description::{CommandName, Name, Text};
 
 const WORDS: &str = include_str!("../../data/shell-words.toml");
@@ -23,6 +25,8 @@ pub struct ShellWord {
     word: CommandName,
     label: Name,
     shortcut: Text,
+    /// The shortcut on Apple when the table names one: `Some(None)` is no shortcut there.
+    shortcut_apple: Option<Option<Text>>,
     human_only: bool,
 }
 
@@ -45,10 +49,13 @@ impl ShellWord {
         &self.label
     }
 
-    /// The shortcut of its standard line, in the notation of the description format.
+    /// The shortcut of its standard line on `platform`, in the notation of the description format; none when the line has no shortcut there.
     #[must_use]
-    pub fn shortcut(&self) -> &Text {
-        &self.shortcut
+    pub fn shortcut_for(&self, platform: Platform) -> Option<&Text> {
+        match (&self.shortcut_apple, platform) {
+            (Some(own), Platform::Apple) => own.as_ref(),
+            _ => Some(&self.shortcut),
+        }
     }
 
     /// Whether only a person's own press may do it (an AI actor may not); the sink reads this flag.
@@ -91,6 +98,19 @@ impl ShellTable {
                         label: name(text_of(row, "label")?)?,
                         shortcut: Text::parse(text_of(row, "shortcut")?)
                             .ok_or("a shortcut is not a text")?,
+                        shortcut_apple: match row.get("shortcut-apple") {
+                            None => None,
+                            Some(value) => {
+                                let text = value.as_str().ok_or("shortcut-apple is not a text")?;
+                                if text.is_empty() {
+                                    Some(None)
+                                } else {
+                                    Some(Some(
+                                        Text::parse(text).ok_or("shortcut-apple is not a text")?,
+                                    ))
+                                }
+                            }
+                        },
                         human_only: row
                             .get("human-only")
                             .and_then(toml::Value::as_bool)
@@ -151,6 +171,7 @@ fn rows<'a>(table: &'a toml::Table, key: &str) -> Result<Vec<&'a toml::Table>, S
 mod tests {
     use super::{SHELL_PREFIX, ShellTable};
     use crate::description::CommandName;
+    use fs_core_format_shortcut::Platform;
 
     #[test]
     fn the_table_of_the_crate_reads_and_every_word_is_a_word_of_the_shell() {
@@ -162,6 +183,20 @@ mod tests {
             assert!(
                 word.human_only(),
                 "the words of the shell are human only by default"
+            );
+        }
+    }
+
+    #[test]
+    fn quit_has_no_shortcut_on_apple_and_the_primary_shortcut_elsewhere() {
+        let quit = ShellTable::builtin()
+            .word(&CommandName::parse("app.quit").unwrap())
+            .unwrap();
+        assert!(quit.shortcut_for(Platform::Apple).is_none());
+        for platform in [Platform::Linux, Platform::Windows] {
+            assert_eq!(
+                quit.shortcut_for(platform).map(|text| text.as_str()),
+                Some("Primary+Q")
             );
         }
     }
