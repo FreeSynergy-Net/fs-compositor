@@ -190,3 +190,16 @@ fn no_record_leaves_the_node_without_fields() {
     assert!(slot_of(detail, "fields").is_none());
     assert!(detail.children.is_empty(), "{:?}", detail.children);
 }
+
+#[test]
+fn a_detail_page_follows_the_selected_record() {
+    let mut case = case();
+    let second = "\n[[record]]\nid = \"urn:uuid:0190a000-0000-7000-8000-00000000a002\"\ntitle = \"Write the report\"\nsummary = \"Due on Friday\"\nstate = \"open\"\nassignee = \"Ana\"\ndue = 14\ndone = false\n";
+    case.forms = compose_support::forms(&format!("{RECORD}{second}"));
+    case.menu.selection = Some(
+        fs_core_value::Reference::parse("urn:uuid:0190a000-0000-7000-8000-00000000a002").unwrap(),
+    );
+    let composed = compose(&case.input()).unwrap();
+    let detail = find(&composed.scene().root, "detail-page").expect("the detail node");
+    assert_eq!(shown(detail, "title"), "Write the report");
+}

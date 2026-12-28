@@ -88,7 +88,14 @@ impl Build<'_> {
             return Ok(self.route_of(node, None, command));
         };
         if self.settings.single_record_blocks.contains(&block.block) {
-            if let Some(record) = records.first() {
+            // The record of the window's selection when the source has it (the detail follows the selected row of the list), else the first.
+            let chosen = self
+                .menu
+                .selection
+                .as_ref()
+                .and_then(|id| records.iter().find(|record| record.id.as_ref() == Some(id)))
+                .or_else(|| records.first());
+            if let Some(record) = chosen {
                 node = self.record_slots(node, block, record, area)?;
             }
             return Ok(self.route_of(node, None, command));
