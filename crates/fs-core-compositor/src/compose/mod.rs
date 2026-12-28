@@ -11,6 +11,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
+mod blocks;
 mod build;
 mod face;
 mod keys;

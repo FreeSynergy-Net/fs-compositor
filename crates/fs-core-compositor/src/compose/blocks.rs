@@ -1,0 +1,194 @@
+//! Block places to nodes: one block place is one node (with its title and text slots, the slots bound to a live view, and one item node
+//! per record of its source that fits), the route of a press on the node or on an item (an action of the description at the place, or a
+//! command binding) and the scroll of a list that does not fit. Part of the builder of `build`.
+//!
+//! Pattern: Builder (a walk over the description with a counter for opaque node ids).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_engine_contract::{DisplayText, Node, NodeState, SlotValue, StateFlag};
+
+use super::build::{Build, slot, text};
+use super::layout::Rect;
+use super::records::{Field, Record};
+use super::refusal::ComposeRefusal;
+use super::routes::{Route, Scroll};
+use crate::description::{Action, BindFrom, BlockPlace, Place, Trigger};
+
+impl Build<'_> {
+    pub(super) fn action_for(&self, place: &Place) -> Option<&Action> {
+        self.description.actions.iter().find(|a| {
+            a.at.as_ref() == Some(&place.element)
+                && matches!(a.trigger, Trigger::Activate | Trigger::Button)
+        })
+    }
+
+    pub(super) fn block(
+        &mut self,
+        place: &Place,
+        block: &BlockPlace,
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
+        let used = self.named(&block.block)?;
+        let mut node = Node::new(self.id(), used, area.geometry()?);
+        if self.settings.typing_blocks.contains(&block.block) {
+            self.focusables.insert(node.id, place.element.clone());
+            self.focus_order.push(place.element.clone());
+            if self.menu.focus.as_ref() == Some(&place.element) {
+                node = node.with_state(NodeState::default().with(StateFlag::Focused));
+            }
+        }
+        for (key, name) in [(&block.title, "title"), (&block.text, "text")] {
+            if let Some(shown) = key.as_ref().and_then(|key| self.message(key)) {
+                node = node.with_slot(slot(name)?, SlotValue::Text(text(shown, name)?));
+            }
+        }
+        // A slot bound to a live view shows the text the view shows now; a view that shows nothing leaves the slot empty. A slot that holds a
+        // flag (a setting of compose) is `true` while the view shows a text and `false` otherwise.
+        for bind in &block.binds {
+            let BindFrom::View(view) = &bind.from else {
+                continue;
+            };
+            let shown = self.views.get(view).filter(|shown| !shown.is_empty());
+            if self.settings.flag_slots.contains(&bind.slot) {
+                node = node.with_slot(bind.slot.clone(), SlotValue::Flag(shown.is_some()));
+            } else if let Some(shown) = shown
+                && let Ok(shown) = DisplayText::new(shown)
+            {
+                // A text the display refuses (too long) leaves the slot empty; it never fails the window.
+                node = node.with_slot(bind.slot.clone(), SlotValue::Text(shown));
+            }
+        }
+        let command = self
+            .action_for(place)
+            .map(|a| (a.source, a.command.clone(), a.confirm))
+            .or_else(|| {
+                block
+                    .binds
+                    .iter()
+                    .find_map(|bind| match (&bind.from, block.source) {
+                        (BindFrom::Command(command), Some(source)) => {
+                            Some((source, command.clone(), false))
+                        }
+                        _ => None,
+                    })
+            });
+        let Some(source) = block.source else {
+            return Ok(self.route_of(node, None, command));
+        };
+        let items = self
+            .records
+            .get(usize::try_from(source).unwrap_or(0).wrapping_sub(1));
+        let Some(records) = items else {
+            return Ok(self.route_of(node, None, command));
+        };
+        let fit = (area.height / self.settings.item_height) as usize;
+        // The items that do not fit are scrolled: the window keeps the first shown item of this place (never past the last page).
+        let last_first = records.len().saturating_sub(fit);
+        let first = self
+            .menu
+            .scroll
+            .get(&place.element)
+            .copied()
+            .unwrap_or(0)
+            .min(last_first);
+        if records.len() > fit {
+            let count = i64::try_from(records.len()).unwrap_or(i64::MAX);
+            let offset = i64::try_from(first).unwrap_or(i64::MAX);
+            node = node
+                .with_slot(slot("count")?, SlotValue::Number(count))
+                .with_slot(slot("offset")?, SlotValue::Number(offset));
+            self.scrolls.insert(
+                node.id,
+                Scroll {
+                    place: place.element.clone(),
+                    last_first,
+                },
+            );
+        }
+        for (index, record) in records.iter().skip(first).take(fit).enumerate() {
+            let at = Rect {
+                y: area.y
+                    + i32::try_from(
+                        u32::try_from(index)
+                            .unwrap_or(u32::MAX)
+                            .saturating_mul(self.settings.item_height),
+                    )
+                    .unwrap_or(i32::MAX),
+                height: self.settings.item_height,
+                ..area
+            };
+            let item = self.item(block, record, at, command.as_ref())?;
+            if records.len() > fit {
+                self.scrolls.insert(
+                    item.id,
+                    Scroll {
+                        place: place.element.clone(),
+                        last_first,
+                    },
+                );
+            }
+            node.children.push(item);
+        }
+        Ok(self.route_of(node, None, command))
+    }
+
+    fn item(
+        &mut self,
+        block: &BlockPlace,
+        record: &Record,
+        at: Rect,
+        command: Option<&(u32, crate::description::CommandName, bool)>,
+    ) -> Result<Node, ComposeRefusal> {
+        let block_name = self.settings.item_block.clone();
+        let block_name = self.named(&block_name)?;
+        let mut node = Node::new(self.id(), block_name, at.geometry()?);
+        for bind in &block.binds {
+            let BindFrom::Field { path, .. } = &bind.from else {
+                continue;
+            };
+            let value = match record.fields.get(path.as_str()) {
+                Some(Field::Text(shown)) => SlotValue::Text(text(shown, path.as_str())?),
+                Some(Field::Number(number)) => SlotValue::Number(*number),
+                Some(Field::Flag(flag)) => SlotValue::Flag(*flag),
+                Some(Field::Secret) => SlotValue::Masked,
+                None => continue,
+            };
+            node = node.with_slot(bind.slot.clone(), value);
+        }
+        if let Some(id) = &record.id {
+            self.items.insert(node.id, id.clone());
+            if self.menu.selection.as_ref() == Some(id) {
+                node = node.with_state(NodeState::default().with(StateFlag::Selected));
+            }
+        }
+        // A record without an id has no route: a press on its item hands nothing.
+        let command = command.filter(|_| record.id.is_some());
+        Ok(self.route_of(node, record.id.clone(), command.cloned()))
+    }
+
+    fn route_of(
+        &mut self,
+        node: Node,
+        record: Option<fs_core_value::Reference>,
+        command: Option<(u32, crate::description::CommandName, bool)>,
+    ) -> Node {
+        if let Some((source, command, confirm)) = command {
+            // An item with a record carries the record; the block itself (no record) is a route only when it has no items.
+            if record.is_some() || node.children.is_empty() {
+                self.routes.insert(
+                    node.id,
+                    Route {
+                        source,
+                        record,
+                        command,
+                        confirm,
+                        needs_selection: false,
+                        shell: None,
+                    },
+                );
+            }
+        }
+        node
+    }
+}
