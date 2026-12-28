@@ -33,6 +33,7 @@ mod run;
 mod settings;
 mod shared_texts;
 mod shell_words;
+mod split_frame;
 mod standard;
 
 pub use face::ProgramIdentity;

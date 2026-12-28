@@ -1,6 +1,6 @@
 //! The layout: a deterministic split of a rectangle. Algorithm (the only one): the window is a frame bar of the height of the frame at
 //! the top and the content area below it; a list of children shares an area EQUALLY along one axis (the remainder of the division goes
-//! to the last child, so nothing is left over); a split goes left to right unless its setting `direction` is `rows`; tabs show ONLY the
+//! to the last child, so nothing is left over); a split goes left to right unless its setting `axis` is `column` (its setting `sizes` gives unequal shares, see `split_frame`); tabs show ONLY the
 //! active child (the setting `active` names its place, default the first) on the whole area; the places of a page stack top to bottom (see `rows`);
 //! the items of a block stack top to bottom at the height of an item and the items that do not fit are not shown (paging comes later).
 //!

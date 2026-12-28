@@ -84,7 +84,7 @@ impl Build<'_> {
     }
 
     /// The height of a place when it has one of its own: a one-line block without a source has the height of a line; a side-by-side frame
-    /// whose parts all have a height is as high as its highest part, a `direction = rows` frame as the sum of its parts. Tabs and flow fill.
+    /// whose parts all have a height is as high as its highest part, an `axis = column` frame as the sum of its parts. Tabs and flow fill.
     pub(super) fn own_height(&self, place: &Place) -> Option<u32> {
         match &place.content {
             PlaceContent::Block(block)
@@ -107,11 +107,7 @@ impl Build<'_> {
             .map(|child| self.own_height(child))
             .collect();
         let heights = heights?;
-        let rows = frame
-            .set
-            .iter()
-            .any(|s| s.name.as_str() == "direction" && s.value.as_str() == "rows");
-        if rows {
+        if super::split_frame::is_column(&frame.set) {
             Some(heights.iter().fold(0, |sum, h| sum.saturating_add(*h)))
         } else {
             heights.into_iter().max()

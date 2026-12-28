@@ -192,11 +192,7 @@ impl Build<'_> {
                 }
             }
             PlaceFrame::Split => {
-                let shares = if setting("direction") == Some("rows") {
-                    super::rows::stack(area, &self.fixed_heights(&frame.children))
-                } else {
-                    area.share(frame.children.len(), true)
-                };
+                let shares = self.split_areas(frame, area)?;
                 for (child, share) in frame.children.iter().zip(shares) {
                     node.children.push(self.place(child, share)?);
                 }
