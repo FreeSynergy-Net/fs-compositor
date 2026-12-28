@@ -234,41 +234,54 @@ impl<P: Ports> StampedView<P> {
                 }
             }
         };
+        self.finish(&subject, &actor, window, next)
+    }
+
+    /// Does what one input came to, after the lock is released: a menu, focus, scroll or selection change draws the window again; a
+    /// hand-off goes to the sink, whose answer alone closes the window.
+    fn finish(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        next: Next,
+    ) -> Result<InputOutcome, EngineRefusal> {
+        let shared = &self.compositor.shared;
         match next {
             Next::Nothing => Ok(InputOutcome::Ignored),
             Next::Open(open) => {
-                self.set_menu(&subject, &actor, window, open)?;
+                self.set_menu(subject, actor, window, open)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Focus(place) => {
-                self.set_focus(&subject, &actor, window, place)?;
+                self.set_focus(subject, actor, window, place)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Scroll(place, first) => {
-                self.set_scroll(&subject, &actor, window, place, first)?;
+                self.set_scroll(subject, actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Deselect => {
-                self.set_selection(&subject, &actor, window, None)?;
+                self.set_selection(subject, actor, window, None)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Select(record) => {
-                self.set_selection(&subject, &actor, window, Some(record))?;
+                self.set_selection(subject, actor, window, Some(record))?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Hand(request, close_menu, select) => {
                 // the window closes only when the sink's answer says so
-                if shared.sink.hand_off(&subject.0, &actor, request.clone())?
+                if shared.sink.hand_off(&subject.0, actor, request.clone())?
                     == ActionAnswer::CloseWindow
                 {
                     self.close(window)?;
                     return Ok(InputOutcome::HandedOff(request));
                 }
                 if close_menu {
-                    self.set_menu(&subject, &actor, window, Vec::new())?;
+                    self.set_menu(subject, actor, window, Vec::new())?;
                 }
                 if let Some(record) = select {
-                    self.set_selection(&subject, &actor, window, Some(record))?;
+                    self.set_selection(subject, actor, window, Some(record))?;
                 }
                 Ok(InputOutcome::HandedOff(request))
             }
