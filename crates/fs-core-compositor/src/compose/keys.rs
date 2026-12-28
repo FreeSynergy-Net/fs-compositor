@@ -1,7 +1,7 @@
-//! Keys: one spelling of a key combination for the shortcuts of the menu lines and for the key gestures an engine reports (modifiers in
-//! the order `ctrl`, `alt`, `shift`, `meta`, then the key, all lower case, joined by `-`; a shortcut written `Ctrl+S` or `ctrl+s` and a
-//! key gesture named `ctrl-s` are the same combination), the table of shortcuts of a description (one route per combination, a
-//! duplicate or a key the trusted layer keeps is refused at compose) and the rule which keys a focused typing node takes.
+//! Keys: the table of shortcuts of a description (one route per combination, keyed by the shortcut RESOLVED for the platform: `Primary`
+//! is Control or Meta there; a duplicate or a key the trusted layer keeps is refused at compose), the shortcut a key gesture of the engine
+//! stands for, and the rule which keys a focused typing node takes. The notation is read by `fs-core-format-shortcut`, the reserved keys
+//! are the answer of the door table (`fs-core-door-keys`).
 //!
 //! Pattern: Pure functions over the description; no state.
 //!
@@ -10,17 +10,17 @@
 use std::collections::{HashMap, HashSet};
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
-use super::reserved::{chord_kept, reserved};
+use super::reserved::reserved;
 use super::routes::Route;
 use super::settings::ComposeSettings;
-use fs_core_format_shortcut::{Platform, Shortcut};
+use fs_core_format_shortcut::{Modifiers, Shortcut};
 
 use crate::description::{CommandName, Description, MenuKind, MenuLine};
 
 const MODIFIERS: [&str; 4] = ["ctrl", "alt", "shift", "meta"];
 
-/// The punctuation of a written shortcut in the spelling of the key names of the engine contract.
-const PUNCTUATION: [(&str, &str); 14] = [
+/// The punctuation keys: the character of the shortcut notation and its name in the key names of the engine contract.
+const PUNCTUATION: [(&str, &str); 12] = [
     (",", "comma"),
     (".", "period"),
     ("/", "slash"),
@@ -33,53 +33,33 @@ const PUNCTUATION: [(&str, &str); 14] = [
     ("`", "backquote"),
     ("-", "minus"),
     ("+", "plus"),
-    (" ", "space"),
-    ("\t", "tab"),
 ];
 
-/// The key of a written shortcut (an upper-case character or an aria name such as `ArrowLeft`) as a kebab key name.
-fn kebab(key: &str) -> String {
-    let lower = key.to_ascii_lowercase();
-    if let Some((_, name)) = PUNCTUATION.iter().find(|(c, _)| *c == lower) {
-        return (*name).to_owned();
-    }
-    let mut out = String::new();
-    for (index, c) in key.chars().enumerate() {
-        if c.is_ascii_uppercase()
-            && index > 0
-            && !key
-                .chars()
-                .nth(index - 1)
-                .is_some_and(|p| p.is_ascii_digit())
-            && key.len() > 2
-        {
-            out.push('-');
-        }
-        out.push(c.to_ascii_lowercase());
-    }
-    out
-}
-
-/// The normal spelling of a written shortcut, or none when it is no shortcut. The grammar is read by `fs-core-format-shortcut` (the one
-/// reader of the new line: `Primary`, `Control`/`Ctrl`, `Alt`, `Shift`, `Meta`, aria key names, `Primary++` for the plus key); this
-/// function only spells the result as the key names of the engine contract (modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then
-/// the key, kebab, joined by `-`) with `Primary` resolved for `platform`. A modifier written after the key (`s+ctrl`) is refused by the reader itself.
+/// A key gesture of the engine (the one spelling of its contract: modifiers in the order `ctrl`, `alt`, `shift`, `meta`, then the key, kebab,
+/// joined by `-`) as a [`Shortcut`] with no `Primary`, or none when the key has no name of the shortcut notation. The table of shortcuts is
+/// keyed by the shortcut resolved for the platform, so this is the lookup key of a press.
 #[must_use]
-pub(crate) fn normalize(text: &str, platform: Platform) -> Option<String> {
-    let shortcut = Shortcut::parse(text).ok()?;
-    let held = shortcut.modifiers().resolved(platform);
-    let mut out: Vec<String> = [
-        (held.control, "ctrl"),
-        (held.alt, "alt"),
-        (held.shift, "shift"),
-        (held.meta, "meta"),
-    ]
-    .iter()
-    .filter(|(on, _)| *on)
-    .map(|(_, name)| (*name).to_owned())
-    .collect();
-    out.push(kebab(shortcut.key()));
-    Some(out.join("-"))
+pub(crate) fn shortcut_of_gesture(name: &str) -> Option<Shortcut> {
+    let mut modifiers = Modifiers::default();
+    let mut rest = name;
+    while let Some((word, tail)) = rest.split_once('-') {
+        match word {
+            "ctrl" => modifiers.control = true,
+            "alt" => modifiers.alt = true,
+            "shift" => modifiers.shift = true,
+            "meta" => modifiers.meta = true,
+            _ => break,
+        }
+        rest = tail;
+    }
+    let key = PUNCTUATION
+        .iter()
+        .find(|(_, word)| *word == rest)
+        .map_or_else(
+            || rest.replace('-', ""),
+            |(character, _)| (*character).to_owned(),
+        );
+    Shortcut::new(modifiers, &key).ok()
 }
 
 /// The key name of a gesture of the engine (already in the one spelling of the contract: modifiers in the order `ctrl`, `alt`, `shift`,
@@ -133,27 +113,26 @@ fn walk(
     selection: bool,
     description: &Description,
     settings: &ComposeSettings,
-    table: &mut HashMap<String, Route>,
-    seen: &mut HashSet<String>,
+    table: &mut HashMap<Shortcut, Route>,
+    seen: &mut HashSet<Shortcut>,
 ) -> Result<(), ComposeRefusal> {
     for line in lines {
         super::standard::check_word(line)?;
         let selection = selection || super::menu::needs_selection(line.on.as_ref());
         if let Some(shortcut) = &line.shortcut {
             let bad = || refuse(ComposeCode::ShortcutBad, "key", shortcut.as_str());
-            let key = normalize(shortcut.as_str(), settings.platform).ok_or_else(bad)?;
-            // `Primary` is the platform's own modifier, not the OS key: the table of the door is asked with `Primary` as `ctrl`
-            let written = normalize(shortcut.as_str(), Platform::Linux).ok_or_else(bad)?;
-            // the exception of `Primary` lifts the rule of the reserved MODIFIER only; a chord of the table is always checked
-            let primary = Shortcut::parse(shortcut.as_str()).is_ok_and(|s| s.modifiers().primary);
-            if reserved(&written, settings)
-                || chord_kept(&key, settings)
-                || reserved(&key, settings) && !primary
-            {
-                return Err(refuse(ComposeCode::ShortcutReserved, "key", &key));
+            let written = Shortcut::parse(shortcut.as_str()).map_err(|_| bad())?;
+            // `Primary` is resolved for the platform, then the key is asked like any other: the table is keyed by what the press is
+            let key = Shortcut::new(
+                written.modifiers().resolved(settings.platform),
+                written.key(),
+            )
+            .map_err(|_| bad())?;
+            if reserved(&key, settings) {
+                return Err(refuse(ComposeCode::ShortcutReserved, "key", &key.aria()));
             }
             if !seen.insert(key.clone()) {
-                return Err(refuse(ComposeCode::ShortcutDuplicate, "key", &key));
+                return Err(refuse(ComposeCode::ShortcutDuplicate, "key", &key.aria()));
             }
             if let (MenuKind::Command, Some((source, command))) = (line.kind, &line.command) {
                 let route = Route {
@@ -194,7 +173,7 @@ pub(crate) fn confirm_of(description: &Description, source: u32, command: &Comma
 pub(crate) fn shortcut_table(
     description: &Description,
     settings: &ComposeSettings,
-) -> Result<HashMap<String, Route>, ComposeRefusal> {
+) -> Result<HashMap<Shortcut, Route>, ComposeRefusal> {
     let mut table = HashMap::new();
     let mut seen = HashSet::new();
     walk(
@@ -210,46 +189,27 @@ pub(crate) fn shortcut_table(
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize as normalize_with, typing_takes};
-    use fs_core_format_shortcut::Platform;
+    use super::{shortcut_of_gesture, typing_takes};
+    use fs_core_format_shortcut::Shortcut;
 
-    fn normalize(text: &str) -> Option<String> {
-        normalize_with(text, Platform::Linux)
+    fn same(gesture: &str, written: &str) -> bool {
+        shortcut_of_gesture(gesture) == Some(Shortcut::parse(written).unwrap())
     }
 
     #[test]
-    fn one_spelling_for_a_combination() {
-        assert_eq!(normalize("Ctrl+S").as_deref(), Some("ctrl-s"));
-        assert_eq!(normalize("shift+ctrl+s").as_deref(), Some("ctrl-shift-s"));
-        assert_eq!(
-            normalize("Meta+Alt+Control+X").as_deref(),
-            Some("ctrl-alt-meta-x")
-        );
-        assert_eq!(normalize("PageDown").as_deref(), Some("page-down"));
-        assert_eq!(normalize("f2").as_deref(), Some("f2"));
-        assert_eq!(normalize("ctrl+"), None);
-        assert_eq!(normalize(""), None);
-        assert_eq!(normalize("ctrl+shift"), None);
-        assert_eq!(
-            normalize("s+ctrl"),
-            None,
-            "a modifier after the key is no combination"
-        );
-        // the grammar of the description format (read by fs-core-format-shortcut): Primary, aria names, punctuation
-        assert_eq!(
-            normalize("Primary+Shift+Z").as_deref(),
-            Some("ctrl-shift-z")
-        );
-        assert_eq!(
-            normalize_with("Primary+Q", Platform::Apple).as_deref(),
-            Some("meta-q")
-        );
-        assert_eq!(normalize("Primary+,").as_deref(), Some("ctrl-comma"));
-        assert_eq!(normalize("Primary++").as_deref(), Some("ctrl-plus"));
-        assert_eq!(normalize("F1").as_deref(), Some("f1"));
-        assert_eq!(normalize("Escape").as_deref(), Some("escape"));
-        assert_eq!(normalize("ArrowLeft").as_deref(), Some("arrow-left"));
-        assert_eq!(normalize("Primary+Enter").as_deref(), Some("ctrl-enter"));
+    fn a_gesture_of_the_engine_is_the_shortcut_it_names() {
+        assert!(same("ctrl-s", "Control+S"));
+        assert!(same("ctrl-shift-s", "shift+ctrl+s"));
+        assert!(same("ctrl-alt-meta-x", "Meta+Alt+Control+X"));
+        assert!(same("page-down", "PageDown"));
+        assert!(same("arrow-left", "ArrowLeft"));
+        assert!(same("f2", "F2"));
+        assert!(same("shift-tab", "Shift+Tab"));
+        assert!(same("ctrl-comma", "Control+,"));
+        assert!(same("ctrl-plus", "Control++"));
+        assert!(same("space", "Space"));
+        assert_eq!(shortcut_of_gesture("ctrl-nothing-known"), None);
+        assert_eq!(shortcut_of_gesture(""), None);
     }
 
     /// The rule of row `CM3b`: a focused typing node takes what is typed (plain and shifted characters, editing keys, the clipboard combinations); a

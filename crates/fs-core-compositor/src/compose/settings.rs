@@ -8,7 +8,7 @@
 use fs_core_engine_contract::{
     BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
 };
-use fs_core_format_shortcut::Platform;
+use fs_core_format_shortcut::{Platform, Shortcut};
 
 use super::shared_texts::SharedTexts;
 use crate::description::Name;
@@ -30,7 +30,7 @@ pub struct ComposeSettings {
     pub(crate) line_height: u32,
     pub(crate) line_blocks: Vec<BlockName>,
     pub(crate) menu_depth: u32,
-    pub(crate) reserved_keys: Vec<String>,
+    pub(crate) reserved_keys: Vec<Shortcut>,
     pub(crate) platform: Platform,
     pub(crate) typing_blocks: Vec<BlockName>,
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
@@ -145,18 +145,17 @@ impl ComposeSettings {
         self
     }
 
-    /// With key combinations the trusted layer keeps IN ADDITION to the ONE table of the door (`fs-core-door-keys`: the OS chords and every
-    /// combination with the `meta` modifier; settings can only add, never remove one). Normalized spelling:
-    /// modifiers in the order ctrl, alt, shift, meta, then the key, joined by `-`. A menu shortcut that names one is refused at compose.
+    /// With key combinations the trusted layer keeps IN ADDITION to the ONE table of the door (`fs-core-door-keys`: the OS chords and the
+    /// reserved modifiers of the platform; settings can only add, never remove one). A menu shortcut that is the same combination on
+    /// the platform of the settings (`Primary` resolved) is refused at compose.
     #[must_use]
-    pub fn with_reserved_keys(mut self, keys: Vec<String>) -> Self {
+    pub fn with_reserved_keys(mut self, keys: Vec<Shortcut>) -> Self {
         self.reserved_keys = keys;
         self
     }
 
     /// With the platform whose modifier `Primary` stands for in a written shortcut: `ctrl` on Linux and Windows (the default), `meta` on
-    /// macOS. A shortcut written with `Primary` is never refused for the reserved modifier of the OS key whatever this is (a chord of
-    /// the table of the door still is).
+    /// macOS. A shortcut written with `Primary` is resolved for it and then asked of the door like any other.
     #[must_use]
     pub fn with_primary_modifier(mut self, platform: Platform) -> Self {
         self.platform = platform;

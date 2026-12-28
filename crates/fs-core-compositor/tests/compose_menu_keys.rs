@@ -12,7 +12,7 @@ use compose_support::{Case, NESTED, menu_blocks};
 use fs_core_compositor::compose::{BlockSupport, ComposeCode, ComposeSettings, compose};
 use fs_core_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
-use fs_core_format_shortcut::Platform;
+use fs_core_format_shortcut::{Platform, Shortcut};
 
 fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
     let text = NESTED
@@ -97,7 +97,8 @@ fn the_reserved_floor_cannot_be_shrunk_by_a_setting_and_a_setting_can_add() {
         );
     }
     assert_eq!(routes_with("ctrl+o", shrunk), Ok(0));
-    let added = ComposeSettings::standard().with_reserved_keys(vec!["ctrl-q".to_owned()]);
+    let added =
+        ComposeSettings::standard().with_reserved_keys(vec![Shortcut::parse("Control+Q").unwrap()]);
     assert_eq!(
         routes_with("Ctrl+Q", added.clone()),
         Err(ComposeCode::ShortcutReserved)
@@ -177,23 +178,37 @@ fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
     );
     assert_eq!(
         routes_with("Meta+L", mac),
-        Err(ComposeCode::ShortcutReserved),
-        "a meta written out is the OS key"
+        Ok(0),
+        "Meta is Cmd on macOS: not a reserved modifier there, only the chords of the table are"
     );
     assert_eq!(routes_with("F1", ComposeSettings::standard()), Ok(0));
     assert_eq!(routes_with("Primary+,", ComposeSettings::standard()), Ok(0));
 }
 
 #[test]
-fn a_chord_of_the_table_is_refused_on_a_platform_also_when_written_with_primary() {
-    let mac = ComposeSettings::standard()
-        .with_primary_modifier(Platform::Apple)
-        .with_reserved_keys(vec!["meta-tab".to_owned()]);
+fn a_chord_of_the_table_is_refused_on_its_platform_also_when_written_with_primary() {
+    let mac = ComposeSettings::standard().with_primary_modifier(Platform::Apple);
+    for chord in ["Primary+Tab", "Primary+Q", "Meta+Space", "Primary+Space"] {
+        assert_eq!(
+            routes_with(chord, mac.clone()),
+            Err(ComposeCode::ShortcutReserved),
+            "{chord} is a chord of the table on macOS (Cmd+Tab, Cmd+Q, Cmd+Space)"
+        );
+    }
     assert_eq!(
-        routes_with("Primary+Tab", mac),
-        Err(ComposeCode::ShortcutReserved),
-        "Primary+Tab is meta-tab on a Mac: a chord, so no exception of Primary lifts it"
+        routes_with("Primary+S", mac),
+        Ok(0),
+        "Primary+S is Cmd+S on macOS: free"
     );
+    for platform in [Platform::Linux, Platform::Windows] {
+        let settings = ComposeSettings::standard().with_primary_modifier(platform);
+        assert_eq!(
+            routes_with("Primary+Tab", settings.clone()),
+            Ok(0),
+            "Ctrl+Tab is free"
+        );
+        assert_eq!(routes_with("Primary+S", settings), Ok(0));
+    }
 }
 
 #[test]

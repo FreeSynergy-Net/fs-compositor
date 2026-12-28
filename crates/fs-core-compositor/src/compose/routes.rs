@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use fs_core_engine_contract::{NodeId, Scene};
+use fs_core_format_shortcut::Shortcut;
 use fs_core_value::Reference;
 
 use super::note::ComposeNote;
@@ -39,7 +40,7 @@ pub(crate) struct Indexes {
     pub(crate) routes: HashMap<NodeId, Route>,
     pub(crate) openers: HashMap<NodeId, Vec<ElementId>>,
     pub(crate) menu_nodes: HashSet<NodeId>,
-    pub(crate) shortcuts: HashMap<String, Route>,
+    pub(crate) shortcuts: HashMap<Shortcut, Route>,
     pub(crate) focusables: HashMap<NodeId, ElementId>,
     pub(crate) focus_order: Vec<ElementId>,
     pub(crate) items: HashMap<NodeId, Reference>,
@@ -54,7 +55,7 @@ pub struct Composed {
     routes: HashMap<NodeId, Route>,
     openers: HashMap<NodeId, Vec<ElementId>>,
     menu_nodes: HashSet<NodeId>,
-    shortcuts: HashMap<String, Route>,
+    shortcuts: HashMap<Shortcut, Route>,
     focusables: HashMap<NodeId, ElementId>,
     focus_order: Vec<ElementId>,
     items: HashMap<NodeId, Reference>,
@@ -124,9 +125,9 @@ impl Composed {
         self.focus_order.get(index)
     }
 
-    /// The route of a window shortcut (a normalized key combination), whether the menu is open or not.
+    /// The route of a window shortcut (the key gesture of the engine, by name), whether the menu is open or not.
     pub(crate) fn shortcut(&self, key: &str) -> Option<&Route> {
-        self.shortcuts.get(key)
+        super::keys::shortcut_of_gesture(key).and_then(|shortcut| self.shortcuts.get(&shortcut))
     }
 
     /// Whether the node belongs to the menu (the bar or one of its entries).

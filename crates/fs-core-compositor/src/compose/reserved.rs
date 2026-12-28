@@ -5,25 +5,29 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
+use fs_core_format_shortcut::{Platform, Shortcut};
+
 use super::settings::ComposeSettings;
 
 /// The keys that move the focus: the window's own, never a menu shortcut.
-const FOCUS_KEYS: [&str; 2] = ["tab", "shift-tab"];
+const FOCUS_KEYS: [&str; 2] = ["Tab", "Shift+Tab"];
 
-/// Whether a combination is one of the CHORDS kept: a chord of the door table or a key the settings add. A chord is kept on every platform,
-/// also when it is written with `Primary` (the exception of `Primary` lifts the rule of the reserved modifier only).
-pub(super) fn chord_kept(key: &str, settings: &ComposeSettings) -> bool {
-    fs_core_door_keys::ReservedKeys::builtin()
-        .chords()
+fn moves_focus(key: &Shortcut, platform: Platform) -> bool {
+    FOCUS_KEYS
         .iter()
-        .any(|chord| chord == key)
-        || settings.reserved_keys.iter().any(|extra| extra == key)
+        .any(|text| Shortcut::parse(text).is_ok_and(|own| own.same_as(key, platform)))
 }
 
-/// Whether a normalized combination is kept by the trusted layer: the ONE table of the door (`fs-core-door-keys`: the OS chords, every `meta`
-/// combination, a key that is not in the one spelling), a key that moves the focus or a key the settings add. Settings only add, never remove.
-pub(super) fn reserved(key: &str, settings: &ComposeSettings) -> bool {
-    FOCUS_KEYS.contains(&key)
-        || chord_kept(key, settings)
-        || fs_core_door_keys::ReservedKeys::builtin().is_reserved(key)
+/// Whether a shortcut is kept by the trusted layer on the platform of the settings: the ONE table of the door (`fs-core-door-keys`: the
+/// chords of the platform and every combination with a modifier reserved there, `Primary` resolved first), a key that moves the focus or
+/// a key the settings add. Settings only add, never remove. The answer of the door is the only rule: a shortcut written with `Primary` is
+/// asked like any other once it is resolved.
+pub(super) fn reserved(key: &Shortcut, settings: &ComposeSettings) -> bool {
+    let platform = settings.platform;
+    moves_focus(key, platform)
+        || settings
+            .reserved_keys
+            .iter()
+            .any(|extra| extra.same_as(key, platform))
+        || fs_core_door_keys::ReservedKeys::builtin().is_reserved(key, platform)
 }
