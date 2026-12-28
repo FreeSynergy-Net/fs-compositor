@@ -133,7 +133,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         scrolls: HashMap::new(),
         notes: Vec::new(),
     };
-    let root = build.page(page.frame.word(), &page.places, area)?;
+    let root = build.page(page.frame.word(), page.navigation, &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
     scene.check().map_err(|refusal| {
         refuse(

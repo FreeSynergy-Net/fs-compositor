@@ -13,6 +13,9 @@ use crate::description::ElementId;
 pub enum NoteCode {
     /// A top-level menu entry had no room left in the menu bar and is not drawn.
     MenuBarOverflow,
+    /// A place of a `list-detail` page other than `side` and `main` (for example `empty`, `partial`) is not composed: its show
+    /// condition is a later card.
+    PlaceNotShown,
     /// A part of a `flow` frame stated a size the contract does not allow, or a lower bound above its upper bound; the setting was
     /// clamped (`ComposeNote::setting` names it).
     SizeClamped,
@@ -24,6 +27,7 @@ impl NoteCode {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::MenuBarOverflow => "menu-bar-overflow",
+            Self::PlaceNotShown => "place-not-shown",
             Self::SizeClamped => "size-clamped",
         }
     }

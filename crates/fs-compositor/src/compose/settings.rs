@@ -30,6 +30,7 @@ pub struct ComposeSettings {
     pub(crate) menu_panel_width: u32,
     pub(crate) line_height: u32,
     pub(crate) line_blocks: Vec<BlockName>,
+    pub(crate) side_width: u32,
     pub(crate) part_min_width: u32,
     pub(crate) part_width: u32,
     pub(crate) menu_depth: u32,
@@ -65,6 +66,7 @@ impl ComposeSettings {
                 .iter()
                 .map(|word| BlockName::parse(word).expect("a valid name"))
                 .collect(),
+            side_width: 280,
             part_min_width: 96,
             part_width: 192,
             menu_depth: 4,
@@ -148,6 +150,14 @@ impl ComposeSettings {
     pub fn with_line_blocks(mut self, height: u32, blocks: Vec<BlockName>) -> Self {
         self.line_height = height.max(1);
         self.line_blocks = blocks;
+        self
+    }
+
+    /// With the width of the `side` places of a `list-detail` page (at least 1); never more than half the width of the page area. The
+    /// `main` places take the rest. Default: 280.
+    #[must_use]
+    pub fn with_side_width(mut self, width: u32) -> Self {
+        self.side_width = width.max(1);
         self
     }
 

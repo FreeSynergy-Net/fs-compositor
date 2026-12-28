@@ -13,6 +13,7 @@
 
 mod blocks;
 mod build;
+mod detail;
 mod face;
 mod flow_frame;
 mod keys;

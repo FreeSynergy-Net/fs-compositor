@@ -20,7 +20,9 @@ use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::{Route, Scroll};
 use super::run::BlockSupport;
 use super::settings::ComposeSettings;
-use crate::description::{Description, FramePlace, Name, Place, PlaceContent, PlaceFrame, Word};
+use crate::description::{
+    Description, FramePlace, Name, Navigation, Place, PlaceContent, PlaceFrame, Word,
+};
 
 pub(crate) struct Build<'a> {
     pub(crate) description: &'a Description,
@@ -102,10 +104,11 @@ impl Build<'_> {
         Ok(Node::new(self.id(), block, area.geometry()?))
     }
 
-    /// The page: a container node of the frame word; its places stack top to bottom.
+    /// The page: a container node of the frame word; its places stack top to bottom, except on a `list-detail` page (see `detail`).
     pub(crate) fn page(
         &mut self,
         frame: &str,
+        navigation: Navigation,
         places: &[Place],
         area: Rect,
     ) -> Result<Node, ComposeRefusal> {
@@ -135,15 +138,19 @@ impl Build<'_> {
                     },
                 )
             };
-        let shares = super::rows::stack(area, &self.fixed_heights(places));
-        for (place, share) in places.iter().zip(shares) {
-            node.children.push(self.place(place, share)?);
+        if matches!(navigation, Navigation::ListDetail) {
+            self.list_detail(&mut node, places, area)?;
+        } else {
+            let shares = super::rows::stack(area, &self.fixed_heights(places));
+            for (place, share) in places.iter().zip(shares) {
+                node.children.push(self.place(place, share)?);
+            }
         }
         node.children.extend(bar);
         Ok(node)
     }
 
-    fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
+    pub(super) fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
         match &place.content {
             PlaceContent::Block(block) => self.block(place, block, area),
             PlaceContent::Frame(frame) => self.frame(frame, area),
