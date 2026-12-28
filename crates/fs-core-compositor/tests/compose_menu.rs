@@ -151,3 +151,40 @@ fn m4_no_block_and_no_fallback_is_refused_with_a_code() {
         "the entries have no fallback either"
     );
 }
+
+fn menu_entry_widths(settings: ComposeSettings) -> Vec<u32> {
+    fn collect(node: &fs_core_engine_contract::Node, out: &mut Vec<u32>) {
+        if node.block.as_str() == "menu-entry" {
+            out.push(node.geometry.width());
+        }
+        node.children.iter().for_each(|child| collect(child, out));
+    }
+    let (mut case, _) = case(MenuState::default());
+    case.settings = settings;
+    case.menu = MenuState {
+        selected: true,
+        open: vec![id("menu:1")],
+        ..MenuState::default()
+    };
+    let composed = compose(&case.input()).unwrap();
+    let mut widths = Vec::new();
+    collect(&composed.scene().root, &mut widths);
+    widths
+}
+
+#[test]
+fn the_lines_below_an_entry_take_the_wider_of_the_entry_and_the_panel_setting() {
+    let widths = menu_entry_widths(ComposeSettings::standard());
+    assert_eq!(widths[0], 120, "the entry of the bar keeps its own width");
+    assert!(widths.len() > 1 && widths[1..].iter().all(|w| *w == 200));
+    let narrow = menu_entry_widths(ComposeSettings::standard().with_menu_panel_width(50));
+    assert!(
+        narrow.iter().all(|w| *w == 120),
+        "never narrower than the entry"
+    );
+    let wide = menu_entry_widths(ComposeSettings::standard().with_menu_panel_width(0));
+    assert!(
+        wide.iter().all(|w| *w == 120),
+        "a width of 0 is raised to 1"
+    );
+}

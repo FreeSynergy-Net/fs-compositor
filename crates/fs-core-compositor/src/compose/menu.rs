@@ -157,7 +157,8 @@ impl Build<'_> {
         if enabled && !line.children.is_empty() {
             self.openers.insert(node.id, path.clone());
         }
-        // The lines below a line exist only while their line is open: one row each below it, at the width of their parent.
+        // The lines below a line exist only while their line is open: one row each below it, from the left edge of their parent, at the
+        // wider of the width of the parent and the width of the menu panel (a shortcut text must not be cut).
         if self.menu.open.contains(&line.element) {
             for (index, child) in line.children.iter().enumerate() {
                 let rows = u32::try_from(index + 1).unwrap_or(u32::MAX);
@@ -166,6 +167,7 @@ impl Build<'_> {
                     y: area
                         .y
                         .saturating_add(i32::try_from(offset).unwrap_or(i32::MAX)),
+                    width: area.width.max(self.settings.menu_panel_width),
                     height: self.settings.menu_height,
                     ..area
                 };

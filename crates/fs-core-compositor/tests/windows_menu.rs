@@ -43,6 +43,23 @@ fn m1_the_lines_below_a_line_exist_only_while_it_is_open() {
 }
 
 #[test]
+fn the_lines_below_an_entry_are_wider_than_the_entry_and_start_at_its_left_edge() {
+    let (fake, _view, _window) = opened();
+    let file = by_label(&fake, "File");
+    let open = by_label(&fake, "Open");
+    assert!(
+        file.geometry.width() < 200,
+        "the entry of the bar keeps its own width"
+    );
+    assert_eq!(
+        open.geometry.width(),
+        200,
+        "the panel is as wide as its setting"
+    );
+    assert_eq!(open.geometry.x(), file.geometry.x());
+}
+
+#[test]
 fn m1_a_press_where_an_entry_of_a_closed_submenu_would_be_yields_nothing() {
     let (fake, view, window) = opened();
     let (x, y) = center(&by_label(&fake, "Open"));

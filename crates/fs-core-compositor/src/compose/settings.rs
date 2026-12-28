@@ -27,6 +27,7 @@ pub struct ComposeSettings {
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
     pub(crate) menu_entry_width: u32,
+    pub(crate) menu_panel_width: u32,
     pub(crate) line_height: u32,
     pub(crate) line_blocks: Vec<BlockName>,
     pub(crate) menu_depth: u32,
@@ -56,6 +57,7 @@ impl ComposeSettings {
             item_height: 32,
             menu_height: 24,
             menu_entry_width: 120,
+            menu_panel_width: 200,
             line_height: 24,
             line_blocks: ["text", STATUS_LINE]
                 .iter()
@@ -125,6 +127,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_menu_entry_width(mut self, width: u32) -> Self {
         self.menu_entry_width = width.max(1);
+        self
+    }
+
+    /// With the width of the panel of an open menu (at least 1): the lines below an entry take the wider of this and the width of their
+    /// entry, from the left edge of the entry, so a shortcut text is not cut. The entries of the bar keep their own width. Default: 200.
+    #[must_use]
+    pub fn with_menu_panel_width(mut self, width: u32) -> Self {
+        self.menu_panel_width = width.max(1);
         self
     }
 
