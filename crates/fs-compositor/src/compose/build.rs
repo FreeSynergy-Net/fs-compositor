@@ -139,6 +139,9 @@ impl Build<'_> {
                 )
             };
         if matches!(navigation, Navigation::ListDetail) {
+            // The drawer of the frame draws the divider at the right edge of the side when it is told how wide the side is.
+            let side = self.settings.side_width.min(area.width / 2);
+            node = node.with_slot(slot("side-width")?, SlotValue::Number(i64::from(side)));
             self.list_detail(&mut node, places, area)?;
         } else {
             let shares = super::rows::stack(area, &self.fixed_heights(places));

@@ -10,7 +10,9 @@ mod compose_support;
 use compose_support::Case;
 use fs_compositor::compose::{BlockSupport, NoteCode, compose};
 use fs_compositor::description::{ElementId, KnownBlocks, ReadLimits, read_description};
-use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene};
+use fs_core_engine_contract::{
+    BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene, SlotName, SlotValue,
+};
 
 const BLOCKS: [&str; 4] = ["app-window", "text", "list", "empty-state"];
 
@@ -134,4 +136,22 @@ fn a_narrow_window_gives_the_side_half_the_width() {
     let (side, main) = (boxes(scene, "list")[0], boxes(scene, "text")[0]);
     assert_eq!(side.2, 250, "{side:?}");
     assert_eq!((main.0, main.2), (250, 250), "{main:?}");
+}
+
+#[test]
+fn the_frame_node_tells_the_width_of_the_side() {
+    let case = case("list-detail", 800, 400);
+    let composed = compose(&case.input()).unwrap();
+    let wanted = SlotName::parse("side-width").unwrap();
+    let width = composed
+        .scene()
+        .root
+        .slots
+        .iter()
+        .find(|slot| slot.name == wanted)
+        .and_then(|slot| match slot.value {
+            SlotValue::Number(number) => Some(number),
+            _ => None,
+        });
+    assert_eq!(width, Some(280));
 }
