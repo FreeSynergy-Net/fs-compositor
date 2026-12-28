@@ -23,6 +23,7 @@ kind = "frontend"
 id = "standard"
 extends = "net.freesynergy.Tasks"
 title = "std-title"
+source = [{ elem = "source:1", n = 1, contract = "tasks@>=0.0.1, <0.2.0", type = "Task", scope = "all" }]
 
 [[menu]]
 elem = "menu:0"
