@@ -23,6 +23,7 @@ mod live;
 mod menu;
 mod note;
 mod record_block;
+mod record_list;
 mod records;
 mod refusal;
 mod reserved;

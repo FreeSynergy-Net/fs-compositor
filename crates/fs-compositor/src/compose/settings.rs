@@ -40,6 +40,7 @@ pub struct ComposeSettings {
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
     pub(crate) single_record_blocks: Vec<BlockName>,
+    pub(crate) record_list_blocks: Vec<BlockName>,
     pub(crate) flag_slots: Vec<SlotName>,
     pub(crate) shared_texts: SharedTexts,
 }
@@ -90,6 +91,7 @@ impl ComposeSettings {
             records: 256,
             single_record_blocks: vec![BlockName::parse("detail-page").expect("a valid name")],
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
+            record_list_blocks: vec![BlockName::parse("checklist").expect("a valid name")],
             shared_texts: SharedTexts::new(),
         }
     }
@@ -228,6 +230,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_single_record_blocks(mut self, blocks: Vec<BlockName>) -> Self {
         self.single_record_blocks = blocks;
+        self
+    }
+
+    /// With the blocks that put the records of their source into ONE list slot `items` (one item node per record, at most 200) instead
+    /// of item children. Default: `checklist`.
+    #[must_use]
+    pub fn with_record_list_blocks(mut self, blocks: Vec<BlockName>) -> Self {
+        self.record_list_blocks = blocks;
         self
     }
 

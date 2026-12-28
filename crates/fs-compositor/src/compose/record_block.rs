@@ -21,7 +21,10 @@ const FIELDS_SLOT: &str = "fields";
 const FIELDS_LIMIT: usize = 64;
 
 /// The slot value a field shows on the node itself; `None` for a missing field.
-fn shown(field: Option<&Field>, name: &str) -> Result<Option<SlotValue>, ComposeRefusal> {
+pub(super) fn shown(
+    field: Option<&Field>,
+    name: &str,
+) -> Result<Option<SlotValue>, ComposeRefusal> {
     Ok(match field {
         Some(Field::Text(value)) => Some(SlotValue::Text(text(value, name)?)),
         Some(Field::Number(number)) => Some(SlotValue::Number(*number)),

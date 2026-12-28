@@ -88,6 +88,10 @@ impl Build<'_> {
             }
             return Ok(self.route_of(node, None, command));
         }
+        if self.settings.record_list_blocks.contains(&block.block) {
+            node = self.record_list(node, block, records, area)?;
+            return Ok(self.route_of(node, None, command));
+        }
         let fit = (area.height / self.settings.item_height) as usize;
         // The items that do not fit are scrolled: the window keeps the first shown item of this place (never past the last page).
         let last_first = records.len().saturating_sub(fit);

@@ -66,3 +66,4 @@ These cards belong to the crate on a later branch; it lands after `fs-core-modul
 - [ ] Flow part widths from the block contract (A1 row 12125): the compose defaults 96/192 lpx (`ComposeSettings::with_part_widths`) are only the FALLBACK; a block's own min-width / width belong to its contract (declared with its needs) and win when it declares them.
 - [ ] Places empty and partial of a list-detail page: shown by their condition (an empty list, hidden data), today only noted with `place-not-shown`.
 - [ ] Localised labels of the `fields` items: a label key on binds (format change of the bind row), until then the field name is the label.
+- [ ] Checklist tick: `disabled` is constant true until the task module's end word exists (CUT view 2); then done/disabled follow the record.
