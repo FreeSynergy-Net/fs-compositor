@@ -57,13 +57,21 @@ impl Build<'_> {
         }
         let mut bar = self.container(MENU_BAR, area)?;
         self.menu_nodes.insert(bar.id);
-        // An entry sits at the width of its text setting, left to right (the last one is cut at the bar's edge), never at a share of the bar.
+        // An entry sits at the width of its text setting, left to right (the last one is cut at the bar's edge), never at a share of the
+        // bar. An entry with no room left at all is never dropped silently: the compose is refused (an overflow menu comes later).
         let mut x = area.x;
         let end = area
             .x
             .saturating_add(i32::try_from(area.width).unwrap_or(i32::MAX));
         for line in lines {
             let left = u32::try_from(end.saturating_sub(x)).unwrap_or(0);
+            if left == 0 {
+                return Err(refuse(
+                    ComposeCode::MenuBarOverflow,
+                    "element",
+                    line.element.as_str(),
+                ));
+            }
             let width = self.settings.menu_entry_width.min(left);
             let at = Rect { x, width, ..area };
             bar.children.push(self.entry(line, at, &[], true)?);

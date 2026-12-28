@@ -35,6 +35,8 @@ pub enum ComposeCode {
     ShortcutBad,
     /// `{word}`: a menu line of the description names a word of the shell (`app.*`) that the table of the crate does not declare.
     ShellWordUnknown,
+    /// `{element}`: a top-level menu entry does not fit in the width of the menu bar (the first one that does not).
+    MenuBarOverflow,
 }
 
 impl ErrorCode for ComposeCode {
@@ -52,6 +54,7 @@ impl ErrorCode for ComposeCode {
         Self::ShortcutReserved,
         Self::ShortcutBad,
         Self::ShellWordUnknown,
+        Self::MenuBarOverflow,
     ];
 
     fn as_str(self) -> &'static str {
@@ -68,6 +71,7 @@ impl ErrorCode for ComposeCode {
             Self::ShortcutReserved => "shortcut-reserved",
             Self::ShortcutBad => "shortcut-bad",
             Self::ShellWordUnknown => "shell-word-unknown",
+            Self::MenuBarOverflow => "menu-bar-overflow",
         }
     }
 }

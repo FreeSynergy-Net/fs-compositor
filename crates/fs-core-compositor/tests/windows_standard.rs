@@ -275,3 +275,17 @@ command = "app.format-disk"
     let refused = view.open(request(&anna)).map(|_| ());
     assert_eq!(code(refused), EngineCode::ComposeFailed);
 }
+
+#[test]
+fn a_menu_with_more_entries_than_the_bar_holds_is_refused_at_open() {
+    let many: String = (0..400)
+        .map(|n| {
+            format!("[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"std-title\"\n")
+        })
+        .collect();
+    let fake = setup(&many);
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let refused = view.open(request(&anna)).map(|_| ());
+    assert_eq!(code(refused), EngineCode::ComposeFailed);
+}
