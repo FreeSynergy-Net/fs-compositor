@@ -30,6 +30,8 @@ pub struct ComposeSettings {
     pub(crate) menu_panel_width: u32,
     pub(crate) line_height: u32,
     pub(crate) line_blocks: Vec<BlockName>,
+    pub(crate) part_min_width: u32,
+    pub(crate) part_width: u32,
     pub(crate) menu_depth: u32,
     pub(crate) reserved_keys: Vec<Shortcut>,
     pub(crate) platform: Platform,
@@ -63,6 +65,8 @@ impl ComposeSettings {
                 .iter()
                 .map(|word| BlockName::parse(word).expect("a valid name"))
                 .collect(),
+            part_min_width: 96,
+            part_width: 192,
             menu_depth: 4,
             reserved_keys: Vec::new(),
             platform: Platform::Linux,
@@ -144,6 +148,15 @@ impl ComposeSettings {
     pub fn with_line_blocks(mut self, height: u32, blocks: Vec<BlockName>) -> Self {
         self.line_height = height.max(1);
         self.line_blocks = blocks;
+        self
+    }
+
+    /// With the default widths of a part of a `flow` frame, the block defaults `min-width` and `width` (the minimum at least 1, the wish at
+    /// least the minimum); a part may say its own `min-width`, `width` and `max-width` in its settings. Defaults: 96 and 192.
+    #[must_use]
+    pub fn with_part_widths(mut self, min: u32, width: u32) -> Self {
+        self.part_min_width = min.max(1);
+        self.part_width = width.max(self.part_min_width);
         self
     }
 

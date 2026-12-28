@@ -135,28 +135,12 @@ impl Build<'_> {
                     },
                 )
             };
-        let shares = area.share_rows(&self.fixed_heights(places));
+        let shares = super::rows::stack(area, &self.fixed_heights(places));
         for (place, share) in places.iter().zip(shares) {
             node.children.push(self.place(place, share)?);
         }
         node.children.extend(bar);
         Ok(node)
-    }
-
-    /// The fixed height of each place: a place that holds a one-line block without a source has the height of a line.
-    fn fixed_heights(&self, places: &[Place]) -> Vec<Option<u32>> {
-        places
-            .iter()
-            .map(|place| match &place.content {
-                PlaceContent::Block(block)
-                    if block.source.is_none()
-                        && self.settings.line_blocks.contains(&block.block) =>
-                {
-                    Some(self.settings.line_height)
-                }
-                _ => None,
-            })
-            .collect()
     }
 
     fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
@@ -175,8 +159,8 @@ impl Build<'_> {
                 .map(|s| s.value.as_str())
         };
         let mut node = self.container(frame.frame.word(), area)?;
-        if frame.frame == PlaceFrame::Tabs {
-            {
+        match frame.frame {
+            PlaceFrame::Tabs => {
                 let wanted = setting("active");
                 let active = frame
                     .children
@@ -191,13 +175,17 @@ impl Build<'_> {
                     node.children.push(self.place(child, area)?);
                 }
             }
-        } else {
-            {
-                let along_x = setting("direction") != Some("rows");
-                let shares = if along_x {
-                    area.share(frame.children.len(), true)
+            PlaceFrame::Flow => {
+                let shares = self.flow_areas(frame, area)?;
+                for (child, share) in frame.children.iter().zip(shares) {
+                    node.children.push(self.place(child, share)?);
+                }
+            }
+            PlaceFrame::Split => {
+                let shares = if setting("direction") == Some("rows") {
+                    super::rows::stack(area, &self.fixed_heights(&frame.children))
                 } else {
-                    area.share_rows(&self.fixed_heights(&frame.children))
+                    area.share(frame.children.len(), true)
                 };
                 for (child, share) in frame.children.iter().zip(shares) {
                     node.children.push(self.place(child, share)?);

@@ -56,6 +56,8 @@ closed_words! {
         Split => "split",
         /// Children as tabs.
         Tabs => "tabs",
+        /// Parts in reading order in lines; they shrink to their smallest width before they wrap.
+        Flow => "flow",
     }
 }
 

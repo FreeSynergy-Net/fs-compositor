@@ -14,6 +14,7 @@
 mod blocks;
 mod build;
 mod face;
+mod flow_frame;
 mod keys;
 pub(crate) use keys::{gesture_name, typing_takes};
 mod layout;
@@ -23,6 +24,7 @@ mod note;
 mod records;
 mod refusal;
 mod reserved;
+mod rows;
 mod routes;
 mod run;
 mod settings;
