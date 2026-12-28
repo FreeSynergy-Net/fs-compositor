@@ -43,6 +43,27 @@ impl Build<'_> {
         node
     }
 
+    /// The command a press on the block hands off: the action of the place, else the command a bind names (with the block's source).
+    fn command_of(
+        &self,
+        place: &Place,
+        block: &BlockPlace,
+    ) -> Option<(u32, crate::description::CommandName, bool)> {
+        self.action_for(place)
+            .map(|a| (a.source, a.command.clone(), a.confirm))
+            .or_else(|| {
+                block
+                    .binds
+                    .iter()
+                    .find_map(|bind| match (&bind.from, block.source) {
+                        (BindFrom::Command(command), Some(source)) => {
+                            Some((source, command.clone(), false))
+                        }
+                        _ => None,
+                    })
+            })
+    }
+
     pub(super) fn block(
         &mut self,
         place: &Place,
@@ -64,20 +85,7 @@ impl Build<'_> {
             }
         }
         node = self.view_slots(node, block);
-        let command = self
-            .action_for(place)
-            .map(|a| (a.source, a.command.clone(), a.confirm))
-            .or_else(|| {
-                block
-                    .binds
-                    .iter()
-                    .find_map(|bind| match (&bind.from, block.source) {
-                        (BindFrom::Command(command), Some(source)) => {
-                            Some((source, command.clone(), false))
-                        }
-                        _ => None,
-                    })
-            });
+        let command = self.command_of(place, block);
         let Some(source) = block.source else {
             return Ok(self.route_of(node, None, command));
         };
