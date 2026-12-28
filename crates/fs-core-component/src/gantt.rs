@@ -59,6 +59,46 @@ pub enum LinkKind {
     StartToFinish,
 }
 
+impl LinkKind {
+    /// The words of the four kinds, in the order of the type.
+    pub const WORDS: [&'static str; 4] = [
+        "finish-to-start",
+        "finish-to-finish",
+        "start-to-start",
+        "start-to-finish",
+    ];
+
+    /// The word of this kind.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::FinishToStart => Self::WORDS[0],
+            Self::FinishToFinish => Self::WORDS[1],
+            Self::StartToStart => Self::WORDS[2],
+            Self::StartToFinish => Self::WORDS[3],
+        }
+    }
+
+    /// The kind a word names.
+    ///
+    /// # Errors
+    /// [`UnknownLinkKind`] for any other text: a kind is never guessed.
+    pub fn read(word: &str) -> Result<Self, UnknownLinkKind> {
+        [
+            Self::FinishToStart,
+            Self::FinishToFinish,
+            Self::StartToStart,
+            Self::StartToFinish,
+        ]
+        .into_iter()
+        .find(|kind| kind.word() == word)
+        .ok_or_else(|| UnknownLinkKind(word.to_owned()))
+    }
+}
+
+/// A word that names no kind of link.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownLinkKind(pub String);
+
 /// One dependency arrow.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GanttLink {
@@ -98,4 +138,8 @@ pub enum GanttProblem {
     UnknownBar(String),
     /// Two rows or two bars have the same id.
     DuplicateId(String),
+    /// A link leaves and reaches the same bar (the bar id).
+    SelfLink(String),
+    /// A bar lies on a cycle of links (the bar id where the cycle closes).
+    LinkCycle(String),
 }

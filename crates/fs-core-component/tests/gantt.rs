@@ -4,7 +4,9 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_component::gantt::{GanttBar, GanttLink, GanttProblem, GanttRow, GanttState, LinkKind};
+use fs_core_component::gantt::{
+    GanttBar, GanttLink, GanttProblem, GanttRow, GanttState, LinkKind, UnknownLinkKind,
+};
 use fs_core_component::{BlockName, Catalog, Gantt};
 
 fn row(id: &str) -> GanttRow {
@@ -55,9 +57,14 @@ fn the_block_requires_rows_bars_and_the_texts_and_instants_of_a_bar() {
         ]
     );
     assert!(gantt.slot("links").is_some_and(|s| !s.required));
-    for state in ["busy", "empty", "error", "critical"] {
+    for state in ["busy", "empty", "error"] {
         assert!(gantt.has_state(state), "{state}");
     }
+    assert!(
+        !gantt.has_state("critical"),
+        "critical is the flag of a bar"
+    );
+    assert!(gantt.slot("bar-critical").is_some());
     for part in ["axis", "row", "bar", "milestone", "link", "notice"] {
         assert!(gantt.has_part(part), "{part}");
     }
@@ -102,4 +109,51 @@ fn the_values_say_what_is_wrong() {
             GanttProblem::UnknownBar("nowhere".into()),
         ]
     );
+}
+
+#[test]
+fn a_link_to_itself_and_a_cycle_are_problems() {
+    let chart = Gantt {
+        rows: vec![row("a")],
+        bars: vec![
+            bar("x", "a", 0, 1),
+            bar("y", "a", 0, 1),
+            bar("z", "a", 0, 1),
+        ],
+        links: vec![
+            link("x", "x"),
+            link("x", "y"),
+            link("y", "z"),
+            link("z", "x"),
+        ],
+    };
+    assert_eq!(
+        chart.problems(),
+        [
+            GanttProblem::SelfLink("x".into()),
+            GanttProblem::LinkCycle("x".into()),
+        ]
+    );
+    let chain = Gantt {
+        rows: vec![row("a")],
+        bars: vec![bar("x", "a", 0, 1), bar("y", "a", 0, 1)],
+        links: vec![link("x", "y")],
+    };
+    assert_eq!(chain.problems(), []);
+}
+
+#[test]
+fn a_link_kind_is_read_by_its_word_and_an_unknown_word_is_refused() {
+    for word in LinkKind::WORDS {
+        assert_eq!(LinkKind::read(word).expect("a kind").word(), word);
+    }
+    assert_eq!(
+        LinkKind::read("finish-to-start"),
+        Ok(LinkKind::FinishToStart)
+    );
+    assert_eq!(
+        LinkKind::read("start-to-end"),
+        Err(UnknownLinkKind("start-to-end".into()))
+    );
+    assert_eq!(LinkKind::read(""), Err(UnknownLinkKind(String::new())));
 }

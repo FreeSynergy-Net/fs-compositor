@@ -4,7 +4,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::gantt::{FULL, GanttBar, GanttLink, GanttProblem, GanttRow, GanttState};
 
@@ -56,6 +56,56 @@ impl Gantt {
                 }
             }
         }
+        out.extend(self.cycles());
         out
     }
+
+    /// The self links and the bars where a cycle of links closes, each reported once, in the order of the bars.
+    fn cycles(&self) -> Vec<GanttProblem> {
+        let mut next: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        let mut out = Vec::new();
+        for link in &self.links {
+            if link.from == link.to {
+                out.push(GanttProblem::SelfLink(link.from.clone()));
+            } else {
+                next.entry(link.from.as_str())
+                    .or_default()
+                    .push(link.to.as_str());
+            }
+        }
+        let mut done = BTreeSet::new();
+        let mut closing = BTreeSet::new();
+        for bar in &self.bars {
+            let mut path = Vec::new();
+            walk(bar.id.as_str(), &next, &mut path, &mut done, &mut closing);
+        }
+        for bar in &self.bars {
+            if closing.contains(bar.id.as_str()) {
+                out.push(GanttProblem::LinkCycle(bar.id.clone()));
+            }
+        }
+        out
+    }
+}
+
+/// Depth first from `at`; a bar met again on the path closes a cycle.
+fn walk<'a>(
+    at: &'a str,
+    next: &BTreeMap<&'a str, Vec<&'a str>>,
+    path: &mut Vec<&'a str>,
+    done: &mut BTreeSet<&'a str>,
+    closing: &mut BTreeSet<&'a str>,
+) {
+    if path.contains(&at) {
+        closing.insert(at);
+        return;
+    }
+    if !done.insert(at) {
+        return;
+    }
+    path.push(at);
+    for to in next.get(at).into_iter().flatten() {
+        walk(*to, next, path, done, closing);
+    }
+    path.pop();
 }
