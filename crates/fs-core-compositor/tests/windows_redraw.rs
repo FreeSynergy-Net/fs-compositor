@@ -1,6 +1,7 @@
 //! Rows of `redraw_all` and `Views::language` (row case3-second-window of C6, C12): two windows of one frontend follow one live language
 //! in the same frame step, with no reopen; closing one leaves the other as it was and still following; a window that cannot be drawn is
-//! reported while the others are drawn again; a views port that knows no language keeps the language of the compose settings.
+//! reported while the others are drawn again; a views port that knows no language keeps the language of the compose settings. The rows of
+//! `redraw_changed` are in `windows_redraw_changed`.
 //!
 //! Pattern: Example-based rows over the window table and the fakes of the ports.
 //!
@@ -13,18 +14,18 @@ use std::sync::{Arc, Mutex};
 
 use fs_core_compositor::compose::ComposeSettings;
 use fs_core_compositor::windows::{
-    Compositor, CompositorLimits, Connection, DescriptionSource, Parts, PortSet, Redrawn, Resolved,
+    Compositor, CompositorLimits, Connection, DescriptionSource, Parts, PortSet, Resolved,
 };
 use fs_core_compositor_contract::{Engine, EngineCode, EngineRefusal, FrontendRef, refuse};
 use fs_core_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     FakeViews, RecordingDraw, SharedLink,
 };
-use fs_core_engine_contract::{BlockName, ConnectionAudience, Scene, SlotName, SlotValue};
+use fs_core_engine_contract::{BlockName, ConnectionAudience};
 use fs_core_engine_kit::FakeEngineDraw;
 use windows_support::{
     DRAWN_BLOCKS, Fakes, TestDraw, fakes_described, frontend, other_frontend, person, read_text,
-    request, target_of,
+    request, target_of, title,
 };
 
 fn description(id: &str, de_title: &str) -> String {
@@ -73,20 +74,6 @@ fn setup(other_de_title: &str) -> Fakes {
             ),
         ],
     )
-}
-
-fn title(scene: &Scene) -> String {
-    let wanted = SlotName::parse("title").unwrap();
-    match scene
-        .root
-        .slots
-        .iter()
-        .find(|s| s.name == wanted)
-        .map(|s| &s.value)
-    {
-        Some(SlotValue::Text(t)) => t.as_str().to_owned(),
-        other => panic!("a title was expected, got {other:?}"),
-    }
 }
 
 /// The titles of the last `count` scenes the engine drew, oldest first.
@@ -224,95 +211,5 @@ fn a_views_port_that_knows_no_language_keeps_the_language_of_the_settings() {
         last_titles(&fake, 1),
         ["Writers"],
         "None keeps the built setting (en)"
-    );
-}
-
-const CLOCK: &str = r#"
-schema = 4
-kind = "frontend"
-id = "clock"
-extends = "net.freesynergy.Clock"
-title = "window-title"
-
-[[page]]
-elem = "page:main"
-page = "main"
-frame = "app-window"
-navigation = "single"
-
-[[page.place]]
-elem = "block:main/time"
-at = "time"
-block = "text"
-
-[[page.place.bind]]
-elem = "bind:time/1"
-slot = "text"
-nth = 0
-view = "time-now"
-
-[[message]]
-elem = "message:en"
-key = "window-title"
-lang = "en"
-text = "Clock"
-
-[[message]]
-elem = "message:de"
-key = "window-title"
-lang = "de"
-text = "Uhr"
-"#;
-
-fn clock() -> Fakes {
-    fakes_described(
-        CompositorLimits::standard(),
-        vec![(frontend(), read_text(CLOCK))],
-    )
-}
-
-#[test]
-fn redraw_changed_draws_only_the_windows_whose_scene_changed() {
-    let fake = clock();
-    let anna = person(1);
-    let view = fake.compositor.as_subject(anna.clone());
-    fake.views.show("time-now", "12:00:00");
-    let first = view.open(request(&anna)).unwrap();
-    let second = view.open_target(None, target_of(frontend())).unwrap();
-    let drawn = fake.engine.drawn().len();
-    // nothing changed: nothing is drawn on the engine
-    let nothing = view.redraw_changed().unwrap();
-    assert_eq!((nothing.done.len(), nothing.failed.len()), (0, 0));
-    assert_eq!(fake.engine.drawn().len(), drawn);
-    // the clock ticks: both windows show the view, both change
-    fake.views.show("time-now", "12:00:01");
-    let ticked = view.redraw_changed().unwrap();
-    assert_eq!(ticked.done, [first, second]);
-    assert_eq!(fake.engine.drawn().len(), drawn + 2);
-    // the same text again: nothing
-    assert_eq!(view.redraw_changed().unwrap(), Redrawn::default());
-    assert_eq!(fake.engine.drawn().len(), drawn + 2);
-    // a language change draws both again, once
-    fake.views.set_language(Some("de"));
-    assert_eq!(view.redraw_changed().unwrap().done, [first, second]);
-    assert_eq!(view.redraw_changed().unwrap(), Redrawn::default());
-    assert_eq!(title(&fake.engine.drawn().last().cloned().unwrap()), "Uhr");
-}
-
-#[test]
-fn redraw_changed_keeps_the_state_of_a_window_that_did_not_change() {
-    let fake = clock();
-    let anna = person(1);
-    let view = fake.compositor.as_subject(anna.clone());
-    fake.views.show("time-now", "12:00:00");
-    let first = view.open(request(&anna)).unwrap();
-    let second = view.open_target(None, target_of(frontend())).unwrap();
-    view.raise(first).unwrap();
-    fake.views.show("time-now", "12:00:01");
-    let redrawn = view.redraw_changed().unwrap();
-    assert_eq!(
-        redrawn.done,
-        [second, first],
-        "stacking order is kept: the raised window is in front"
     );
 }

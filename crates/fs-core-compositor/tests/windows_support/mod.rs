@@ -20,7 +20,7 @@ use fs_core_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     FakeViews, RecordingDraw, SharedLink,
 };
-use fs_core_engine_contract::{BlockName, ConnectionAudience};
+use fs_core_engine_contract::{BlockName, ConnectionAudience, Scene, SlotName, SlotValue};
 use fs_core_engine_kit::FakeEngineDraw;
 use fs_core_value::{PartyKind, PersonRef, Reference};
 
@@ -221,5 +221,20 @@ pub fn fakes_full(
         sink,
         link,
         views,
+    }
+}
+
+/// The title of a drawn scene (the slot `title` of its root).
+pub fn title(scene: &Scene) -> String {
+    let wanted = SlotName::parse("title").unwrap();
+    match scene
+        .root
+        .slots
+        .iter()
+        .find(|s| s.name == wanted)
+        .map(|s| &s.value)
+    {
+        Some(SlotValue::Text(t)) => t.as_str().to_owned(),
+        other => panic!("a title was expected, got {other:?}"),
     }
 }
