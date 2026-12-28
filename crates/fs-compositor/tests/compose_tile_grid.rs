@@ -104,7 +104,7 @@ fn case() -> Case {
         formats: vec![FrameFormat::Png],
     });
     case.forms = compose_support::forms(&records(5));
-    case.size = compose_support::size(400, 400);
+    case.size = compose_support::size(400, 800);
     case
 }
 
