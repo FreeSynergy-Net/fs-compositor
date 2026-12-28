@@ -375,7 +375,7 @@ fn the_primary_modifier_is_a_typed_platform_and_windows_is_a_value_of_its_own() 
 #[test]
 fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
     assert_eq!(routes_with("Primary+O", ComposeSettings::standard()), Ok(0));
-    let mac = ComposeSettings::standard().with_primary_modifier(Platform::Mac);
+    let mac = ComposeSettings::standard().with_primary_modifier(Platform::Apple);
     assert_eq!(
         routes_with("Primary+O", mac.clone()),
         Ok(0),
@@ -393,7 +393,7 @@ fn primary_is_the_modifier_of_the_platform_and_never_the_os_key() {
 #[test]
 fn a_chord_of_the_table_is_refused_on_a_platform_also_when_written_with_primary() {
     let mac = ComposeSettings::standard()
-        .with_primary_modifier(Platform::Mac)
+        .with_primary_modifier(Platform::Apple)
         .with_reserved_keys(vec!["meta-tab".to_owned()]);
     assert_eq!(
         routes_with("Primary+Tab", mac),

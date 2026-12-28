@@ -241,7 +241,7 @@ mod tests {
             Some("ctrl-shift-z")
         );
         assert_eq!(
-            normalize_with("Primary+Q", Platform::Mac).as_deref(),
+            normalize_with("Primary+Q", Platform::Apple).as_deref(),
             Some("meta-q")
         );
         assert_eq!(normalize("Primary+,").as_deref(), Some("ctrl-comma"));
