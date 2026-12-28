@@ -13,8 +13,6 @@ use fs_core_format_shortcut::Platform;
 use super::shared_texts::SharedTexts;
 use crate::description::Name;
 
-const STATUS_LINE_WORD: &str = "status-line";
-
 /// The ceiling of records one source may show in the code.
 pub const RECORDS_CODE_CEILING: usize = 4096;
 
@@ -59,7 +57,7 @@ impl ComposeSettings {
             menu_height: 24,
             menu_entry_width: 120,
             line_height: 24,
-            line_blocks: ["text", STATUS_LINE_WORD]
+            line_blocks: ["text", STATUS_LINE]
                 .iter()
                 .map(|word| BlockName::parse(word).expect("a valid name"))
                 .collect(),
