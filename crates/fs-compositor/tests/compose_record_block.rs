@@ -188,5 +188,5 @@ fn no_record_leaves_the_node_without_fields() {
     let composed = compose(&case.input()).unwrap();
     let detail = find(&composed.scene().root, "detail-page").unwrap();
     assert!(slot_of(detail, "fields").is_none());
-    assert!(detail.children.is_empty());
+    assert!(detail.children.is_empty(), "{:?}", detail.children);
 }
