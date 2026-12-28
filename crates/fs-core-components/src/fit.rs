@@ -29,8 +29,7 @@ impl Len {
         let v = match self {
             Len::Lpx(x) => x,
             Len::Em(x) if em.is_finite() && em >= 0.0 => x * em,
-            Len::Em(_) => return None,
-            Len::Fit | Len::Fill => return None,
+            Len::Em(_) | Len::Fit | Len::Fill => return None,
         };
         (v.is_finite() && v >= 0.0).then_some(v)
     }
