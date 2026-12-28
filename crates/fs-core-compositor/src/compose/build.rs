@@ -50,6 +50,8 @@ pub(crate) struct Build<'a> {
     pub(crate) items: HashMap<NodeId, fs_core_value::Reference>,
     /// The nodes of a list that does not fit, with the place that scrolls.
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
+    /// What compose left out, for the result.
+    pub(crate) notes: Vec<super::note::ComposeNote>,
 }
 
 pub(super) fn text(value: &str, what: &str) -> Result<DisplayText, ComposeRefusal> {

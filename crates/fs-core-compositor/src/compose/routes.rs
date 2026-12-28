@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use fs_core_engine_contract::{NodeId, Scene};
 use fs_core_value::Reference;
 
+use super::note::ComposeNote;
 use crate::description::{CommandName, ElementId};
 
 /// What a press on a node means: a command of a source, on a record when the node shows one.
@@ -43,6 +44,7 @@ pub(crate) struct Indexes {
     pub(crate) focus_order: Vec<ElementId>,
     pub(crate) items: HashMap<NodeId, Reference>,
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
+    pub(crate) notes: Vec<ComposeNote>,
 }
 
 /// A composed window: the scene (what the engine gets) and the private routes (what only the compositor keeps).
@@ -57,6 +59,7 @@ pub struct Composed {
     focus_order: Vec<ElementId>,
     items: HashMap<NodeId, Reference>,
     scrolls: HashMap<NodeId, Scroll>,
+    notes: Vec<ComposeNote>,
 }
 
 impl Composed {
@@ -71,6 +74,7 @@ impl Composed {
             focus_order: indexes.focus_order,
             items: indexes.items,
             scrolls: indexes.scrolls,
+            notes: indexes.notes,
         }
     }
 
@@ -128,6 +132,12 @@ impl Composed {
     /// Whether the node belongs to the menu (the bar or one of its entries).
     pub(crate) fn is_menu(&self, node: NodeId) -> bool {
         self.menu_nodes.contains(&node)
+    }
+
+    /// What compose left out (an entry of the menu bar with no room), next to the scene; empty when nothing was left out.
+    #[must_use]
+    pub fn notes(&self) -> &[ComposeNote] {
+        &self.notes
     }
 
     /// The scene of the window.

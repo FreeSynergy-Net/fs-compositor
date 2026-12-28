@@ -277,7 +277,7 @@ command = "app.format-disk"
 }
 
 #[test]
-fn a_menu_with_more_entries_than_the_bar_holds_is_refused_at_open() {
+fn a_menu_with_more_entries_than_the_bar_holds_still_opens_and_draws_fewer() {
     let many: String = (0..400)
         .map(|n| {
             format!("[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"std-title\"\n")
@@ -286,6 +286,7 @@ fn a_menu_with_more_entries_than_the_bar_holds_is_refused_at_open() {
     let fake = setup(&many);
     let anna = person(1);
     let view = fake.compositor.as_subject(anna.clone());
-    let refused = view.open(request(&anna)).map(|_| ());
-    assert_eq!(code(refused), EngineCode::ComposeFailed);
+    view.open(request(&anna)).expect("the window opens");
+    // the program menu and the 400 entries are 401 lines; the bar draws only those that have room
+    assert!(!entries(&fake).is_empty() && entries(&fake).len() < 401);
 }

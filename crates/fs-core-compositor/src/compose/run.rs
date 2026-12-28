@@ -131,6 +131,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         focus_order: Vec::new(),
         items: HashMap::new(),
         scrolls: HashMap::new(),
+        notes: Vec::new(),
     };
     let root = build.page(page.frame.word(), &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
@@ -152,6 +153,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
             focus_order: build.focus_order,
             items: build.items,
             scrolls: build.scrolls,
+            notes: build.notes,
         },
     ))
 }

@@ -18,6 +18,7 @@ use fs_core_engine_contract::{
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
+use super::note::{ComposeNote, NoteCode};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::routes::Route;
 use crate::description::{ElementId, MenuCondition, MenuKind, MenuLine};
@@ -58,7 +59,7 @@ impl Build<'_> {
         let mut bar = self.container(MENU_BAR, area)?;
         self.menu_nodes.insert(bar.id);
         // An entry sits at the width of its text setting, left to right (the last one is cut at the bar's edge), never at a share of the
-        // bar. An entry with no room left at all is never dropped silently: the compose is refused (an overflow menu comes later).
+        // bar. An entry with no room left at all is not drawn and the result carries a note that names it (an overflow menu comes later).
         let mut x = area.x;
         let end = area
             .x
@@ -66,11 +67,11 @@ impl Build<'_> {
         for line in lines {
             let left = u32::try_from(end.saturating_sub(x)).unwrap_or(0);
             if left == 0 {
-                return Err(refuse(
-                    ComposeCode::MenuBarOverflow,
-                    "element",
-                    line.element.as_str(),
+                self.notes.push(ComposeNote::new(
+                    NoteCode::MenuBarOverflow,
+                    line.element.clone(),
                 ));
+                continue;
             }
             let width = self.settings.menu_entry_width.min(left);
             let at = Rect { x, width, ..area };
