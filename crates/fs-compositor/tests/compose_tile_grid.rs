@@ -209,3 +209,26 @@ fn a_list_block_over_the_same_source_is_unchanged() {
     );
     assert!(slot_of(&list.children[0], "face").is_none());
 }
+
+#[test]
+fn an_area_lower_than_one_tile_shows_one_clipped_row() {
+    let mut case = case();
+    let full = description();
+    let cut = full
+        .find("\n[[page.place]]\nelem = \"block:list\"")
+        .unwrap();
+    let known = KnownBlocks::from_names(BLOCKS).unwrap();
+    case.description = read_description(&full[..cut], &known, ReadLimits::default()).unwrap();
+    case.size = compose_support::size(400, 124);
+    let composed = compose(&case.input()).unwrap();
+    let grid = find(&composed.scene().root, "tile-grid").expect("the grid node");
+    let area_height = grid.geometry.height();
+    assert!(area_height < 160, "the area is {area_height} high");
+    assert!(!grid.children.is_empty(), "no tiles");
+    assert!(
+        grid.children
+            .iter()
+            .all(|tile| tile.geometry.height() == area_height),
+        "a tile is not clipped to the area"
+    );
+}

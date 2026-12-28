@@ -12,6 +12,7 @@ use fs_core_engine_contract::{
 };
 use fs_object_shortcut::{Platform, Shortcut};
 
+use super::settings_caps::{FACTS_DEFAULT, FIELDS_DEFAULT, ITEMS_DEFAULT};
 use super::shared_texts::SharedTexts;
 use crate::description::Name;
 
@@ -27,6 +28,9 @@ pub struct ComposeSettings {
     pub(crate) item_block: BlockName,
     pub(crate) item_blocks: BTreeMap<BlockName, BlockName>,
     pub(crate) tile_size: (u32, u32),
+    pub(crate) max_fields: usize,
+    pub(crate) max_items: usize,
+    pub(crate) max_facts: usize,
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
@@ -67,6 +71,9 @@ impl ComposeSettings {
                 BlockName::parse("tile").expect("a valid name"),
             )]),
             tile_size: (160, 160),
+            max_fields: FIELDS_DEFAULT,
+            max_items: ITEMS_DEFAULT,
+            max_facts: FACTS_DEFAULT,
             frame_height: 24,
             item_height: 32,
             menu_height: 24,

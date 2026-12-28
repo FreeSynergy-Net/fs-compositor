@@ -17,9 +17,6 @@ use crate::description::{Bind, BindFrom, BlockPlace};
 /// The slot that holds the list of field rows.
 const FIELDS_SLOT: &str = "fields";
 
-/// At most this many field rows are taken.
-const FIELDS_LIMIT: usize = 64;
-
 /// The slot value a field shows on the node itself; `None` for a missing field.
 pub(super) fn shown(
     field: Option<&Field>,
@@ -77,7 +74,7 @@ impl Build<'_> {
         if rows.is_empty() {
             return Ok(node);
         }
-        let items = self.field_rows(rows, record, area, FIELDS_LIMIT)?;
+        let items = self.field_rows(rows, record, area, self.settings.max_fields)?;
         Ok(node.with_slot(slot(FIELDS_SLOT)?, SlotValue::List(items)))
     }
 

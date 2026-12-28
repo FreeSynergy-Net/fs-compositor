@@ -33,6 +33,14 @@ title = "Water plants"
 done = false
 "#;
 
+const TICK: &str = r#"
+[[page.place.bind]]
+elem = "bind:check/3"
+slot = "tick"
+nth = 0
+command = "tasks.done"
+"#;
+
 const DESCRIPTION: &str = r#"
 schema = 4
 kind = "frontend"
@@ -95,9 +103,24 @@ text = "Not available yet"
 "#;
 
 fn case() -> Case {
+    case_from(DESCRIPTION)
+}
+
+/// The description with the tick command bound to the checklist (the bind follows the binds of the checklist place).
+fn ticking_case() -> Case {
+    let at = DESCRIPTION
+        .find("\n[[page.place]]\nelem = \"block:list\"")
+        .unwrap();
+    let mut text = String::from(&DESCRIPTION[..at]);
+    text.push_str(TICK);
+    text.push_str(&DESCRIPTION[at..]);
+    case_from(&text)
+}
+
+fn case_from(text: &str) -> Case {
     let mut case = Case::tasks();
     let known = KnownBlocks::from_names(BLOCKS).unwrap();
-    case.description = read_description(DESCRIPTION, &known, ReadLimits::default()).unwrap();
+    case.description = read_description(text, &known, ReadLimits::default()).unwrap();
     case.supported = BlockSupport::from_capabilities(&EngineCapabilities {
         blocks: BLOCKS
             .iter()
@@ -163,4 +186,30 @@ fn a_list_block_over_the_same_source_is_unchanged() {
     let list = find(&composed.scene().root, "list").expect("the list node");
     assert_eq!(list.children.len(), 3);
     assert!(slot_of(list, "items").is_none());
+}
+
+#[test]
+fn a_checklist_with_a_command_bind_is_not_disabled() {
+    let composed = compose(&ticking_case().input()).unwrap();
+    let check = find(&composed.scene().root, "checklist").expect("the checklist node");
+    let Some(SlotValue::List(items)) = slot_of(check, "items") else {
+        panic!("no items list: {:?}", check.slots);
+    };
+    assert_eq!(items.len(), 3);
+    for item in items {
+        assert_eq!(slot_of(item, "disabled"), Some(&SlotValue::Flag(false)));
+        assert!(slot_of(item, "reason").is_none(), "{:?}", item.slots);
+    }
+}
+
+#[test]
+fn a_lowered_item_limit_limits_the_checklist() {
+    let mut case = case();
+    case.settings = case.settings.with_max_items(2);
+    let composed = compose(&case.input()).unwrap();
+    let check = find(&composed.scene().root, "checklist").expect("the checklist node");
+    let Some(SlotValue::List(items)) = slot_of(check, "items") else {
+        panic!("no items list: {:?}", check.slots);
+    };
+    assert_eq!(items.len(), 2);
 }

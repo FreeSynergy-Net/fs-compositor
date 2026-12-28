@@ -31,6 +31,8 @@ mod routes;
 mod rows;
 mod run;
 mod settings;
+mod settings_caps;
+pub use settings_caps::{FACTS_CODE_CEILING, FIELDS_CODE_CEILING, ITEMS_CODE_CEILING};
 mod shared_texts;
 mod shell_words;
 mod split_frame;

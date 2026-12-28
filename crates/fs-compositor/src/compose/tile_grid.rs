@@ -1,6 +1,6 @@
 //! The block `tile-grid`: the item nodes of its source are tiles of the tile size, laid left to right and then down with no gap, filling
 //! the area of the block. The number of tiles that fit is columns times rows (columns = the area width divided by the tile width, at least
-//! one); tiles below the area are not shown and the paging slots `count` and `offset` and the scroll work as for a list. A tile is an item:
+//! one); an area lower than one tile still shows one row, clipped to the area height (an area of height 0 shows none); tiles below the area are not shown and the paging slots `count` and `offset` and the scroll work as for a list. A tile is an item:
 //! the same selection, press route and slots from the field binds (`title`, `number`, `face`, ...); the binds of the slot `facts` become ONE
 //! list slot `facts` with one item per bind in `nth` order (at most 16), built as the `fields` of a detail page.
 //!
@@ -24,9 +24,6 @@ pub(super) const TILE_GRID: &str = "tile-grid";
 /// The slot of a tile that holds the list of fact rows.
 pub(super) const FACTS_SLOT: &str = "facts";
 
-/// At most this many fact rows are taken.
-const FACTS_LIMIT: usize = 16;
-
 fn offset_of(count: u32, size: u32) -> i32 {
     i32::try_from(count.saturating_mul(size)).unwrap_or(i32::MAX)
 }
@@ -43,8 +40,11 @@ impl Build<'_> {
         command: Option<&(u32, CommandName, bool)>,
     ) -> Result<Node, ComposeRefusal> {
         let (width, height) = self.settings.tile_size;
+        if area.height == 0 || area.width == 0 {
+            return Ok(node);
+        }
         let columns = (area.width / width).max(1);
-        let rows = area.height / height;
+        let rows = (area.height / height).max(1);
         let fit = usize::try_from(columns.saturating_mul(rows)).unwrap_or(usize::MAX);
         let paged = records.len() > fit;
         let last_first = records.len().saturating_sub(fit);
@@ -77,7 +77,7 @@ impl Build<'_> {
                 x: area.x + offset_of(column, width),
                 y: area.y + offset_of(row, height),
                 width,
-                height,
+                height: height.min(area.height),
             };
             let tile = self.item(block, record, at, command)?;
             if paged {
@@ -111,7 +111,7 @@ impl Build<'_> {
         if rows.is_empty() {
             return Ok(node);
         }
-        let items = self.field_rows(rows, record, at, FACTS_LIMIT)?;
+        let items = self.field_rows(rows, record, at, self.settings.max_facts)?;
         Ok(node.with_slot(slot(FACTS_SLOT)?, SlotValue::List(items)))
     }
 }
