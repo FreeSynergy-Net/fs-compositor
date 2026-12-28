@@ -54,19 +54,23 @@ pub(super) fn stack(area: Rect, fixed: &[Option<u32>]) -> Vec<Rect> {
     let (heights, _scrolls) = flow::heights(to_float(area.height), &lines, &fits);
     let last_fill = fixed.iter().rposition(Option::is_none);
     let mut left = area.height;
-    let mut y = area.y;
-    heights
+    let mut sizes: Vec<u32> = heights
         .iter()
-        .enumerate()
-        .map(|(index, wished)| {
-            // The remainder of the division goes to the last part that fills.
-            let height = if Some(index) == last_fill {
-                left
-            } else {
-                to_pixels(*wished).min(left)
-            };
-            let at = Rect { y, height, ..area };
+        .map(|wished| {
+            let height = to_pixels(*wished).min(left);
             left -= height;
+            height
+        })
+        .collect();
+    // The remainder of the division goes to the last part that fills, so nothing is left over.
+    if let Some(index) = last_fill {
+        sizes[index] += left;
+    }
+    let mut y = area.y;
+    sizes
+        .into_iter()
+        .map(|height| {
+            let at = Rect { y, height, ..area };
             y = y.saturating_add(i32::try_from(height).unwrap_or(i32::MAX));
             at
         })
