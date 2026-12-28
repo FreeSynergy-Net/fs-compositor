@@ -116,23 +116,25 @@ impl Build<'_> {
         }
         // The menu bar, when the description has a menu, takes the top strip of the page; the places share the rest. The bar is the LAST
         // child of the page: the lines below a line are drawn over the places and a press there reaches the line, not the place under it.
-        let (bar, area) = if super::standard::expanded(&self.description.menu, self.settings.platform).is_empty() {
-            (None, area)
-        } else {
-            let strip = self.settings.menu_height.min(area.height);
-            let bar = self.menu_bar(Rect {
-                height: strip,
-                ..area
-            })?;
-            (
-                bar,
-                Rect {
-                    y: area.y + i32::try_from(strip).unwrap_or(i32::MAX),
-                    height: area.height - strip,
+        let (bar, area) =
+            if super::standard::expanded(&self.description.menu, self.settings.platform).is_empty()
+            {
+                (None, area)
+            } else {
+                let strip = self.settings.menu_height.min(area.height);
+                let bar = self.menu_bar(Rect {
+                    height: strip,
                     ..area
-                },
-            )
-        };
+                })?;
+                (
+                    bar,
+                    Rect {
+                        y: area.y + i32::try_from(strip).unwrap_or(i32::MAX),
+                        height: area.height - strip,
+                        ..area
+                    },
+                )
+            };
         let shares = area.share_rows(&self.fixed_heights(places));
         for (place, share) in places.iter().zip(shares) {
             node.children.push(self.place(place, share)?);
