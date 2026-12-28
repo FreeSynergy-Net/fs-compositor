@@ -42,9 +42,13 @@ fn without_action() -> String {
 }
 
 fn setup(count: usize) -> Fakes {
+    setup_with(&without_action(), count)
+}
+
+fn setup_with(text: &str, count: usize) -> Fakes {
     let fake = fakes_described(
         CompositorLimits::standard(),
-        vec![(frontend(), read_text(&without_action()))],
+        vec![(frontend(), read_text(text))],
     );
     fake.link.admit_everywhere(
         Admitted {
@@ -175,7 +179,7 @@ fn a_press_after_a_scroll_selects_the_record_the_item_shows() {
         ["Task 4"],
         "the second item shown after a scroll of 3"
     );
-    // the selection stays with its record when the list scrolls away and back
+    // a selection whose record scrolls out of view is dropped: it is not back when the list scrolls back
     view.input(window, wheel(x, y, 100_000)).unwrap();
     assert!(
         nodes(&fake, "item")
@@ -184,13 +188,38 @@ fn a_press_after_a_scroll_selects_the_record_the_item_shows() {
         "the selected record is on another page"
     );
     view.input(window, wheel(x, y, -100_000)).unwrap();
-    assert_eq!(
+    assert!(
         nodes(&fake, "item")
             .iter()
-            .filter(|n| n.state.has(StateFlag::Selected))
-            .count(),
-        1
+            .all(|n| !n.state.has(StateFlag::Selected)),
+        "the selection went when its record was no longer drawn"
     );
+}
+
+#[test]
+fn a_selection_scrolled_out_of_view_hands_off_nothing_from_a_line_that_needs_one() {
+    let mut text = without_action();
+    text.push_str(
+        "\n[[menu]]\nelem = \"menu:1\"\nkind = \"menu\"\nlabel = \"tasks-heading\"\n\n[[menu.entries]]\nelem = \"menu:1.0\"\nkind = \"command\"\nlabel = \"tasks-heading\"\nsource = 1\ncommand = \"tasks.delete\"\non = \"selected\"\n",
+    );
+    let fake = setup_with(&text, 200);
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (x, y) = center(&nodes(&fake, "item")[0]);
+    view.input(window, press(x, y)).unwrap();
+    view.input(window, wheel(x, y, 100_000)).unwrap();
+    // open the menu: the line Delete needs a selection and there is none any more
+    let (mx, my) = center(&nodes(&fake, "menu-entry")[0]);
+    view.input(window, press(mx, my)).unwrap();
+    let delete = nodes(&fake, "menu-entry")[1].clone();
+    assert!(delete.state.has(StateFlag::Disabled));
+    let (dx, dy) = center(&delete);
+    assert_eq!(
+        view.input(window, press(dx, dy)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert!(fake.sink.handed().is_empty(), "nothing was handed off");
 }
 
 #[test]
