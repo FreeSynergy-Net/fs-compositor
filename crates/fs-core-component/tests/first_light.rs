@@ -28,6 +28,8 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
             "split",
             "table",
             "text",
+            "tile",
+            "tile-grid",
             "workbench"
         ]
     );
@@ -188,4 +190,24 @@ fn the_split_is_a_frame_with_a_root_a_pane_and_a_divider() {
     let split = catalog.get(&name("split")).expect("split");
     assert!(split.has_part("root") && split.has_part("pane") && split.has_part("divider"));
     assert!(split.has_state("default"));
+}
+
+#[test]
+fn the_tile_grid_holds_tiles_whose_face_is_a_picture_by_name() {
+    let catalog = Catalog::first_light();
+    let grid = catalog.get(&name("tile-grid")).expect("tile-grid");
+    assert!(grid.has_part("root") && grid.has_part("scroll"));
+    assert_eq!(grid.reports, ["choice"]);
+    let tile = catalog.get(&name("tile")).expect("tile");
+    for part in [
+        "face",
+        "title",
+        "number",
+        "facts",
+        "fact-label",
+        "fact-value",
+    ] {
+        assert!(tile.has_part(part), "{part}");
+    }
+    assert!(tile.has_state("selected"));
 }

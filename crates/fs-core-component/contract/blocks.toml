@@ -277,3 +277,29 @@ states = ["default"]
 places = [
   { place = "pane", takes = ["form", "frame"], min = 2, max = "n", order = "layout" },
 ]
+
+[block.tile-grid]
+role = "frame"
+# The records of a list as tiles (the pictures of the screenshot program): the compositor puts one `tile` node per record inside it and gives
+# each its own area (rows from left to right, then down, no gap). It draws only its area and, when it carries the displayed numbers `count` and
+# `offset` (the tiles are a page of a longer list), a scroll position line such as `3-5/12`. A press on a tile selects its record.
+accepts = [
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+naming = "own"
+reason = "Craft look: tiles that share their lines; no standard name for a grid of tiles with shared borders."
+scope = "block"
+summary = "Tiles that share their lines, one per record."
+parts = ["root", "scroll"]
+states = ["default"]
+
+[block.tile]
+accepts = []
+naming = "own"
+reason = "One tile of a tile grid; a block of its own so a drawer can name its parts."
+scope = "block"
+summary = "One tile: the face (a picture by name), the title, an optional number and at most 4 quiet facts (label and value)."
+parts = ["root", "face", "head", "title", "number", "facts", "fact", "fact-label", "fact-value"]
+states = ["default", "selected", "hover"]
