@@ -73,7 +73,7 @@ fn a_chart_without_a_bar_is_empty() {
         links: vec![],
     };
     assert_eq!(chart.state(), None);
-    assert!(chart.problems().is_empty());
+    assert_eq!(chart.problems(), []);
 }
 
 #[test]
