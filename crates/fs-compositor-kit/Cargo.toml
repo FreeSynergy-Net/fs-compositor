@@ -1,0 +1,17 @@
+[package]
+name = "fs-compositor-kit"
+description = "The fakes of the FreeSynergy compositor contracts (entry engine, sources and the ports of the window table) for tests (never a normal dependency of a product crate)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-compositor-contract = { path = "../fs-compositor-contract", version = "0.1.0" }
+fs-compositor-sources = { path = "../fs-compositor-sources", version = "0.1.0" }
+fs-compositor = { path = "../fs-compositor", version = "0.1.0" }
+fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

@@ -1,8 +1,8 @@
 # Checklist
 
 2. Card (later runner port): the fakes of ports and sends and everything that needs the runner or layout crates come with the runner port.
-4. Card: create the empty crate `fs-engine-compositor` (plan, records, window, compose, actions) together with its first part; it depends on the contract crates, never the other way round.
-9. Card: the bind part (layout + catalog -> plan) comes next: it reads the typed `Description` of `fs-engine-compositor::description`, checks block, slot, source and view names against the catalog and makes the plan. The reader only checks what needs no catalog (unique element ids, source numbers, action targets).
+4. Card: create the empty crate `fs-compositor` (plan, records, window, compose, actions) together with its first part; it depends on the contract crates, never the other way round.
+9. Card: the bind part (layout + catalog -> plan) comes next: it reads the typed `Description` of `fs-compositor::description`, checks block, slot, source and view names against the catalog and makes the plan. The reader only checks what needs no catalog (unique element ids, source numbers, action targets).
 10. Card (dropped from the old layout crate, measured over 87 real description files; each comes back only with a real description that needs it):
     1. nested frontends (`frontend = {...}` on a place, `EmbedDoc`): 1 use, a test fixture only, 0 in product descriptions.
     2. templates and fills (`kind = "template"` / `"fill"`, `expand_words`, `template`): 4 files, all test fixtures or templates of fs-kernel-forms.
@@ -31,11 +31,11 @@
 34. Card (live views, redraw): nothing redraws a window by itself; the platform input (card 6) asks `render` again at the rate it chooses. A changed-view event (a push from the object host) may replace the polling later.
 35. Card (landing step): the CI callers (`.github`) come with `fs-ci repo-init`; before the first tag they pin fs-tool-release at `d31aa75d8cef5cf8a90b232835ea85e70825ac09` (`--ref`), a ref bump only. This head carries no `.github` yet (it is on the first-landing root), so the bump is made when the head is rebased onto that root.
 
-## Later landing: fs-engine-compositor-module-link
+## Later landing: fs-compositor-module-link
 
 These cards belong to the crate on a later branch; it lands after `fs-core-module` and `fs-core-connector` are released (numbers kept).
 
-27. Card (module link, door): the ports `Admission`, `WindowOwner` and `Minter` of `fs-engine-compositor-module-link` are fakes in the tests; the real door implements `Admission` and `Minter`, the window table implements `WindowOwner`. `Subject` and `Actor` (in the sources port, inside `Caller`) are opaque text until the verified stamp type replaces them (with card 15); the compositor builds them from the person of the stamp and kind and name of the actor of the current word. The real minter applies the door's admission on every call.
+27. Card (module link, door): the ports `Admission`, `WindowOwner` and `Minter` of `fs-compositor-module-link` are fakes in the tests; the real door implements `Admission` and `Minter`, the window table implements `WindowOwner`. `Subject` and `Actor` (in the sources port, inside `Caller`) are opaque text until the verified stamp type replaces them (with card 15); the compositor builds them from the person of the stamp and kind and name of the actor of the current word. The real minter applies the door's admission on every call.
 28. Card (module link, heartbeat): the module contract has eight words and none is a ping, so `beat` only renews the lease of the connection on the clock of the adapter and sends nothing. A real ping word (or a link-alive check of the connector client) is a request to the module contract; until then a module that died behind an open connection shows only on the next read (`connection-closed`).
 29. Card (module link, pages): the pages of a `FormData` from the module link are the Cap'n Proto `page` results of the module, checked to hold a page and bounded by `Limits`; the interim records reader of compose (card 21) reads TOML pages and must be replaced by a reader of these answers. The form reference of a declared form is `urn:fs:form:<name>` for now (as `source_form` makes it); the real reference of a declared form replaces it.
 30. Card (module link, idle service): an idle drop releases the connection only. A service that no connection uses any more keeps running until the module host ends it (a rule of the host, not of the display); the window's `Limits` for the host's cold wait and call time are the host's own settings (`HostSettings`).

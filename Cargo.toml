@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/fs-engine-compositor-contract",
-    "crates/fs-engine-compositor-sources",
-    "crates/fs-engine-compositor-kit",
-    "crates/fs-engine-compositor",
+    "crates/fs-compositor-contract",
+    "crates/fs-compositor-sources",
+    "crates/fs-compositor-kit",
+    "crates/fs-compositor",
 ]
 
 [workspace.package]
