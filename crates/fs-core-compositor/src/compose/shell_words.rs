@@ -22,11 +22,11 @@ pub(crate) const SHELL_PREFIX: &str = "app.";
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum OnApple {
     /// The table names nothing: the shortcut is the same as on every other platform.
-    SameShortcut,
+    Common,
     /// The table names an empty text: the word has NO shortcut on Apple (the operating system owns the key).
-    NoShortcut,
+    Absent,
     /// The table names a shortcut of its own for Apple.
-    OwnShortcut(Text),
+    Own(Text),
 }
 
 /// One word of the shell, declared by the table of the crate (it cannot be made anywhere else).
@@ -63,8 +63,8 @@ impl ShellWord {
     #[must_use]
     pub fn shortcut_for(&self, platform: Platform) -> Option<&Text> {
         match (&self.on_apple, platform) {
-            (OnApple::NoShortcut, Platform::Apple) => None,
-            (OnApple::OwnShortcut(own), Platform::Apple) => Some(own),
+            (OnApple::Absent, Platform::Apple) => None,
+            (OnApple::Own(own), Platform::Apple) => Some(own),
             _ => Some(&self.shortcut),
         }
     }
@@ -110,13 +110,13 @@ impl ShellTable {
                         shortcut: Text::parse(text_of(row, "shortcut")?)
                             .ok_or("a shortcut is not a text")?,
                         on_apple: match row.get("shortcut-apple") {
-                            None => OnApple::SameShortcut,
+                            None => OnApple::Common,
                             Some(value) => {
                                 let text = value.as_str().ok_or("shortcut-apple is not a text")?;
                                 if text.is_empty() {
-                                    OnApple::NoShortcut
+                                    OnApple::Absent
                                 } else {
-                                    OnApple::OwnShortcut(
+                                    OnApple::Own(
                                         Text::parse(text).ok_or("shortcut-apple is not a text")?,
                                     )
                                 }
