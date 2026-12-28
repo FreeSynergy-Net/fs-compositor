@@ -7,6 +7,8 @@
 
 mod compose_support;
 
+use std::fmt::Write;
+
 use compose_support::Case;
 use fs_compositor::compose::{BlockSupport, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
@@ -75,13 +77,15 @@ source = 1
 }
 
 fn records(count: u32) -> String {
-    (1..=count)
-        .map(|n| {
-            format!(
-                "\n[[record]]\nid = \"urn:uuid:0190a000-0000-7000-8000-00000000a00{n}\"\ntitle = \"Shot {n}\"\nimage = {{ picture = \"shot-{n}\" }}\nsize = {n}\ntaken = \"May\"\n"
-            )
-        })
-        .collect()
+    let mut text = String::new();
+    for n in 1..=count {
+        write!(
+            text,
+            "\n[[record]]\nid = \"urn:uuid:0190a000-0000-7000-8000-00000000a00{n}\"\ntitle = \"Shot {n}\"\nimage = {{ picture = \"shot-{n}\" }}\nsize = {n}\ntaken = \"May\"\n"
+        )
+        .unwrap();
+    }
+    text
 }
 
 fn case() -> Case {
@@ -149,10 +153,10 @@ fn a_tile_has_title_face_and_facts() {
     let composed = compose(&case().input()).unwrap();
     let grid = find(&composed.scene().root, "tile-grid").unwrap();
     let tile = &grid.children[0];
-    let Some(SlotValue::Text(title)) = slot_of(tile, "title") else {
+    let Some(SlotValue::Text(heading)) = slot_of(tile, "title") else {
         panic!("no title: {:?}", tile.slots);
     };
-    assert_eq!(title.as_str(), "Shot 1");
+    assert_eq!(heading.as_str(), "Shot 1");
     let Some(SlotValue::Picture(face)) = slot_of(tile, "face") else {
         panic!("no face: {:?}", tile.slots);
     };
