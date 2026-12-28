@@ -18,6 +18,17 @@ const WORDS_FORMAT: &str = "fs-compositor-shell-words/1";
 /// The prefix of every word of the shell: a command word that starts with it is a word of the shell or it is refused at compose.
 pub(crate) const SHELL_PREFIX: &str = "app.";
 
+/// What the table says about the shortcut of a word on Apple.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum OnApple {
+    /// The table names nothing: the shortcut is the same as on every other platform.
+    SameShortcut,
+    /// The table names an empty text: the word has NO shortcut on Apple (the operating system owns the key).
+    NoShortcut,
+    /// The table names a shortcut of its own for Apple.
+    OwnShortcut(Text),
+}
+
 /// One word of the shell, declared by the table of the crate (it cannot be made anywhere else).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellWord {
@@ -25,8 +36,7 @@ pub struct ShellWord {
     word: CommandName,
     label: Name,
     shortcut: Text,
-    /// The shortcut on Apple when the table names one: `Some(None)` is no shortcut there.
-    shortcut_apple: Option<Option<Text>>,
+    on_apple: OnApple,
     human_only: bool,
 }
 
@@ -52,8 +62,9 @@ impl ShellWord {
     /// The shortcut of its standard line on `platform`, in the notation of the description format; none when the line has no shortcut there.
     #[must_use]
     pub fn shortcut_for(&self, platform: Platform) -> Option<&Text> {
-        match (&self.shortcut_apple, platform) {
-            (Some(own), Platform::Apple) => own.as_ref(),
+        match (&self.on_apple, platform) {
+            (OnApple::NoShortcut, Platform::Apple) => None,
+            (OnApple::OwnShortcut(own), Platform::Apple) => Some(own),
             _ => Some(&self.shortcut),
         }
     }
@@ -98,16 +109,16 @@ impl ShellTable {
                         label: name(text_of(row, "label")?)?,
                         shortcut: Text::parse(text_of(row, "shortcut")?)
                             .ok_or("a shortcut is not a text")?,
-                        shortcut_apple: match row.get("shortcut-apple") {
-                            None => None,
+                        on_apple: match row.get("shortcut-apple") {
+                            None => OnApple::SameShortcut,
                             Some(value) => {
                                 let text = value.as_str().ok_or("shortcut-apple is not a text")?;
                                 if text.is_empty() {
-                                    Some(None)
+                                    OnApple::NoShortcut
                                 } else {
-                                    Some(Some(
+                                    OnApple::OwnShortcut(
                                         Text::parse(text).ok_or("shortcut-apple is not a text")?,
-                                    ))
+                                    )
                                 }
                             }
                         },
