@@ -125,7 +125,7 @@ fn a_single_page_is_unchanged() {
     let (side, main) = (boxes(scene, "list")[0], boxes(scene, "text"));
     assert_eq!((side.0, side.2), (0, 800), "stacked: {side:?}");
     assert_eq!(main.len(), 2, "every place is composed");
-    assert!(composed.notes().is_empty());
+    assert!(composed.notes().is_empty(), "{:?}", composed.notes());
 }
 
 #[test]
