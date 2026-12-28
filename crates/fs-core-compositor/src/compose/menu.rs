@@ -101,13 +101,16 @@ impl Build<'_> {
         let block = self.named(&block)?;
         let mut node = Node::new(self.id(), block, area.geometry()?);
         self.menu_nodes.insert(node.id);
-        if let Some(shown) = line.label.as_ref().and_then(|key| {
-            self.message(key).or_else(|| {
-                self.settings
-                    .shared_texts
-                    .lookup(key, &self.settings.language)
-            })
-        }) {
+        // The label: the message of the description, else the shared text, else the KEY itself (never blank, never a literal of ours).
+        if let Some(key) = &line.label {
+            let shown = self
+                .message(key)
+                .or_else(|| {
+                    self.settings
+                        .shared_texts
+                        .lookup(key, &self.settings.language)
+                })
+                .unwrap_or_else(|| key.as_str());
             node = node.with_slot(slot("label")?, SlotValue::Text(text(shown, "label")?));
         }
         if let Some(shortcut) = &line.shortcut {
