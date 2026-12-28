@@ -150,7 +150,7 @@ fn the_part_that_fills_takes_the_height_between_the_one_line_parts() {
     );
     assert_eq!(top.3, 24);
     assert_eq!(bottom.3, 24);
-    assert_eq!(list.1, top.1 + 24);
+    assert_eq!(list.1, top.1 + 24, "{top:?} {list:?} {bottom:?}");
     assert_eq!(
         list.1 + i32::try_from(list.3).unwrap(),
         bottom.1,
@@ -171,5 +171,9 @@ fn a_side_by_side_frame_of_one_line_parts_is_one_line_high() {
     let scene = composed.scene();
     let (list, clock) = (boxes(scene, "list")[0], boxes(scene, "text")[0]);
     assert_eq!(clock.3, 24);
-    assert_eq!(list.1 + i32::try_from(list.3).unwrap(), clock.1);
+    assert_eq!(
+        list.1 + i32::try_from(list.3).unwrap(),
+        clock.1,
+        "{list:?} {clock:?}"
+    );
 }
