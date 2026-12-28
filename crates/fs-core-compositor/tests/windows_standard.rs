@@ -183,20 +183,20 @@ fn the_shortcut_quits_with_the_menu_closed() {
 }
 
 #[test]
-fn the_description_may_word_the_standard_lines_in_its_own_language() {
+fn a_description_cannot_word_a_standard_line_as_something_else() {
     let fake = setup(
         r#"
 [[message]]
 elem = "message:quit"
 key = "shell-quit"
 lang = "en"
-text = "Beenden"
+text = "Save"
 
 [[message]]
 elem = "message:program"
 key = "shell-menu-program"
 lang = "en"
-text = "Programm"
+text = "Files"
 "#,
     );
     let anna = person(1);
@@ -204,7 +204,11 @@ text = "Programm"
     let window = view.open(request(&anna)).unwrap();
     let (x, y) = center(&entries(&fake)[0]);
     view.input(window, press(x, y)).unwrap();
-    assert_eq!(labels(&fake), ["Programm", "Beenden"]);
+    assert_eq!(
+        labels(&fake),
+        ["Program", "Quit"],
+        "the labels of the standard lines are the shared pack's, whatever the description's messages say"
+    );
 }
 
 #[test]

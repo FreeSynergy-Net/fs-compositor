@@ -102,10 +102,16 @@ impl Build<'_> {
         let block = self.named(&block)?;
         let mut node = Node::new(self.id(), block, area.geometry()?);
         self.menu_nodes.insert(node.id);
-        // The label: the message of the description, else the shared text, else the KEY itself (never blank, never a literal of ours).
+        // The label: the message of the description, else the shared text, else the KEY itself (never blank, never a literal of ours). A
+        // standard line (made by the expansion) takes its label from the shared pack only, never from the description: a description
+        // cannot word the shell's own line as something else.
         if let Some(key) = &line.label {
-            let shown = self
-                .message(key)
+            let own = if line.standard {
+                None
+            } else {
+                self.message(key)
+            };
+            let shown = own
                 .or_else(|| {
                     self.settings
                         .shared_texts

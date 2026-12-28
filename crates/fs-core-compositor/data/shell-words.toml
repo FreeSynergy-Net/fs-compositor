@@ -10,7 +10,7 @@ program-label = "shell-menu-program"
 [[word]]
 word = "app.quit"
 module = "shell"
-# The text key of the label (the texts are the shared pack the host hands in; a description may word them itself).
+# The text key of the label (the texts are the shared pack the host hands in; a description cannot word these lines).
 label = "shell-quit"
 # The shortcut, in the notation of the description format.
 shortcut = "Primary+Q"

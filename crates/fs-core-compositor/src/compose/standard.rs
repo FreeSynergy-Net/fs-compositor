@@ -2,8 +2,8 @@
 //! words of the shell with their label key and shortcut in `data/shell-words.toml`, read once by [`super::shell_words`]); this file keeps
 //! only the expansion of the menu tree. A new standard line is a new row of the data. `standard-help` stays out until it has a line.
 //!
-//! The texts: the keys are looked up in the messages of the description like any key; a key it lacks is looked up in the shared texts the
-//! host hands in through the compose settings ([`super::SharedTexts`]); a key that is in neither has no text. The compositor holds none.
+//! The texts: the label of a standard line comes from the shared texts the host hands in through the compose settings
+//! ([`super::SharedTexts`]) only, else it is the key itself; a description cannot word these lines. The compositor holds no text.
 //!
 //! Pattern: Registry (data) plus a pure expansion of the menu tree.
 //!
