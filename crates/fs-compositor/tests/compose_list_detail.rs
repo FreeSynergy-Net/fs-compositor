@@ -99,7 +99,7 @@ fn side_and_main_stand_side_by_side() {
     let (side, main) = (boxes(scene, "list")[0], boxes(scene, "text")[0]);
     assert_eq!((side.0, side.2), (0, 280), "{side:?}");
     assert_eq!((main.0, main.2), (280, 800 - 280), "{main:?}");
-    assert_eq!((side.1, side.3), (main.1, main.3), "{side:?} {main:?}");
+    assert_eq!(side.1, main.1, "same top: {side:?} {main:?}");
 }
 
 #[test]

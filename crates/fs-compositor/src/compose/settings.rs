@@ -39,6 +39,7 @@ pub struct ComposeSettings {
     pub(crate) typing_blocks: Vec<BlockName>,
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
+    pub(crate) single_record_blocks: Vec<BlockName>,
     pub(crate) flag_slots: Vec<SlotName>,
     pub(crate) shared_texts: SharedTexts,
 }
@@ -87,6 +88,7 @@ impl ComposeSettings {
             })
             .collect(),
             records: 256,
+            single_record_blocks: vec![BlockName::parse("detail-page").expect("a valid name")],
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
             shared_texts: SharedTexts::new(),
         }
@@ -217,6 +219,15 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_records(mut self, count: usize) -> Self {
         self.records = count.clamp(1, RECORDS_CODE_CEILING);
+        self
+    }
+
+    /// With the blocks that show ONE record (the first record of their source) instead of a list of items: the binds of a field set the
+    /// slots of the block's own node, and the binds of the slot `fields` become one list slot of rows (`label`, `value`). Default:
+    /// `detail-page`.
+    #[must_use]
+    pub fn with_single_record_blocks(mut self, blocks: Vec<BlockName>) -> Self {
+        self.single_record_blocks = blocks;
         self
     }
 
