@@ -162,6 +162,34 @@ parts = ["root", "title", "meta"]
 states = ["cursor", "held", "carried", "locked"]
 variants = ["color-0", "color-1", "color-2", "color-3", "color-4", "color-5", "color-6"]
 
+[block.gantt]
+role = "frame"
+# The chart of tasks in time (the Plans case): rows, bars on them and the arrows between bars. The values come as records; the block takes values
+# only (instants are whole milliseconds since the epoch, UTC; the zone and the tick scale are the drawer's). A milestone is a bar whose start
+# is its end (no slot of its own: the drawer shows a diamond).
+accepts = [
+  { slot = "rows", kind = "records", required = true },
+  { slot = "bars", kind = "records", required = true },
+  { slot = "links", kind = "records" },
+  { slot = "row-label", kind = "value", required = true },
+  { slot = "bar-row", kind = "value", required = true },
+  { slot = "bar-label", kind = "value", required = true },
+  { slot = "bar-start", kind = "value", required = true },
+  { slot = "bar-end", kind = "value", required = true },
+  { slot = "bar-progress", kind = "value" },
+  { slot = "bar-critical", kind = "value" },
+  { slot = "link-from", kind = "value" },
+  { slot = "link-to", kind = "value" },
+  { slot = "link-kind", kind = "value" },
+  { slot = "link-lag", kind = "value" },
+]
+naming = "own"
+reason = "A chart of bars on a time axis (Gantt); neither ARIA nor Open UI names it."
+scope = "block"
+summary = "The task chart: a time axis, one line per row, a bar for each task (a diamond for a milestone), arrows for the dependencies."
+parts = ["root", "axis", "tick", "row", "row-label", "bar", "bar-label", "bar-progress", "milestone", "link", "notice"]
+states = ["busy", "empty", "error", "critical"]
+
 [block.text]
 accepts = []
 naming = "open-ui"

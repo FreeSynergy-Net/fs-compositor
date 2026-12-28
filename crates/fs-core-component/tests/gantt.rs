@@ -1,0 +1,105 @@
+//! Tests: the block `gantt` in the contract file says what it takes, and the values check what the drawer relies on.
+//!
+//! Pattern: none; tests.
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_component::gantt::{GanttBar, GanttLink, GanttProblem, GanttRow, GanttState, LinkKind};
+use fs_core_component::{BlockName, Catalog, Gantt};
+
+fn row(id: &str) -> GanttRow {
+    GanttRow {
+        id: id.into(),
+        label: id.into(),
+    }
+}
+
+fn bar(id: &str, row: &str, start: i64, end: i64) -> GanttBar {
+    GanttBar {
+        id: id.into(),
+        row: row.into(),
+        label: id.into(),
+        start,
+        end,
+        progress: None,
+        critical: false,
+    }
+}
+
+fn link(from: &str, to: &str) -> GanttLink {
+    GanttLink {
+        from: from.into(),
+        to: to.into(),
+        kind: LinkKind::FinishToStart,
+        lag_ms: None,
+    }
+}
+
+#[test]
+fn the_block_requires_rows_bars_and_the_texts_and_instants_of_a_bar() {
+    let catalog = Catalog::first_light();
+    let gantt = catalog
+        .get(&BlockName::parse("gantt").expect("name"))
+        .expect("gantt");
+    let required: Vec<&str> = gantt.required().map(|s| s.slot.as_str()).collect();
+    assert_eq!(
+        required,
+        [
+            "rows",
+            "bars",
+            "row-label",
+            "bar-row",
+            "bar-label",
+            "bar-start",
+            "bar-end"
+        ]
+    );
+    assert!(gantt.slot("links").is_some_and(|s| !s.required));
+    for state in ["busy", "empty", "error", "critical"] {
+        assert!(gantt.has_state(state), "{state}");
+    }
+    for part in ["axis", "row", "bar", "milestone", "link", "notice"] {
+        assert!(gantt.has_part(part), "{part}");
+    }
+}
+
+#[test]
+fn a_chart_without_a_bar_is_empty() {
+    let chart = Gantt::default();
+    assert_eq!(chart.state(), Some(GanttState::Empty));
+    let chart = Gantt {
+        rows: vec![row("a")],
+        bars: vec![bar("t", "a", 0, 10)],
+        links: vec![],
+    };
+    assert_eq!(chart.state(), None);
+    assert!(chart.problems().is_empty());
+}
+
+#[test]
+fn a_bar_with_start_equal_to_end_is_a_milestone() {
+    assert!(bar("m", "a", 5, 5).is_milestone());
+    assert!(!bar("t", "a", 5, 6).is_milestone());
+}
+
+#[test]
+fn the_values_say_what_is_wrong() {
+    let mut late = bar("late", "a", 10, 5);
+    late.progress = Some(120);
+    let chart = Gantt {
+        rows: vec![row("a"), row("a")],
+        bars: vec![late, bar("lost", "missing", 0, 1), bar("lost", "a", 0, 1)],
+        links: vec![link("late", "nowhere")],
+    };
+    assert_eq!(
+        chart.problems(),
+        [
+            GanttProblem::DuplicateId("a".into()),
+            GanttProblem::EndBeforeStart("late".into()),
+            GanttProblem::ProgressAbove100("late".into()),
+            GanttProblem::UnknownRow("lost".into()),
+            GanttProblem::DuplicateId("lost".into()),
+            GanttProblem::UnknownBar("nowhere".into()),
+        ]
+    );
+}

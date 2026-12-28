@@ -15,6 +15,8 @@ mod block;
 pub mod board;
 mod catalog;
 pub mod empty_state;
+pub mod gantt;
+mod gantt_chart;
 pub mod grid;
 mod name;
 pub mod select;
@@ -23,4 +25,5 @@ pub mod text;
 
 pub use block::{Block, Slot, SlotKind};
 pub use catalog::{Catalog, CatalogProblem, FIRST_LIGHT};
+pub use gantt_chart::Gantt;
 pub use name::{BlockName, NameProblem};
