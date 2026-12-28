@@ -12,6 +12,7 @@ mod action;
 mod actor;
 mod compositor;
 mod connection;
+mod decide;
 mod input;
 mod limits;
 mod place;
