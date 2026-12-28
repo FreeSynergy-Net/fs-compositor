@@ -67,3 +67,4 @@ These cards belong to the crate on a later branch; it lands after `fs-core-modul
 - [ ] Places empty and partial of a list-detail page: shown by their condition (an empty list, hidden data), today only noted with `place-not-shown`.
 - [ ] Localised labels of the `fields` items: a label key on binds (format change of the bind row), until then the field name is the label.
 - [ ] Checklist tick: `disabled` is constant true until the task module's end word exists (CUT view 2); then done/disabled follow the record.
+- [ ] Tile grid: the number of tiles per row follows the block width today; a minimum gap and a scroll by rows are later.

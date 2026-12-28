@@ -6,7 +6,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{Node, SlotValue};
+use fs_core_engine_contract::{Node, PictureName, SlotValue};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
@@ -30,6 +30,8 @@ pub(super) fn shown(
         Some(Field::Number(number)) => Some(SlotValue::Number(*number)),
         Some(Field::Flag(flag)) => Some(SlotValue::Flag(*flag)),
         Some(Field::Secret) => Some(SlotValue::Masked),
+        // A name the contract refuses leaves the slot unset.
+        Some(Field::Picture(name)) => PictureName::parse(name).ok().map(SlotValue::Picture),
         None => None,
     })
 }
@@ -40,11 +42,12 @@ fn value_text(field: Option<&Field>) -> String {
         Some(Field::Text(value)) => value.clone(),
         Some(Field::Number(number)) => number.to_string(),
         Some(Field::Flag(flag)) => flag.to_string(),
+        Some(Field::Picture(name)) => name.clone(),
         Some(Field::Secret) | None => String::new(),
     }
 }
 
-fn field_path(bind: &Bind) -> Option<&str> {
+pub(super) fn field_path(bind: &Bind) -> Option<&str> {
     match &bind.from {
         BindFrom::Field { path, .. } => Some(path.as_str()),
         _ => None,
@@ -74,17 +77,30 @@ impl Build<'_> {
         if rows.is_empty() {
             return Ok(node);
         }
+        let items = self.field_rows(rows, record, area, FIELDS_LIMIT)?;
+        Ok(node.with_slot(slot(FIELDS_SLOT)?, SlotValue::List(items)))
+    }
+
+    /// One item node per field row in `nth` order (at most `limit`), each with the text slots `label` (the field name) and `value` (the
+    /// displayed value).
+    pub(super) fn field_rows(
+        &mut self,
+        mut rows: Vec<(u32, &str)>,
+        record: &Record,
+        area: Rect,
+        limit: usize,
+    ) -> Result<Vec<Node>, ComposeRefusal> {
         rows.sort_by_key(|(nth, _)| *nth);
         let item_block = self.settings.item_block.clone();
         let item_block = self.named(&item_block)?;
         let mut items = Vec::new();
-        for (_, path) in rows.into_iter().take(FIELDS_LIMIT) {
+        for (_, path) in rows.into_iter().take(limit) {
             let value = value_text(record.fields.get(path));
             let item = Node::new(self.id(), item_block.clone(), area.geometry()?)
                 .with_slot(slot("label")?, SlotValue::Text(text(path, "label")?))
                 .with_slot(slot("value")?, SlotValue::Text(text(&value, path)?));
             items.push(item);
         }
-        Ok(node.with_slot(slot(FIELDS_SLOT)?, SlotValue::List(items)))
+        Ok(items)
     }
 }

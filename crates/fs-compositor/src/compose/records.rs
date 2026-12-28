@@ -1,6 +1,6 @@
 //! The records of a source as compose reads them from the pages of a `FormData`. Shape of a page (text, TOML): a top-level list `secret`
 //! (names of fields that are secrets) and a list of tables `record`; a record may have an `id` (a reference) and any number of fields
-//! whose values are text, whole numbers or flags. A secret field keeps no value at all: it is `Field::Secret` from here on, so it can only
+//! whose values are text, whole numbers, flags or a picture name (`{ picture = "name" }`). A secret field keeps no value at all: it is `Field::Secret` from here on, so it can only
 //! ever be shown masked. Anything else in a page is refused (nothing is ignored). The object host replaces this reader later.
 //!
 //! Pattern: Parser at the edge (bytes in, typed records out, bounds checked once).
@@ -22,6 +22,9 @@ pub(crate) enum Field {
     Flag(bool),
     /// A secret: the value is dropped when the page is read.
     Secret,
+    /// A picture NAME (no bytes); written in a page as the table `{ picture = "name" }`. A name the engine contract refuses leaves the
+    /// slot unset where it is shown.
+    Picture(String),
 }
 
 /// One record: its id, when it has one, and its fields.
@@ -51,6 +54,14 @@ fn secrets(table: &toml::Table, form: &Reference) -> Result<Vec<String>, Compose
         .collect()
 }
 
+/// A picture field: a table of exactly one key `picture` holding a text.
+fn picture(table: &toml::Table) -> Option<Field> {
+    match (table.len(), table.get("picture")) {
+        (1, Some(toml::Value::String(name))) => Some(Field::Picture(name.clone())),
+        _ => None,
+    }
+}
+
 fn record(
     table: &toml::Table,
     secret: &[String],
@@ -71,6 +82,7 @@ fn record(
                 toml::Value::String(text) => Field::Text(text.clone()),
                 toml::Value::Integer(number) => Field::Number(*number),
                 toml::Value::Boolean(flag) => Field::Flag(*flag),
+                toml::Value::Table(table) => picture(table).ok_or_else(|| bad(form))?,
                 _ => return Err(bad(form)),
             }
         };

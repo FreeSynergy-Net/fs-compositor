@@ -10,9 +10,11 @@ use fs_core_engine_contract::{DisplayText, Node, NodeState, SlotValue, StateFlag
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
-use super::records::{Field, Record};
+use super::record_block::shown;
+use super::records::Record;
 use super::refusal::ComposeRefusal;
 use super::routes::{Route, Scroll};
+use super::tile_grid::{FACTS_SLOT, TILE_GRID};
 use crate::description::{Action, BindFrom, BlockPlace, Place, Trigger};
 
 impl Build<'_> {
@@ -112,6 +114,10 @@ impl Build<'_> {
             node = self.record_list(node, block, records, area)?;
             return Ok(self.route_of(node, None, command));
         }
+        if block.block.as_str() == TILE_GRID {
+            node = self.tile_grid(place, node, block, records, area, command.as_ref())?;
+            return Ok(self.route_of(node, None, command));
+        }
         let fit = (area.height / self.settings.item_height) as usize;
         // The items that do not fit are scrolled: the window keeps the first shown item of this place (never past the last page).
         let last_first = records.len().saturating_sub(fit);
@@ -163,28 +169,35 @@ impl Build<'_> {
         Ok(self.route_of(node, None, command))
     }
 
-    fn item(
+    pub(super) fn item(
         &mut self,
         block: &BlockPlace,
         record: &Record,
         at: Rect,
         command: Option<&(u32, crate::description::CommandName, bool)>,
     ) -> Result<Node, ComposeRefusal> {
-        let block_name = self.settings.item_block.clone();
+        let block_name = self
+            .settings
+            .item_blocks
+            .get(&block.block)
+            .unwrap_or(&self.settings.item_block)
+            .clone();
         let block_name = self.named(&block_name)?;
         let mut node = Node::new(self.id(), block_name, at.geometry()?);
+        let tile = block.block.as_str() == TILE_GRID;
         for bind in &block.binds {
             let BindFrom::Field { path, .. } = &bind.from else {
                 continue;
             };
-            let value = match record.fields.get(path.as_str()) {
-                Some(Field::Text(shown)) => SlotValue::Text(text(shown, path.as_str())?),
-                Some(Field::Number(number)) => SlotValue::Number(*number),
-                Some(Field::Flag(flag)) => SlotValue::Flag(*flag),
-                Some(Field::Secret) => SlotValue::Masked,
-                None => continue,
-            };
-            node = node.with_slot(bind.slot.clone(), value);
+            if tile && bind.slot.as_str() == FACTS_SLOT {
+                continue;
+            }
+            if let Some(value) = shown(record.fields.get(path.as_str()), path.as_str())? {
+                node = node.with_slot(bind.slot.clone(), value);
+            }
+        }
+        if tile {
+            node = self.tile_facts(node, block, record, at)?;
         }
         if let Some(id) = &record.id {
             self.items.insert(node.id, id.clone());
@@ -197,7 +210,7 @@ impl Build<'_> {
         Ok(self.route_of(node, record.id.clone(), command.cloned()))
     }
 
-    fn route_of(
+    pub(super) fn route_of(
         &mut self,
         node: Node,
         record: Option<fs_core_value::Reference>,

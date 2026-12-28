@@ -5,6 +5,8 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
+use std::collections::BTreeMap;
+
 use fs_core_engine_contract::{
     BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
 };
@@ -23,6 +25,8 @@ pub struct ComposeSettings {
     pub(crate) look: LookName,
     pub(crate) sample_label: DisplayText,
     pub(crate) item_block: BlockName,
+    pub(crate) item_blocks: BTreeMap<BlockName, BlockName>,
+    pub(crate) tile_size: (u32, u32),
     pub(crate) frame_height: u32,
     pub(crate) item_height: u32,
     pub(crate) menu_height: u32,
@@ -58,6 +62,11 @@ impl ComposeSettings {
             look: LookName::parse("default").expect("a valid name"),
             sample_label: DisplayText::new("sample").expect("a valid text"),
             item_block: BlockName::parse("item").expect("a valid name"),
+            item_blocks: BTreeMap::from([(
+                BlockName::parse("tile-grid").expect("a valid name"),
+                BlockName::parse("tile").expect("a valid name"),
+            )]),
+            tile_size: (160, 160),
             frame_height: 24,
             item_height: 32,
             menu_height: 24,
@@ -122,6 +131,20 @@ impl ComposeSettings {
     pub fn with_heights(mut self, frame: u32, item: u32) -> Self {
         self.frame_height = frame.max(1);
         self.item_height = item.max(1);
+        self
+    }
+
+    /// With the item block a block uses for its item nodes instead of the default item block (`tile-grid` uses `tile` by default).
+    #[must_use]
+    pub fn with_item_block(mut self, block: BlockName, item: BlockName) -> Self {
+        self.item_blocks.insert(block, item);
+        self
+    }
+
+    /// With the size of one tile of a `tile-grid` block (each at least 1). Default: 160 by 160.
+    #[must_use]
+    pub fn with_tile_size(mut self, width: u32, height: u32) -> Self {
+        self.tile_size = (width.max(1), height.max(1));
         self
     }
 

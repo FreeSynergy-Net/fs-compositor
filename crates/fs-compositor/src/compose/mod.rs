@@ -35,6 +35,7 @@ mod shared_texts;
 mod shell_words;
 mod split_frame;
 mod standard;
+mod tile_grid;
 
 pub use face::ProgramIdentity;
 pub use live::{LiveTexts, view_names};
