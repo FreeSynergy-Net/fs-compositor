@@ -1,0 +1,14 @@
+[package]
+name = "fs-engine-compositor-contract"
+description = "The contract of the FreeSynergy display engine: six words, their data types and the refusal codes (contract only, no implementation)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-core-code = { version = "0.4.0", registry = "freesynergy" }

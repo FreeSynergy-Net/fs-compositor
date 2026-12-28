@@ -1,4 +1,4 @@
-# Patch file for the patch-by-sha CI of fs-core-compositor (branch c11/menus-status). Only the crates this branch's four crates depend on, by pushed shas.
+# Patch file for the patch-by-sha CI of fs-engine-compositor (branch c11/menus-status). Only the crates this branch's four crates depend on, by pushed shas.
 # Goes into the branch as .fs/ci-patch.toml once C7's variant is rowed. Updated 28.12.
 [registries.freesynergy]
 index = "https://github.com/FreeSynergy-Net/fs-crates"
