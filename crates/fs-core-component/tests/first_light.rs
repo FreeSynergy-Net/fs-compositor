@@ -17,11 +17,13 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
             "board",
             "board-card",
             "board-column",
+            "checklist",
             "detail-page",
             "empty-state",
             "form-field",
             "gantt",
             "grid",
+            "partial-notice",
             "select",
             "table",
             "text",
@@ -171,7 +173,10 @@ fn the_workbench_is_a_frame_with_a_root_and_a_divider() {
     let catalog = Catalog::first_light();
     let workbench = catalog.get(&name("workbench")).expect("workbench");
     assert!(workbench.has_part("root") && workbench.has_part("divider"));
-    assert!(!workbench.has_part("side"), "the places are children, not parts");
+    assert!(
+        !workbench.has_part("side"),
+        "the places are children, not parts"
+    );
     assert!(workbench.has_state("default"));
     assert!(workbench.slot("side-width").is_some_and(|s| !s.required));
 }

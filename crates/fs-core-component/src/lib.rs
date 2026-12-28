@@ -14,11 +14,14 @@
 mod block;
 pub mod board;
 mod catalog;
+pub mod checklist;
+pub mod detail_page;
 pub mod empty_state;
 pub mod gantt;
 mod gantt_chart;
 pub mod grid;
 mod name;
+pub mod partial_notice;
 pub mod select;
 pub mod table;
 pub mod text;
