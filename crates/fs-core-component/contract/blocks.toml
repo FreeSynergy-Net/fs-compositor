@@ -211,3 +211,25 @@ scope = "general"
 summary = "The area of an application window: the blocks of the page are its children."
 parts = ["root"]
 states = ["default"]
+
+[block.workbench]
+role = "frame"
+# The container of a page with a list and a detail beside each other (frame word `workbench`, navigation `list-detail`): the compositor puts
+# the places `side` and `main` inside it as children and gives each its own area. It draws nothing of its own but its area and the divider
+# line between the two; the places `empty` and `partial` hold the notices of an empty or partly shown list.
+# `side-width` (a whole number of logical pixels) is where the divider line is drawn; without it no divider is drawn.
+accepts = [
+  { slot = "side-width", kind = "value" },
+]
+naming = "own"
+reason = "Neither ARIA nor Open UI names the page frame that holds a list and the detail of the chosen item side by side."
+scope = "general"
+summary = "A page frame of a list at the side and the detail beside it: the places of the page are its children."
+parts = ["root", "divider"]
+states = ["default"]
+places = [
+  { place = "side",    takes = ["form", "frame"], min = 1, max = 1 },
+  { place = "main",    takes = ["form", "frame"], min = 1, max = 1 },
+  { place = "empty",   takes = ["form", "frame"], min = 0, max = 1 },
+  { place = "partial", takes = ["form", "frame"], min = 0, max = 1 },
+]

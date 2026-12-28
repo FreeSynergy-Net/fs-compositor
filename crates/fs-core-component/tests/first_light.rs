@@ -24,7 +24,8 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
             "grid",
             "select",
             "table",
-            "text"
+            "text",
+            "workbench"
         ]
     );
 }
@@ -163,4 +164,14 @@ fn every_text_style_is_a_variant_of_the_text_block() {
     for v in named {
         assert!(block.variants.iter().any(|b| b == v), "{v}");
     }
+}
+
+#[test]
+fn the_workbench_is_a_frame_with_a_root_and_a_divider() {
+    let catalog = Catalog::first_light();
+    let workbench = catalog.get(&name("workbench")).expect("workbench");
+    assert!(workbench.has_part("root") && workbench.has_part("divider"));
+    assert!(!workbench.has_part("side"), "the places are children, not parts");
+    assert!(workbench.has_state("default"));
+    assert!(workbench.slot("side-width").is_some_and(|s| !s.required));
 }
