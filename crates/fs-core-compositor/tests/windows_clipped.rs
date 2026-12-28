@@ -8,6 +8,8 @@
 mod compose_support;
 mod windows_support;
 
+use std::fmt::Write;
+
 use compose_support::{RECORDS, TASKS, task_form};
 use fs_core_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_core_compositor_contract::Engine;
@@ -20,9 +22,11 @@ fn the_shortcut_of_a_clipped_entry_still_hands_off_its_command() {
     // 400 top-level entries do not fit in the bar; the last one is a command line with a shortcut
     let mut text = TASKS.to_owned();
     for n in 0..399 {
-        text.push_str(&format!(
+        write!(
+            text,
             "\n[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"tasks-heading\"\n"
-        ));
+        )
+        .unwrap();
     }
     text.push_str(
         "\n[[menu]]\nelem = \"menu:last\"\nkind = \"command\"\nlabel = \"tasks-heading\"\nsource = 1\ncommand = \"tasks.open\"\nkey = \"Ctrl+W\"\n",

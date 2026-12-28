@@ -67,8 +67,9 @@ fn a_repeat_of_a_key_never_fires_a_line_that_asks_to_confirm() {
         view.input(window, key(true)).unwrap(),
         InputOutcome::Ignored
     );
-    assert!(
-        fake.sink.handed().is_empty(),
+    assert_eq!(
+        fake.sink.handed().len(),
+        0,
         "a repeat alone hands off nothing"
     );
     assert!(matches!(

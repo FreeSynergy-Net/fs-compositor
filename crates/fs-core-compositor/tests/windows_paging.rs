@@ -219,7 +219,7 @@ fn a_selection_scrolled_out_of_view_hands_off_nothing_from_a_line_that_needs_one
         view.input(window, press(dx, dy)).unwrap(),
         InputOutcome::Ignored
     );
-    assert!(fake.sink.handed().is_empty(), "nothing was handed off");
+    assert_eq!(fake.sink.handed().len(), 0, "nothing was handed off");
 }
 
 #[test]

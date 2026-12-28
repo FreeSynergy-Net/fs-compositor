@@ -8,6 +8,8 @@
 
 mod windows_support;
 
+use std::fmt::Write;
+
 use fs_core_compositor::windows::{ActionTarget, CompositorLimits, InputOutcome};
 use fs_core_compositor_contract::{Engine, EngineCode};
 use fs_core_engine_contract::{
@@ -23,7 +25,7 @@ kind = "frontend"
 id = "standard"
 extends = "net.freesynergy.Tasks"
 title = "std-title"
-source = [{ elem = "source:1", n = 1, contract = "tasks@>=0.0.1, <0.2.0", type = "Task", scope = "all" }]
+source = [{{ elem = "source:1", n = 1, contract = "tasks@>=0.0.1, <0.2.0", type = "Task", scope = "all" }}]
 
 [[menu]]
 elem = "menu:0"
@@ -283,15 +285,15 @@ command = "app.format-disk"
 
 #[test]
 fn a_menu_with_more_entries_than_the_bar_holds_still_opens_and_draws_fewer() {
-    let many: String = (0..400)
-        .map(|n| {
-            format!("[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"std-title\"\n")
-        })
-        .collect();
+    let mut many = String::new();
+    for n in 0..400 {
+        write!(many, "[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\n").unwrap();
+    }
     let fake = setup(&many);
     let anna = person(1);
     let view = fake.compositor.as_subject(anna.clone());
     view.open(request(&anna)).expect("the window opens");
     // the program menu and the 400 entries are 401 lines; the bar draws only those that have room
-    assert!(!entries(&fake).is_empty() && entries(&fake).len() < 401);
+    let drawn = entries(&fake).len();
+    assert!(drawn > 0 && drawn < 401);
 }

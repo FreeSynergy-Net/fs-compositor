@@ -7,15 +7,22 @@
 
 mod compose_support;
 
+use std::fmt::Write;
+
 use compose_support::{Case, TASKS, read};
 use fs_core_compositor::compose::{NoteCode, compose};
 use fs_core_compositor::description::ElementId;
 
 #[test]
 fn entries_with_no_room_in_the_bar_are_noted_and_the_compose_succeeds() {
-    let many: String = (0..400)
-        .map(|n| format!("[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"entry\"\n"))
-        .collect();
+    let mut many = String::new();
+    for n in 0..400 {
+        write!(
+            many,
+            "[[menu]]\nelem = \"menu:m{n}\"\nkind = \"menu\"\nlabel = \"entry\"\n"
+        )
+        .unwrap();
+    }
     let mut case = Case::tasks();
     case.description = read(&format!("{TASKS}\n{many}"));
     // the window is 400 wide and an entry 120: the entries m0, m1, m2 fit whole, m3 is cut, m4 and the rest have no room
@@ -33,5 +40,6 @@ fn a_menu_that_fits_has_no_notes() {
     case.description = read(&format!(
         "{TASKS}\n[[menu]]\nelem = \"menu:m0\"\nkind = \"menu\"\nlabel = \"entry\"\n"
     ));
-    assert!(compose(&case.input()).unwrap().notes().is_empty());
+    let composed = compose(&case.input()).unwrap();
+    assert_eq!(composed.notes().len(), 0);
 }

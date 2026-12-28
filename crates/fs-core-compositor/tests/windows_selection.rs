@@ -214,5 +214,5 @@ fn a_selection_whose_record_is_no_longer_drawn_goes_and_its_line_hands_off_nothi
         view.input(window, press(dx, dy)).unwrap(),
         InputOutcome::Ignored
     );
-    assert!(fake.sink.handed().is_empty(), "nothing was handed off");
+    assert_eq!(fake.sink.handed().len(), 0, "nothing was handed off");
 }

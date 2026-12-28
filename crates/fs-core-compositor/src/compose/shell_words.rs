@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn the_table_of_the_crate_reads_and_every_word_is_a_word_of_the_shell() {
         let table = ShellTable::builtin();
-        assert!(!table.words().is_empty());
+        assert_ne!(table.words().len(), 0);
         for word in table.words() {
             assert!(word.word().as_str().starts_with(SHELL_PREFIX));
             assert_eq!(word.module().as_str(), "shell");
