@@ -213,3 +213,73 @@ impl Case {
         }
     }
 }
+
+/// A description with a nested menu (a menu, a command below it and a deeper one) and one source.
+pub const NESTED: &str = r#"
+schema = 4
+kind = "frontend"
+id = "nested-menu"
+extends = "net.freesynergy.Tasks"
+title = "nested-title"
+
+[[source]]
+elem = "source:1"
+n = 1
+contract = "tasks@>=0.0.1, <0.2.0"
+type = "Task"
+scope = "all"
+
+[[menu]]
+elem = "menu:1"
+kind = "menu"
+label = "nested-file"
+on = "selected"
+
+[[menu.entries]]
+elem = "menu:1.0"
+kind = "command"
+label = "nested-open"
+source = 1
+command = "tasks.open"
+
+[[menu.entries]]
+elem = "menu:1.1"
+kind = "menu"
+label = "nested-more"
+
+[[menu.entries.entries]]
+elem = "menu:1.1.0"
+kind = "command"
+label = "nested-deep"
+source = 1
+command = "tasks.deep"
+
+[[page]]
+elem = "page:main"
+page = "main"
+frame = "app-window"
+navigation = "single"
+
+[[page.place]]
+elem = "block:main/note"
+at = "note"
+block = "text"
+
+[[message]]
+elem = "message:title"
+key = "nested-title"
+lang = "en"
+text = "Nested"
+"#;
+
+/// The support for the named blocks (every block the engine lists is a name).
+pub fn menu_blocks(names: &[&str]) -> BlockSupport {
+    BlockSupport::from_capabilities(&EngineCapabilities {
+        blocks: names.iter().map(|b| BlockName::parse(b).unwrap()).collect(),
+        max_size: MaxSize {
+            width: 4096,
+            height: 4096,
+        },
+        formats: vec![FrameFormat::Png],
+    })
+}
