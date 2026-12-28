@@ -24,6 +24,7 @@ mod reserved;
 mod routes;
 mod run;
 mod settings;
+mod shared_texts;
 mod shell_words;
 mod standard;
 
@@ -35,4 +36,5 @@ pub use routes::Composed;
 pub(crate) use routes::Route;
 pub use run::{BlockSupport, ComposeInput, compose, source_form};
 pub use settings::ComposeSettings;
+pub use shared_texts::SharedTexts;
 pub use shell_words::ShellWord;

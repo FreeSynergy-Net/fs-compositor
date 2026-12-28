@@ -1,5 +1,5 @@
-//! The words of the shell and the texts of the standard lines, read ONCE from the data files of the crate (`data/shell-words.toml`,
-//! `data/shell-texts.toml`). Code keeps only the shape: a [`ShellWord`] cannot be made outside this reader, so a request that names a
+//! The words of the shell, read ONCE from the data file of the crate (`data/shell-words.toml`; the texts are not here: the host hands in
+//! the shared pack, see `shared_texts`). Code keeps only the shape: a [`ShellWord`] cannot be made outside this reader, so a request that names a
 //! word of the shell can only carry a word the table declares. The table is data: a new word or a new language is a new row.
 //!
 //! Pattern: Registry (data) read once at the edge into typed objects (parse, don't validate).
@@ -11,9 +11,7 @@ use std::sync::OnceLock;
 use crate::description::{CommandName, Name, Text};
 
 const WORDS: &str = include_str!("../../data/shell-words.toml");
-const TEXTS: &str = include_str!("../../data/shell-texts.toml");
 const WORDS_FORMAT: &str = "fs-compositor-shell-words/1";
-const TEXTS_FORMAT: &str = "fs-compositor-shell-texts/1";
 
 /// The prefix of every word of the shell: a command word that starts with it is a word of the shell or it is refused at compose.
 pub(crate) const SHELL_PREFIX: &str = "app.";
@@ -60,12 +58,11 @@ impl ShellWord {
     }
 }
 
-/// The table: the words of the shell, the label key of the program menu and the texts of the standard lines.
+/// The table: the words of the shell and the label key of the program menu.
 #[derive(Debug)]
 pub(crate) struct ShellTable {
     program_label: Name,
     words: Vec<ShellWord>,
-    texts: Vec<(Name, Name, String)>,
 }
 
 impl ShellTable {
@@ -75,16 +72,13 @@ impl ShellTable {
     /// Never for a build whose rows pass: the data files are part of the crate and a row reads them.
     pub(crate) fn builtin() -> &'static Self {
         static TABLE_ONCE: OnceLock<ShellTable> = OnceLock::new();
-        TABLE_ONCE
-            .get_or_init(|| Self::read(WORDS, TEXTS).expect("the shell tables of the crate read"))
+        TABLE_ONCE.get_or_init(|| Self::read(WORDS).expect("the shell tables of the crate read"))
     }
 
-    /// Reads the two data files.
-    pub(crate) fn read(words: &str, texts: &str) -> Result<Self, String> {
+    /// Reads the data file.
+    pub(crate) fn read(words: &str) -> Result<Self, String> {
         let words: toml::Table = words.parse().map_err(|e: toml::de::Error| e.to_string())?;
-        let texts: toml::Table = texts.parse().map_err(|e: toml::de::Error| e.to_string())?;
         check_format(&words, WORDS_FORMAT)?;
-        check_format(&texts, TEXTS_FORMAT)?;
         Ok(Self {
             program_label: name(text_of(&words, "program-label")?)?,
             words: rows(&words, "word")?
@@ -104,16 +98,6 @@ impl ShellTable {
                     })
                 })
                 .collect::<Result<_, String>>()?,
-            texts: rows(&texts, "message")?
-                .iter()
-                .map(|row| {
-                    Ok((
-                        name(text_of(row, "key")?)?,
-                        name(text_of(row, "lang")?)?,
-                        text_of(row, "text")?.to_owned(),
-                    ))
-                })
-                .collect::<Result<_, String>>()?,
         })
     }
 
@@ -130,15 +114,6 @@ impl ShellTable {
     /// The text key of the label of the program menu.
     pub(crate) fn program_label(&self) -> &Name {
         &self.program_label
-    }
-
-    /// The text of a key in `language`, else the first language of the table that has the key.
-    pub(crate) fn text(&self, key: &Name, language: &Name) -> Option<&str> {
-        let mut rows = self.texts.iter().filter(|(k, _, _)| k == key);
-        let first = rows.clone().next();
-        rows.find(|(_, lang, _)| lang == language)
-            .or(first)
-            .map(|(_, _, text)| text.as_str())
     }
 }
 
@@ -175,11 +150,7 @@ fn rows<'a>(table: &'a toml::Table, key: &str) -> Result<Vec<&'a toml::Table>, S
 #[cfg(test)]
 mod tests {
     use super::{SHELL_PREFIX, ShellTable};
-    use crate::description::{CommandName, Name};
-
-    fn name(text: &str) -> Name {
-        Name::parse(text).expect("a name")
-    }
+    use crate::description::CommandName;
 
     #[test]
     fn the_table_of_the_crate_reads_and_every_word_is_a_word_of_the_shell() {
@@ -192,29 +163,7 @@ mod tests {
                 word.human_only(),
                 "the words of the shell are human only by default"
             );
-            for key in [word.label()] {
-                assert!(
-                    table.text(key, &name("en")).is_some(),
-                    "{} has a text",
-                    key.as_str()
-                );
-            }
         }
-        assert!(table.text(table.program_label(), &name("en")).is_some());
-    }
-
-    #[test]
-    fn the_texts_are_looked_up_by_language_then_the_first_language_of_the_table() {
-        let table = ShellTable::builtin();
-        let quit = name("shell-quit");
-        assert_eq!(table.text(&quit, &name("en")), Some("Quit"));
-        assert_eq!(table.text(&quit, &name("de")), Some("Beenden"));
-        assert_eq!(
-            table.text(&quit, &name("fr")),
-            Some("Quit"),
-            "else the first language of the table"
-        );
-        assert_eq!(table.text(&name("shell-nothing"), &name("en")), None);
     }
 
     #[test]
@@ -234,9 +183,8 @@ mod tests {
 
     #[test]
     fn a_table_with_a_wrong_format_or_a_missing_flag_is_refused() {
-        let texts = super::TEXTS;
-        assert!(ShellTable::read("format = \"other\"", texts).is_err());
+        assert!(ShellTable::read("format = \"other\"").is_err());
         let words = super::WORDS.replace("human-only = true", "");
-        assert!(ShellTable::read(&words, texts).is_err());
+        assert!(ShellTable::read(&words).is_err());
     }
 }

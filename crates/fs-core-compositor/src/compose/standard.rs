@@ -1,10 +1,9 @@
 //! The standard lines of the program menu: `standard-program` of a description stands for the lines of the shell. The lines are DATA (the
-//! words of the shell with their label key and shortcut in `data/shell-words.toml`, the texts in `data/shell-texts.toml`, both read once
-//! by [`super::shell_words`]); this file keeps only the expansion of the menu tree. A new standard line is a new row of the data.
-//! `standard-help` stays out until it has a line.
+//! words of the shell with their label key and shortcut in `data/shell-words.toml`, read once by [`super::shell_words`]); this file keeps
+//! only the expansion of the menu tree. A new standard line is a new row of the data. `standard-help` stays out until it has a line.
 //!
-//! The texts: the keys are looked up in the messages of the description like any key; a key it lacks is looked up in the shell texts of
-//! the crate (the same keys and words as the shared shell texts), so a bare description still shows a working menu.
+//! The texts: the keys are looked up in the messages of the description like any key; a key it lacks is looked up in the shared texts the
+//! host hands in through the compose settings ([`super::SharedTexts`]); a key that is in neither has no text. The compositor holds none.
 //!
 //! Pattern: Registry (data) plus a pure expansion of the menu tree.
 //!

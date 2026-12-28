@@ -1,6 +1,6 @@
 //! Rows of the standard lines: `standard-program` of a description is the program menu of the registry, today with the line Quit, which
-//! closes the window (the compositor's own word, no source behind it); the texts come from the messages of the description and fall
-//! back to the English text of the registry; `standard-help` has no line yet and shows nothing.
+//! hands the word of the shell to the sink; the texts come from the messages of the description and fall back to the shared texts the host
+//! hands in; `standard-help` has no line yet and shows nothing.
 //!
 //! Pattern: Example-based rows over the window table and the fakes of the ports.
 //!
@@ -116,7 +116,7 @@ fn key(word: &str) -> RawInput {
 }
 
 #[test]
-fn the_program_menu_has_a_quit_line_with_english_text_and_its_shortcut() {
+fn the_program_menu_has_a_quit_line_with_the_shared_text_and_its_shortcut() {
     let fake = setup("");
     let anna = person(1);
     let view = fake.compositor.as_subject(anna.clone());

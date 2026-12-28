@@ -10,6 +10,7 @@ use fs_core_engine_contract::{
 };
 use fs_core_format_shortcut::Platform;
 
+use super::shared_texts::SharedTexts;
 use crate::description::Name;
 
 const STATUS_LINE_WORD: &str = "status-line";
@@ -37,6 +38,7 @@ pub struct ComposeSettings {
     pub(crate) fallbacks: Vec<(BlockName, BlockName)>,
     pub(crate) records: usize,
     pub(crate) flag_slots: Vec<SlotName>,
+    pub(crate) shared_texts: SharedTexts,
 }
 
 impl ComposeSettings {
@@ -80,6 +82,7 @@ impl ComposeSettings {
             .collect(),
             records: 256,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
+            shared_texts: SharedTexts::new(),
         }
     }
 
@@ -192,6 +195,14 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_flag_slots(mut self, slots: Vec<SlotName>) -> Self {
         self.flag_slots = slots;
+        self
+    }
+
+    /// With the shared texts the host hands in (the shared pack of the shell texts): the label of a standard line is looked up there when
+    /// the messages of the description lack its key. Default: none, so the label of such a line stays empty.
+    #[must_use]
+    pub fn with_shared_texts(mut self, texts: SharedTexts) -> Self {
+        self.shared_texts = texts;
         self
     }
 

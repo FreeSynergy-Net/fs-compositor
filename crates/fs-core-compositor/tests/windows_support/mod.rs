@@ -6,8 +6,10 @@
 //! Written with AI help (Claude Sonnet 5.5).
 #![allow(dead_code)] // each test file uses a part
 
-use fs_core_compositor::compose::ComposeSettings;
-use fs_core_compositor::description::{Description, KnownBlocks, ReadLimits, read_description};
+use fs_core_compositor::compose::{ComposeSettings, SharedTexts};
+use fs_core_compositor::description::{
+    Description, KnownBlocks, Name, ReadLimits, read_description,
+};
 use fs_core_compositor::windows::{
     Compositor, CompositorLimits, Connection, Parts, PortSet, StampedView,
 };
@@ -115,6 +117,20 @@ pub fn code<T: std::fmt::Debug>(result: Result<T, EngineRefusal>) -> EngineCode 
     result.unwrap_err().code()
 }
 
+/// The shared pack of the shell texts as the host would build it (test data only): the keys of the standard lines in two languages.
+pub fn shell_pack() -> SharedTexts {
+    [
+        ("shell-menu-program", "en", "Program"),
+        ("shell-menu-program", "de", "Programm"),
+        ("shell-quit", "en", "Quit"),
+        ("shell-quit", "de", "Beenden"),
+    ]
+    .iter()
+    .fold(SharedTexts::new(), |pack, (key, lang, text)| {
+        pack.with(Name::parse(key).unwrap(), Name::parse(lang).unwrap(), text)
+    })
+}
+
 /// Reads a description from text with the blocks of [`DRAWN_BLOCKS`] as the known ones.
 pub fn read_text(text: &str) -> Description {
     let known = KnownBlocks::from_names(DRAWN_BLOCKS).unwrap();
@@ -191,7 +207,11 @@ pub fn fakes_full(
         ids,
         views: views.clone(),
     };
-    let compositor = Compositor::new(parts, limits, ComposeSettings::standard());
+    let compositor = Compositor::new(
+        parts,
+        limits,
+        ComposeSettings::standard().with_shared_texts(shell_pack()),
+    );
     Fakes {
         compositor,
         door,
