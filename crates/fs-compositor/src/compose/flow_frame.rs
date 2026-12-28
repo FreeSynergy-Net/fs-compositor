@@ -10,10 +10,11 @@
 
 use super::build::Build;
 use super::layout::Rect;
+use super::note::{ComposeNote, NoteCode};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 use super::rows::{to_float, to_pixels};
 use crate::description::{FramePlace, Place, PlaceContent, Setting};
-use crate::layout::fit::{self, Fit, Len, SizeSpec};
+use crate::layout::fit::{self, Fit, FitNote, Len, SizeSpec};
 use crate::layout::flow::{self, FlowItem, FlowOpts, Justify};
 
 fn find<'a>(set: &'a [Setting], name: &str) -> Option<&'a str> {
@@ -39,6 +40,16 @@ fn length(set: &[Setting], name: &str) -> Result<Option<Len>, ComposeRefusal> {
     Ok(number(set, name)?.map(Len::Lpx))
 }
 
+/// The setting a finding of the merge is about.
+fn setting_of(note: FitNote) -> &'static str {
+    match note {
+        FitNote::LayoutWiderThanContract { key } => key,
+        FitNote::PersonClamped => "width",
+        // The upper bound is the one raised to the lower bound.
+        _ => "max-width",
+    }
+}
+
 fn options(set: &[Setting]) -> Result<FlowOpts, ComposeRefusal> {
     let justify = match find(set, "justify") {
         None | Some("center") => Justify::Center,
@@ -53,8 +64,9 @@ fn options(set: &[Setting]) -> Result<FlowOpts, ComposeRefusal> {
 }
 
 impl Build<'_> {
-    /// The sizes of one part: the block defaults of the settings, narrowed by the statements of the part.
-    fn part_fit(&self, part: &Place) -> Result<Fit, ComposeRefusal> {
+    /// The sizes of one part: the block defaults of the settings, narrowed by the statements of the part. Every clamp is a note that
+    /// names the part and the setting.
+    fn part_fit(&mut self, part: &Place) -> Result<Fit, ComposeRefusal> {
         let set = match &part.content {
             PlaceContent::Block(block) => block.set.as_slice(),
             PlaceContent::Frame(frame) => frame.set.as_slice(),
@@ -76,13 +88,19 @@ impl Build<'_> {
             ),
             ..SizeSpec::default()
         };
-        let (fit, _notes) = fit::merge(&contract, &layout, &SizeSpec::default(), 0.0, 1.0);
+        let (fit, found) = fit::merge(&contract, &layout, &SizeSpec::default(), 0.0, 1.0);
+        for note in found {
+            self.notes.push(
+                ComposeNote::new(NoteCode::SizeClamped, part.element.clone())
+                    .with_setting(setting_of(note)),
+            );
+        }
         Ok(fit)
     }
 
     /// The rectangle of each part of a `flow` frame inside `area`, in the order of the parts.
     pub(super) fn flow_areas(
-        &self,
+        &mut self,
         frame: &FramePlace,
         area: Rect,
     ) -> Result<Vec<Rect>, ComposeRefusal> {

@@ -1,7 +1,7 @@
 //! The notes of a compose: facts the compose result carries next to the scene when it had to leave something out, never a refusal and
 //! never a log line. The host may show them or ignore them; the scene is complete in the sense that it can be drawn.
 //!
-//! Pattern: Value object (a closed code plus the element it names).
+//! Pattern: Value object (a closed code plus the element it names and, where it applies, the setting).
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
@@ -13,6 +13,9 @@ use crate::description::ElementId;
 pub enum NoteCode {
     /// A top-level menu entry had no room left in the menu bar and is not drawn.
     MenuBarOverflow,
+    /// A part of a `flow` frame stated a size the contract does not allow, or a lower bound above its upper bound; the setting was
+    /// clamped (`ComposeNote::setting` names it).
+    SizeClamped,
 }
 
 impl NoteCode {
@@ -21,6 +24,7 @@ impl NoteCode {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::MenuBarOverflow => "menu-bar-overflow",
+            Self::SizeClamped => "size-clamped",
         }
     }
 }
@@ -30,13 +34,31 @@ impl NoteCode {
 pub struct ComposeNote {
     code: NoteCode,
     element: ElementId,
+    setting: Option<&'static str>,
 }
 
 impl ComposeNote {
     /// A note of `code` about `element`.
     #[must_use]
     pub fn new(code: NoteCode, element: ElementId) -> Self {
-        Self { code, element }
+        Self {
+            code,
+            element,
+            setting: None,
+        }
+    }
+
+    /// The same note naming the setting it is about (for example `max-width`).
+    #[must_use]
+    pub fn with_setting(mut self, setting: &'static str) -> Self {
+        self.setting = Some(setting);
+        self
+    }
+
+    /// The setting the note is about, if it names one.
+    #[must_use]
+    pub fn setting(&self) -> Option<&'static str> {
+        self.setting
     }
 
     /// What the note says.

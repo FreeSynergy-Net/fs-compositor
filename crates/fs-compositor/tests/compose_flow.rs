@@ -10,8 +10,8 @@ mod compose_support;
 use std::fmt::Write;
 
 use compose_support::Case;
-use fs_compositor::compose::{BlockSupport, ComposeCode, compose};
-use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
+use fs_compositor::compose::{BlockSupport, ComposeCode, NoteCode, compose};
+use fs_compositor::description::{ElementId, KnownBlocks, ReadLimits, read_description};
 use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene};
 
 const BLOCKS: [&str; 6] = ["app-window", "flow", "split", "text", "list", "status-line"];
@@ -175,5 +175,23 @@ fn a_side_by_side_frame_of_one_line_parts_is_one_line_high() {
         list.1 + i32::try_from(list.3).unwrap(),
         clock.1,
         "{list:?} {clock:?}"
+    );
+}
+
+#[test]
+fn a_part_with_a_maximum_below_the_minimum_is_clamped_and_noted() {
+    let body = flow_of(1, "justify = \"start\"").replace(
+        "block = \"text\"\n",
+        "block = \"text\"\nset = { max-width = \"10\" }\n",
+    );
+    let case = case(&body, 300, 200);
+    let composed = compose(&case.input()).unwrap();
+    let notes = composed.notes();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert_eq!(notes[0].code(), NoteCode::SizeClamped);
+    assert_eq!(notes[0].setting(), Some("max-width"));
+    assert_eq!(
+        notes[0].element(),
+        &ElementId::parse("block:part0").unwrap()
     );
 }
