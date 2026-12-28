@@ -75,9 +75,15 @@ impl Gantt {
         }
         let mut done = BTreeSet::new();
         let mut closing = BTreeSet::new();
+        let mut on_path = BTreeSet::new();
         for bar in &self.bars {
-            let mut path = Vec::new();
-            walk(bar.id.as_str(), &next, &mut path, &mut done, &mut closing);
+            walk(
+                bar.id.as_str(),
+                &next,
+                &mut on_path,
+                &mut done,
+                &mut closing,
+            );
         }
         for bar in &self.bars {
             if closing.contains(bar.id.as_str()) {
@@ -88,24 +94,36 @@ impl Gantt {
     }
 }
 
-/// Depth first from `at`; a bar met again on the path closes a cycle.
+/// Depth first from `start` with an explicit stack (a long chain of links must not use the call stack) and the bars on the path in a set
+/// (no linear search); a bar met again on the path closes a cycle.
 fn walk<'a>(
-    at: &'a str,
+    start: &'a str,
     next: &BTreeMap<&'a str, Vec<&'a str>>,
-    path: &mut Vec<&'a str>,
+    on_path: &mut BTreeSet<&'a str>,
     done: &mut BTreeSet<&'a str>,
     closing: &mut BTreeSet<&'a str>,
 ) {
-    if path.contains(&at) {
-        closing.insert(at);
+    if !done.insert(start) {
         return;
     }
-    if !done.insert(at) {
-        return;
+    on_path.insert(start);
+    let mut stack: Vec<(&'a str, usize)> = vec![(start, 0)];
+    while let Some(top) = stack.last_mut() {
+        let (at, index) = *top;
+        match next.get(at).and_then(|to| to.get(index)).copied() {
+            None => {
+                on_path.remove(at);
+                stack.pop();
+            }
+            Some(to) => {
+                top.1 += 1;
+                if on_path.contains(to) {
+                    closing.insert(to);
+                } else if done.insert(to) {
+                    on_path.insert(to);
+                    stack.push((to, 0));
+                }
+            }
+        }
     }
-    path.push(at);
-    for to in next.get(at).into_iter().flatten() {
-        walk(to, next, path, done, closing);
-    }
-    path.pop();
 }

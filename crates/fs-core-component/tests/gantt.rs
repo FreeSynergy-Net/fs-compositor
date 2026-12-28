@@ -157,3 +157,16 @@ fn a_link_kind_is_read_by_its_word_and_an_unknown_word_is_refused() {
     );
     assert_eq!(LinkKind::read(""), Err(UnknownLinkKind(String::new())));
 }
+
+#[test]
+fn a_chain_of_five_thousand_bars_is_walked_without_the_call_stack() {
+    let names: Vec<String> = (0..5_000).map(|n| format!("b{n}")).collect();
+    let mut chart = Gantt {
+        rows: vec![row("a")],
+        bars: names.iter().map(|n| bar(n, "a", 0, 1)).collect(),
+        links: names.windows(2).map(|w| link(&w[0], &w[1])).collect(),
+    };
+    assert_eq!(chart.problems(), []);
+    chart.links.push(link("b4999", "b0"));
+    assert_eq!(chart.problems(), [GanttProblem::LinkCycle("b0".into())]);
+}
