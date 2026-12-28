@@ -26,7 +26,7 @@ pub(super) enum Next {
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
     /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
-    Hand(ActionRequest, bool, Option<Reference>),
+    Hand(Box<ActionRequest>, bool, Option<Reference>),
 }
 
 /// The window-local facts an input is decided with.
@@ -59,7 +59,7 @@ fn hand(
         route.record.clone()
     };
     Next::Hand(
-        ActionRequest {
+        Box::new(ActionRequest {
             window: local.window,
             target: match &route.shell {
                 Some(word) => ActionTarget::Word {
@@ -74,7 +74,7 @@ fn hand(
             record,
             params: Vec::new(),
             confirm: route.confirm,
-        },
+        }),
         !local.open.is_empty(),
         select,
     )

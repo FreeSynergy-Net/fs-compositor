@@ -270,6 +270,7 @@ impl<P: Ports> StampedView<P> {
                 Ok(InputOutcome::Ignored)
             }
             Next::Hand(request, close_menu, select) => {
+                let request = *request;
                 // the window closes only when the sink's answer says so
                 if shared.sink.hand_off(&subject.0, actor, request.clone())?
                     == ActionAnswer::CloseWindow
