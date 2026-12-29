@@ -78,7 +78,7 @@ impl Build<'_> {
             .and_then(|index| self.labels.get(index))
             .and_then(|map| map.get(path));
         let shown = key
-            .and_then(|key| Name::parse(key).ok())
+            .and_then(|key| Name::parse(key.as_str()))
             .and_then(|name| self.message(&name).map(str::to_owned));
         if let Some(text) = shown {
             return text;
