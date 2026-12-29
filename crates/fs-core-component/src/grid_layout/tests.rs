@@ -128,7 +128,12 @@ fn the_reader_refuses_what_it_does_not_know() {
     assert_eq!(GridLayout::parse("a width=-1"), Err(BadWord));
     assert_eq!(GridLayout::parse("a width=70000"), Err(BadWord));
     assert_eq!(GridLayout::parse("a\na hidden"), Err(Twice));
-    let many: String = (0..=MOST_ENTRIES).map(|n| format!("c{n}\n")).collect();
+    let many = (0..=MOST_ENTRIES).fold(String::new(), |mut all, n| {
+        all.push('c');
+        all.push_str(&n.to_string());
+        all.push('\n');
+        all
+    });
     assert_eq!(GridLayout::parse(&many), Err(TooMany));
     assert_eq!(GridLayout::parse(&"a".repeat(TEXT_MOST + 1)), Err(TooLong));
     assert_eq!(GridLayout::parse(&"a".repeat(33)), Err(BadId));

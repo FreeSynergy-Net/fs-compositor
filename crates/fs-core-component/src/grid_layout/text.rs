@@ -44,8 +44,14 @@ impl GridLayout {
                 out.push_str(" hidden");
             }
             match entry.width {
-                Some(ColumnWidth::Fixed(pixels)) => out.push_str(&format!(" width={pixels}")),
-                Some(ColumnWidth::Share(weight)) => out.push_str(&format!(" share={weight}")),
+                Some(ColumnWidth::Fixed(pixels)) => {
+                    out.push_str(" width=");
+                    out.push_str(&pixels.to_string());
+                }
+                Some(ColumnWidth::Share(weight)) => {
+                    out.push_str(" share=");
+                    out.push_str(&weight.to_string());
+                }
                 Some(ColumnWidth::Auto) | None => {}
             }
             out.push('\n');
