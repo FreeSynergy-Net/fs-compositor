@@ -103,7 +103,7 @@ fn case() -> Case {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     });
     case.forms = compose_support::forms(&records(5));
     case.size = compose_support::size(400, 800);

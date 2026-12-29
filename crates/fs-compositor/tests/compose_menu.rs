@@ -33,7 +33,7 @@ fn case(menu: MenuState) -> (Case, MenuState) {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     });
     (case, menu)
 }

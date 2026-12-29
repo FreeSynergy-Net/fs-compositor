@@ -40,7 +40,7 @@ fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     });
     compose(&case.input())
         .map(|composed| composed.route_count())

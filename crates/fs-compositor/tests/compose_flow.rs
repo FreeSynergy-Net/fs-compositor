@@ -69,7 +69,7 @@ fn case(body: &str, width: u32, height: u32) -> Case {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     });
     case.forms = Vec::new();
     case.size = compose_support::size(width, height);

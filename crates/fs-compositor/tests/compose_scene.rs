@@ -157,7 +157,7 @@ fn a_description_cannot_name_a_trusted_block() {
             },
             formats: vec![],
             looks: Vec::new(),
-            profile: Default::default(),
+            profile: fs_core_engine_contract::EngineProfile::default(),
         },
     );
     assert_eq!(

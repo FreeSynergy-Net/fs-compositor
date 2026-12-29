@@ -150,7 +150,7 @@ pub fn supported() -> BlockSupport {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     })
 }
 
@@ -284,6 +284,6 @@ pub fn menu_blocks(names: &[&str]) -> BlockSupport {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: Default::default(),
+        profile: fs_core_engine_contract::EngineProfile::default(),
     })
 }
