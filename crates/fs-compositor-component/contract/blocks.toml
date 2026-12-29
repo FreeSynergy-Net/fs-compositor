@@ -1,0 +1,310 @@
+[block.detail-page]
+role = "frame"
+mark = "drawn"
+# Gestures as at `card` (see there): `menu` = right click or the Menu key on the page, one entry per `[[action]]` (edit, delete ...); the
+# record of the call is the one the page shows. `activate` is not bound by a click (the page is already open).
+# Past 64 fields the page says how many are not drawn (part `more`: the displayed text slot `more` when the node has one, else `+N`; `{n}` in the slot text stands for the count).
+# The displayed values: `title`, `summary` and `state` (text) and `fields` (a list; each item has `label` and `value`, a field with no value has an empty one).
+accepts = [
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+forms = ["single-record@^1.2.0"]
+naming = "own"
+reason = "One object opened on its own (a task, a person, an event); ARIA article is too generic to style by."
+scope = "general"
+widget = "DetailPage"
+summary = "The page of one object: head with title and actions, sections, fields."
+parts = ["root", "head", "title", "title-text", "face", "summary", "state", "actions", "body", "section", "bar", "pinned", "field", "label", "value", "more"]
+states = ["editing", "busy", "default"]
+places = [
+  { place = "head",    takes = ["form", "value"],  min = 0, max = 1 },
+  { place = "actions", takes = ["command"],        min = 0, max = "n", order = "layout" },
+  { place = "section", takes = ["form", "frame"],  min = 0, max = "n", order = "layout" },
+]
+user = []
+sizing = "fill"
+reads = ["bounds", "content-size"]
+sets = ["width", "min-width", "max-width", "opacity", "hidden"]
+defaults = {}
+
+[block.empty-state]
+role = "state"
+# The action of the empty state ("Create new"): the slot name is the trigger of `[[action]]`, the label comes with the action (its own
+# texts, de and en), so no channel and no place attribute of ours. Since 0.9 the slot takes several bindings (`repeat`): each is one named action,
+# the first is the main one; the description may give an action the condition `needs` = the name of a page scope (`boards`): it is offered
+# only while the page scope has a choice for it, else it is not drawn (the host checks it; the slot only says how many). Like `card`, the record of the call is none (nothing is there yet).
+accepts = [
+  { slot = "activate", kind = "command", repeat = 4 },
+]
+naming = "own"
+reason = "Neither ARIA nor Open UI names the text a list shows when it has nothing to show."
+scope = "general"
+summary = "What a list or page shows when there is nothing: text, optional icon and one or more actions (the main one first; one may need a chosen scope)."
+parts = ["root", "icon", "title", "text", "action"]
+states = ["default"]
+
+[block.form-field]
+accepts = [
+  { slot = "record", kind = "records", cardinality = "single", required = true },
+  { slot = "value", kind = "value", basic = ["any"], role = "input", cardinality = "multiple", within = "record", required = true },
+]
+naming = "own"
+reason = "ARIA role group has no label and value parts; a form row (label, value or input, choices) needs them."
+scope = "general"
+summary = "One row of a form or detail view: label, value or input, choices, a hint. The variant display is a key and value row (a list of facts: the label is the key)."
+parts = ["root", "label", "value", "input", "choices", "hint", "cell"]
+states = ["required", "invalid", "disabled", "focus", "checked"]
+sizing = "content"
+reads = ["max-content-width", "min-content-width", "baseline", "part-size"]
+sets = ["width", "min-width", "max-width", "align", "size-group", "prefix", "suffix", "placeholder", "order", "opacity", "hidden"]
+defaults = { min-width = "12em", max-width = "40em" }
+variants = ["display"]
+
+[block.grid]
+# The list view. A column node carries its words `label`, the flag `sortable`, the text `order` (`ascending` or `descending`, only while the list is sorted by it), the
+# number `rank` (its place among the sorted columns, shown only when more than one is sorted) and the number `width` (fixed logical pixels) or the number `share` (a weight of the room the fixed columns leave over; `width` wins), and the text `id` (the stable name of the column in a person's layout).
+# A row node carries `cells`, an optional `mark` (text), an optional `glyph` (a picture by name) and the flags `selected` and `current` (under the keyboard). The grid
+# node itself may carry the displayed numbers `count` (rows of the whole list) and `offset` (index of the first row given): then a position line such as `3-5/12` is
+# drawn. The flags `headless` (no head row) and `cells-hold` (the cells hold elements of their own) on the grid node are the variants of the same names. The mark of a sorted head is a glyph, never a colour alone.
+mark = "drawn"
+accepts = [
+  { slot = "columns", kind = "grouping", required = true },
+  { slot = "rows", kind = "records", required = true },
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+naming = "aria"
+ref = "grid"
+scope = "general"
+widget = "Grid"
+summary = "Rows and columns the person moves through with keys: the list view with head, rows and cells."
+parts = ["root", "head", "sort", "row", "row-head", "cell", "mark", "glyph", "edge", "empty", "failed", "position"]
+states = ["selected", "hover", "focus", "current", "open", "busy"]
+variants = ["sortable", "cells-hold", "headless"]
+
+[block.select]
+mark = "drawn"
+accepts = [
+  { slot = "options", kind = "records", required = true },
+  { slot = "option-label", kind = "value", basic = ["text"], role = "compact", within = "options", required = true },
+  { slot = "create", kind = "command" },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+naming = "open-ui"
+ref = "select"
+scope = "general"
+widget = "Select"
+summary = "A button that shows the chosen record of a source and opens the list of all of them; the choice is the scope of the page. With none: an offer to create one. What it can do is set by properties, not by new blocks: `multiple` (several choices: chips and a list that stays open), `filter` (typing narrows the list), `suggest` (a text field with a proposal). Forms sets them by the kind of the source (a small fixed list: none; a variable source of records: `filter`); a program never sees the difference. With `multiple` the list narrows by typing; for one choice, until the control can, `filter` is told as `unsupported`, not faked; `suggest` is a text field that shows the rest of a matching name greyed (Tab, right arrow or End take it) and takes the option whose name is typed. While the source is fetched (or failed) and there is no option yet, the state is `busy` (or the reason) and nothing is offered to create. The attribute `after-removal` (`first` by default, or `none`) says what is chosen when the chosen record is gone: the first one left, or nothing; a page scope that stands on a record that is no option any more is taken back the same way. The attribute `at-start` (`none` by default, or `first`) says what is chosen at the start while the page has no choice: nothing, or the first record; it is asked once, at the first ready reading with records, and not with `multiple`."
+parts = ["root", "trigger", "value", "icon", "listbox", "option", "label", "mark", "create"]
+states = ["default", "hover", "focus", "open", "selected", "current", "disabled", "unsupported", "busy", "empty"]
+sets = ["multiple", "filter", "suggest", "after-removal", "at-start"]
+
+[block.table]
+mark = "drawn"
+accepts = [
+  { slot = "caption", kind = "value" },
+  { slot = "columns", kind = "grouping", required = true },
+  { slot = "rows", kind = "records", required = true },
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+forms = ["rows@^1.0.0"]
+# A kind of `list` (H-2 W5): the new component `TableComponent` (`fs-components-lists`, `table::kind`) extends it and adds the widths of the columns
+# as parked view state; the old view of this block (`widget = "Table"`) stays until the new one draws the head too.
+extends = ["list"]
+has = ["shows-many", "pages"]
+naming = "aria"
+ref = "table"
+scope = "general"
+widget = "Table"
+summary = "Static rows and columns for reading (a table in a text, a table of packages)."
+parts = ["root", "caption", "head", "row", "cell", "rowhead"]
+states = ["hover", "selected"]
+sizing = "content"
+reads = ["max-content-width", "max-content-height", "min-content-width", "part-size"]
+sets = ["width", "min-width", "max-width", "order", "opacity", "hidden"]
+defaults = {}
+
+[block.board]
+role = "frame"
+# Cards of the kanban board of the Tasks case. The record of a gesture is the card itself; `drop` happens at the board (WCAG 2.5.7: pointer
+# drag and keyboard drop fire the same slot).
+accepts = [
+  { slot = "cards", kind = "records", required = true },
+  { slot = "columns", kind = "grouping", required = true },
+  { slot = "card-title", kind = "value", required = true },
+  { slot = "card-facts", kind = "value", repeat = 4 },
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+  { slot = "drop", kind = "command" },
+  { slot = "quick-add", kind = "command" },
+]
+naming = "own"
+reason = "A board of columns of cards (kanban); no standard name."
+scope = "block"
+summary = "The board: a bar, the notice line and the columns of cards."
+parts = ["root", "bar", "notice", "columns", "column", "column-head", "drop-line", "ghost"]
+states = ["busy", "empty", "refused", "blocked", "disabled", "unsupported"]
+
+[block.board-column]
+accepts = []
+naming = "own"
+reason = "One column of a board with its heading and cards; a block of its own so a drawer can name its parts."
+scope = "block"
+summary = "One column of a board: the heading and the cards below it."
+parts = ["root", "heading", "cards"]
+states = ["default"]
+
+[block.board-card]
+accepts = []
+naming = "own"
+reason = "A card of the board: title and one quiet line of facts, no badges; the Open UI Card is the general frame."
+scope = "block"
+summary = "A card of the board: the title and one quiet line; marks for the one under the keyboard, held, carried and locked. The card colour color-0 to color-6 is a variant; its meaning lives in the data, never in the colour alone."
+parts = ["root", "title", "meta"]
+states = ["cursor", "held", "carried", "locked"]
+variants = ["color-0", "color-1", "color-2", "color-3", "color-4", "color-5", "color-6"]
+
+[block.gantt]
+role = "frame"
+# The chart of tasks in time (the Plans case): rows, bars on them and the arrows between bars. The values come as records; the block takes values
+# only (instants are whole milliseconds since the epoch, UTC; the zone and the tick scale are the drawer's). A milestone is a bar whose start
+# is its end (no slot of its own: the drawer shows a diamond). A bar on the critical path is the flag `bar-critical`, not a state of the block.
+accepts = [
+  { slot = "rows", kind = "records", required = true },
+  { slot = "bars", kind = "records", required = true },
+  { slot = "links", kind = "records" },
+  { slot = "row-label", kind = "value", required = true },
+  { slot = "bar-row", kind = "value", required = true },
+  { slot = "bar-label", kind = "value", required = true },
+  { slot = "bar-start", kind = "value", required = true },
+  { slot = "bar-end", kind = "value", required = true },
+  { slot = "bar-progress", kind = "value" },
+  { slot = "bar-critical", kind = "value" },
+  { slot = "link-from", kind = "value" },
+  { slot = "link-to", kind = "value" },
+  { slot = "link-kind", kind = "value" },
+  { slot = "link-lag", kind = "value" },
+]
+naming = "own"
+reason = "A chart of bars on a time axis (Gantt); neither ARIA nor Open UI names it."
+scope = "block"
+summary = "The task chart: a time axis, one line per row, a bar for each task (a diamond for a milestone), arrows for the dependencies."
+parts = ["root", "axis", "tick", "row", "row-label", "bar", "bar-label", "bar-progress", "milestone", "link", "notice"]
+states = ["busy", "empty", "error"]
+
+[block.text]
+accepts = []
+naming = "open-ui"
+ref = "text"
+scope = "general"
+summary = "Running text and labels; the variant is the type style (capitals, mono, dim, the four message tones, title, strong)."
+parts = ["run"]
+states = ["default"]
+variants = ["caps", "caps-dim", "mono", "sub", "quiet", "ok", "warning", "info", "error", "title", "strong"]
+
+[block.app-window]
+role = "frame"
+# The container of the page of an application window: the compositor puts the blocks of the page inside it as children. It draws nothing
+# of its own but the area; the trusted frame (title bar, AI mark, safe zone) is NOT this block, only the compositor's trusted layer draws it.
+accepts = []
+naming = "own"
+reason = "Neither ARIA nor Open UI names the area of an application window that holds the blocks of a page."
+scope = "general"
+summary = "The area of an application window: the blocks of the page are its children."
+parts = ["root"]
+states = ["default"]
+
+[block.workbench]
+role = "frame"
+# The container of a page with a list and a detail beside each other (frame word `workbench`, navigation `list-detail`): the compositor puts
+# the places `side` and `main` inside it as children and gives each its own area. It draws nothing of its own but its area and the divider
+# line between the two; the places `empty` and `partial` hold the notices of an empty or partly shown list.
+# `side-width` (a whole number of logical pixels) is where the divider line is drawn; without it no divider is drawn.
+accepts = [
+  { slot = "side-width", kind = "value" },
+]
+naming = "own"
+reason = "Neither ARIA nor Open UI names the page frame that holds a list and the detail of the chosen item side by side."
+scope = "general"
+summary = "A page frame of a list at the side and the detail beside it: the places of the page are its children."
+parts = ["root", "divider"]
+states = ["default"]
+places = [
+  { place = "side",    takes = ["form", "frame"], min = 1, max = 1 },
+  { place = "main",    takes = ["form", "frame"], min = 1, max = 1 },
+  { place = "empty",   takes = ["form", "frame"], min = 0, max = 1 },
+  { place = "partial", takes = ["form", "frame"], min = 0, max = 1 },
+]
+
+[block.partial-notice]
+role = "state"
+# A notice that some of the data is hidden or not available (a list the person may see only in part): the words come with the description.
+accepts = []
+naming = "own"
+reason = "Neither ARIA nor Open UI names the line that says a list is shown only in part."
+scope = "general"
+summary = "A quiet line that says some of the data is hidden or not available."
+parts = ["root", "text"]
+states = ["default"]
+
+[block.checklist]
+role = "frame"
+# Items to tick off. The value `items` is a list; each item has `label`, the flags `done` and `disabled` and the text `reason` (why the tick
+# cannot be set now: a disabled tick is shown with its reason, never hidden). Past 200 items the list says how many are not drawn (part `more`:
+# the displayed text slot `more` when the node has one, else `+N`; `{n}` in the slot text stands for the count).
+accepts = [
+  { slot = "toggle", kind = "command" },
+]
+naming = "own"
+reason = "ARIA lists no checklist role; a list of checkboxes is the nearest, but the disabled tick with its reason is ours."
+scope = "general"
+summary = "A list of items to tick off; a tick that cannot be set is shown disabled with the reason."
+parts = ["root", "item", "tick", "label", "reason", "more"]
+states = ["default", "empty"]
+
+[block.split]
+role = "frame"
+# A frame that divides its area into two or more panes along one axis: the compositor puts the panes inside it as children and gives each
+# its own area (the description sets the axis `row` or `column` and the shares `sizes`). It draws nothing of its own but its area and a
+# divider line at every inner edge between two panes; the axis is read from where the panes stand, so no slot is needed.
+accepts = []
+naming = "own"
+reason = "WAI-ARIA APG window splitter: the separator is a role, but the frame that owns the panes and their sizes has no name in ARIA or Open UI."
+scope = "general"
+summary = "A frame that divides its area into two or more panes along one axis (row or column); the frame sets the sizes."
+parts = ["root", "pane", "divider"]
+states = ["default"]
+places = [
+  { place = "pane", takes = ["form", "frame"], min = 2, max = "n", order = "layout" },
+]
+
+[block.tile-grid]
+role = "frame"
+# The records of a list as tiles (the pictures of the screenshot program): the compositor puts one `tile` node per record inside it and gives
+# each its own area (rows from left to right, then down, no gap). It draws only its area and, when it carries the displayed numbers `count` and
+# `offset` (the tiles are a page of a longer list), a scroll position line such as `3-5/12`. A press on a tile selects its record.
+accepts = [
+  { slot = "activate", kind = "command" },
+  { slot = "menu", kind = "command", repeat = 8 },
+]
+reports = ["choice"]
+naming = "own"
+reason = "Craft look: tiles that share their lines; no standard name for a grid of tiles with shared borders."
+scope = "block"
+summary = "Tiles that share their lines, one per record."
+parts = ["root", "scroll"]
+states = ["default"]
+
+[block.tile]
+accepts = []
+naming = "own"
+reason = "One tile of a tile grid; a block of its own so a drawer can name its parts."
+scope = "block"
+summary = "One tile: the face (a picture by name), the title, an optional number and at most 4 quiet facts (label and value)."
+parts = ["root", "face", "head", "title", "number", "facts", "fact", "fact-label", "fact-value"]
+states = ["default", "selected", "hover"]

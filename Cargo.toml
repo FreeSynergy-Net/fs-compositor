@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/fs-compositor-component",
     "crates/fs-compositor-contract",
     "crates/fs-compositor-sources",
     "crates/fs-compositor-object-link",
