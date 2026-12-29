@@ -16,6 +16,7 @@ mod build;
 mod detail;
 mod face;
 mod flow_frame;
+mod grid_layouts;
 mod keys;
 pub(crate) use keys::{gesture_name, typing_takes};
 mod layout;

@@ -52,6 +52,7 @@ pub struct ComposeSettings {
     pub(crate) table_blocks: Vec<BlockName>,
     pub(crate) flag_slots: Vec<SlotName>,
     pub(crate) shared_texts: SharedTexts,
+    pub(crate) grid_layouts: super::grid_layouts::GridLayouts,
 }
 
 impl ComposeSettings {
@@ -111,6 +112,7 @@ impl ComposeSettings {
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
             record_list_blocks: vec![BlockName::parse("checklist").expect("a valid name")],
             shared_texts: SharedTexts::new(),
+            grid_layouts: super::grid_layouts::GridLayouts::default(),
         }
     }
 

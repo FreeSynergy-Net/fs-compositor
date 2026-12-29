@@ -22,6 +22,8 @@ pub enum NoteCode {
     /// The label text of a field is missing or has no text in any language: the field name is shown instead (the page said which key it
     /// is, or the host named no key at all). Not stopping: the scene can be drawn.
     TextMissing,
+    /// The layout text a person set for a grid cannot be read: the grid keeps the layout of its program.
+    LayoutUnreadable,
 }
 
 impl NoteCode {
@@ -33,6 +35,7 @@ impl NoteCode {
             Self::PlaceNotShown => "place-not-shown",
             Self::SizeClamped => "size-clamped",
             Self::TextMissing => "text-missing",
+            Self::LayoutUnreadable => "layout-unreadable",
         }
     }
 }

@@ -7,10 +7,13 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
+use fs_compositor_component::grid::{Grid, GridColumn, GridRow};
 use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
+use super::grid_layouts::grid_key;
 use super::layout::Rect;
+use super::note::{ComposeNote, NoteCode};
 use super::record_block::{field_path, value_text};
 use super::records::Record;
 use super::refusal::ComposeRefusal;
@@ -20,6 +23,8 @@ use crate::description::BlockPlace;
 
 /// The slot of a bind that makes a column.
 const CELLS_SLOT: &str = "cells";
+/// The setting of a table block that names its grid (the third part of the key of a person's layout).
+const GRID_SETTING: &str = "grid";
 
 impl Build<'_> {
     /// Sets the slots `caption`, `columns` and `rows` of `node` from `records`.
@@ -43,25 +48,27 @@ impl Build<'_> {
         paths.truncate(self.settings.max_fields);
         let item_block = self.settings.item_block.clone();
         let item_block = self.named(&item_block)?;
+        let shown = records
+            .len()
+            .min(rows_allowed(self.settings.max_items, paths.len()));
+        let grid = self.table_grid(&paths, &records[..shown]);
+        let grid = self.person_layout(block, grid);
         let mut columns = Vec::new();
-        for (_, path) in &paths {
-            let shown = self.field_label(path);
+        for column in &grid.columns {
             columns.push(
-                Node::new(self.id(), item_block.clone(), area.geometry()?)
-                    .with_slot(slot("label")?, SlotValue::Text(text(&shown, "label")?)),
+                Node::new(self.id(), item_block.clone(), area.geometry()?).with_slot(
+                    slot("label")?,
+                    SlotValue::Text(text(&column.label, "label")?),
+                ),
             );
         }
         let mut rows = Vec::new();
-        for record in records
-            .iter()
-            .take(rows_allowed(self.settings.max_items, paths.len()))
-        {
+        for grid_row in &grid.rows {
             let mut cells = Vec::new();
-            for (_, path) in &paths {
-                let value = value_text(record.fields.get(*path));
+            for value in &grid_row.cells {
                 cells.push(
                     Node::new(self.id(), item_block.clone(), area.geometry()?)
-                        .with_slot(slot("label")?, SlotValue::Text(text(&value, path)?)),
+                        .with_slot(slot("label")?, SlotValue::Text(text(value, "cell")?)),
                 );
             }
             // each row has its own place below the header row, as a list item has, so that an engine can hit-test it
@@ -77,7 +84,12 @@ impl Build<'_> {
             let mut row = Node::new(self.id(), item_block.clone(), place.geometry()?)
                 .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells));
             // a row that shows a record is an item like a list item: a press on it selects the record (the engine reports the row node)
-            if let Some(id) = &record.id {
+            let record = grid_row
+                .key
+                .parse::<usize>()
+                .ok()
+                .and_then(|at| records.get(at));
+            if let Some(id) = record.and_then(|record| record.id.as_ref()) {
                 self.items.insert(row.id, id.clone());
                 if self.menu.selection.as_ref() == Some(id) {
                     row = row.with_state(NodeState::default().with(StateFlag::Selected));
@@ -88,6 +100,55 @@ impl Build<'_> {
         Ok(node
             .with_slot(slot("columns")?, SlotValue::List(columns))
             .with_slot(slot("rows")?, SlotValue::List(rows)))
+    }
+
+    /// The grid of the table before a person's layout: a column per bind (named by its field when the field name is a layout id), a row per
+    /// record (its key is the number of the record in the page, so the row finds its record again after the layout moved the columns).
+    fn table_grid(&mut self, paths: &[(u32, &str)], records: &[Record]) -> Grid {
+        let mut grid = Grid::default();
+        for (_, path) in paths {
+            let mut column = GridColumn::new(self.field_label(path));
+            column.id = Some((*path).to_owned());
+            grid.columns.push(column);
+        }
+        for (at, record) in records.iter().enumerate() {
+            let cells = paths
+                .iter()
+                .map(|(_, path)| value_text(record.fields.get(*path)))
+                .collect();
+            grid.rows.push(GridRow {
+                key: at.to_string(),
+                cells,
+                ..GridRow::default()
+            });
+        }
+        grid
+    }
+
+    /// The grid as the person sees it: the layout the person set for the grid the block names (its setting `grid`) applied; the grid as it is when
+    /// the block names none, the person set none, or the text cannot be read (a note says so).
+    fn person_layout(&mut self, block: &BlockPlace, grid: Grid) -> Grid {
+        let Some(name) = block
+            .set
+            .iter()
+            .find(|setting| setting.name.as_str() == GRID_SETTING)
+        else {
+            return grid;
+        };
+        let key = grid_key(self.description, name.value.as_str());
+        match self.settings.grid_layouts.find(&key) {
+            None => grid,
+            Some(Ok(layout)) => layout.apply(&grid),
+            Some(Err(_)) => {
+                if let Some((element, _)) = self.current.clone() {
+                    let note = ComposeNote::new(NoteCode::LayoutUnreadable, element);
+                    if !self.notes.contains(&note) {
+                        self.notes.push(note);
+                    }
+                }
+                grid
+            }
+        }
     }
 }
 
