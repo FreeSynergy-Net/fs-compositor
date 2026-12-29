@@ -12,9 +12,10 @@ use fs_compositor::compose::{BlockSupport, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_core_engine::{BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene};
 
-const BLOCKS: [&str; 5] = [
+const BLOCKS: [&str; 6] = [
     "app-window",
     "list",
+    "item",
     "text",
     "empty-state",
     "partial-notice",
