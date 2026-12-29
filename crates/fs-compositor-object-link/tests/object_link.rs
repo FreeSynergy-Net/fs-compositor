@@ -84,7 +84,10 @@ fn read(link: &ObjectLink<FakeDoor, FakeHost>, lim: Limits) -> Result<Vec<String
 fn a_caller_the_door_does_not_verify_is_admitted_nowhere() {
     let link = link(1, 10);
     assert_eq!(link.admitted(&window(1), &caller("anna")).len(), 1);
-    assert!(link.admitted(&window(1), &caller("stranger")).is_empty());
+    assert!(
+        link.admitted(&window(1), &caller("stranger")).is_empty(),
+        "a caller that is not admitted sees no form"
+    );
     let refused = link.connect(
         &window(1),
         &caller("stranger"),
