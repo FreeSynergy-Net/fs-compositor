@@ -130,7 +130,7 @@ impl ObjectReads for Flood {
     }
 }
 
-fn flood_pages(rows: usize, rows_per_page: usize, max_bytes: u32) -> Vec<String> {
+fn flood_pages(rows: usize, rows_per_page: usize, max_bytes: u32, pages: u32) -> Vec<String> {
     let door = FakeDoor {
         refused: None,
         asked: Mutex::new(0),
@@ -147,7 +147,7 @@ fn flood_pages(rows: usize, rows_per_page: usize, max_bytes: u32) -> Vec<String>
             &win,
             &who,
             &ModuleName::parse("people").unwrap(),
-            &limits(max_bytes, 8),
+            &limits(max_bytes, pages),
         )
         .unwrap();
     let wanted = Wanted::new(win, who, vec![Reference::parse(FORM).unwrap()]);
@@ -161,7 +161,7 @@ fn flood_pages(rows: usize, rows_per_page: usize, max_bytes: u32) -> Vec<String>
 
 #[test]
 fn a_host_that_gives_more_rows_than_asked_is_cut_to_the_asked_size_and_partial() {
-    let pages = flood_pages(50, 3, 65_536);
+    let pages = flood_pages(50, 3, 65_536, 8);
     assert_eq!(pages.len(), 1, "the lost rows end the read");
     assert_eq!(records_of(&pages[0]).len(), 3, "cut to the asked size");
     assert!(pages[0].contains("partial = true"), "{}", pages[0]);
@@ -170,7 +170,7 @@ fn a_host_that_gives_more_rows_than_asked_is_cut_to_the_asked_size_and_partial()
 #[test]
 fn a_page_never_exceeds_the_byte_bound_even_with_the_partial_flag() {
     for bound in [200_u32, 300, 457, 1000] {
-        let pages = flood_pages(40, 40, bound);
+        let pages = flood_pages(40, 40, bound, 8);
         for page in &pages {
             assert!(
                 page.len() <= usize::try_from(bound).unwrap(),
@@ -178,5 +178,21 @@ fn a_page_never_exceeds_the_byte_bound_even_with_the_partial_flag() {
                 page.len()
             );
         }
+    }
+}
+
+#[test]
+fn the_rows_kept_are_the_largest_prefix_that_fits_the_bound() {
+    for bound in [200_u32, 300, 457, 700, 1000] {
+        let kept = records_of(&flood_pages(40, 40, bound, 8)[0]).len();
+        assert!(kept > 0 && kept < 40, "bound {bound} cuts the page: {kept}");
+        // the same page with one row more (read as a cut page with a bound that is no bound) is longer than the bound
+        let one_more = &flood_pages(40, kept + 1, 16 * 1024 * 1024, 1)[0];
+        assert_eq!(records_of(one_more).len(), kept + 1);
+        assert!(
+            one_more.len() > usize::try_from(bound).unwrap(),
+            "bound {bound}: {kept} rows are not the largest prefix, {} bytes with one more",
+            one_more.len()
+        );
     }
 }
