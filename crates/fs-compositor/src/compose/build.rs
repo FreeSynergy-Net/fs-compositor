@@ -9,7 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use fs_core_engine_contract::{
+use fs_core_engine::{
     BlockName, DisplayText, Node, NodeId, SlotName, SlotValue, TRUSTED_BLOCK_PREFIX,
 };
 

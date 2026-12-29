@@ -10,7 +10,7 @@ mod compose_support;
 use compose_support::{Case, RECORDS, TASKS, forms, read, size, tasks_with_block};
 use fs_compositor::compose::{ComposeCode, compose};
 use fs_compositor_contract::WindowData;
-use fs_core_engine_contract::{
+use fs_core_engine::{
     AiMark, BlockName, DisplayText, FrameFace, Geometry, IconName, LookName, Node, NodeId, Scene,
     SlotName, SlotValue, TrustedLayer,
 };
@@ -149,15 +149,15 @@ fn a_description_cannot_name_a_trusted_block() {
     assert_eq!(refusal.code(), ComposeCode::TrustedBlockName);
     // Even when the engine claims to draw it.
     case.supported = fs_compositor::compose::BlockSupport::from_capabilities(
-        &fs_core_engine_contract::EngineCapabilities {
+        &fs_core_engine::EngineCapabilities {
             blocks: vec![name("trusted-frame"), name("app-window")],
-            max_size: fs_core_engine_contract::MaxSize {
+            max_size: fs_core_engine::MaxSize {
                 width: 10,
                 height: 10,
             },
             formats: vec![],
             looks: Vec::new(),
-            profile: fs_core_engine_contract::EngineProfile::default(),
+            profile: fs_core_engine::EngineProfile::default(),
         },
     );
     assert_eq!(

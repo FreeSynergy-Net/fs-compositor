@@ -12,9 +12,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{
-    BlockName, MENU_BAR, MENU_ENTRY, Node, NodeState, SlotValue, StateFlag,
-};
+use fs_core_engine::{BlockName, MENU_BAR, MENU_ENTRY, Node, NodeState, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;

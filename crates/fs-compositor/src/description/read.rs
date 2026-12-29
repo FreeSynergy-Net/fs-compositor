@@ -5,7 +5,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::BlockName;
+use fs_core_engine::BlockName;
 
 use super::check::check_references;
 use super::code::{DescriptionCode, DescriptionRefusal, refuse_at};

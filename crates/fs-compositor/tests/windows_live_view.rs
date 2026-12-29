@@ -11,7 +11,7 @@ mod windows_support;
 use fs_compositor::description::{DescriptionCode, KnownBlocks, ReadLimits, read_description};
 use fs_compositor::windows::CompositorLimits;
 use fs_compositor_contract::{Engine, LookRef, Size, SizeCeiling};
-use fs_core_engine_contract::{SlotName, SlotValue};
+use fs_core_engine::{SlotName, SlotValue};
 use windows_support::{
     DRAWN_BLOCKS, Fakes, fakes_described, frontend, person, read_text, reference, request, target,
 };

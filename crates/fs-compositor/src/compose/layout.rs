@@ -8,7 +8,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::Geometry;
+use fs_core_engine::Geometry;
 
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
 

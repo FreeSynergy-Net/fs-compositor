@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use super::limits::CompositorLimits;
 use super::ports::Moment;
 use super::ring::SubjectRing;
-use fs_core_engine_contract::DrawTarget;
+use fs_core_engine::DrawTarget;
 
 use crate::compose::{Composed, MenuState};
 use fs_compositor_contract::{

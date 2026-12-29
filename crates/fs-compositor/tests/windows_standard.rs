@@ -12,9 +12,7 @@ use std::fmt::Write;
 
 use fs_compositor::windows::{ActionTarget, CompositorLimits, InputOutcome};
 use fs_compositor_contract::{Engine, EngineCode};
-use fs_core_engine_contract::{
-    BlockName, Gesture, KeyName, Node, Point, RawInput, SlotName, SlotValue,
-};
+use fs_core_engine::{BlockName, Gesture, KeyName, Node, Point, RawInput, SlotName, SlotValue};
 use windows_support::{Fakes, code, fakes_described, frontend, person, read_text, request};
 
 fn description(extra: &str) -> String {

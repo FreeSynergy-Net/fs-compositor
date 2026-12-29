@@ -11,7 +11,7 @@ use fs_compositor_contract::{
 };
 use fs_compositor_sources::{Caller, FormData, ModuleName, Wanted, WindowId, read_forms};
 use fs_core_code::ErrorCode;
-use fs_core_engine_contract::{DrawTarget, Frame};
+use fs_core_engine::{DrawTarget, Frame};
 
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};

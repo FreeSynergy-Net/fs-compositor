@@ -7,7 +7,7 @@
 
 use fs_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_compositor_contract::Engine;
-use fs_core_engine_contract::{BlockName, Gesture, Node, Point, RawInput, SlotName, SlotValue};
+use fs_core_engine::{BlockName, Gesture, Node, Point, RawInput, SlotName, SlotValue};
 
 use super::{Fakes, fakes_described, frontend, person, read_text, request};
 
@@ -218,7 +218,7 @@ pub fn key(word: &str) -> RawInput {
     RawInput {
         position: None,
         gesture: Gesture::Key {
-            key: fs_core_engine_contract::KeyName::parse(word).unwrap(),
+            key: fs_core_engine::KeyName::parse(word).unwrap(),
             repeat: false,
         },
     }

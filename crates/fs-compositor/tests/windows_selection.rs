@@ -12,7 +12,7 @@ use compose_support::{RECORDS, TASK_ID_2, TASKS, task_form};
 use fs_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_compositor_contract::Engine;
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{BlockName, Gesture, Node, Point, RawInput, StateFlag};
+use fs_core_engine::{BlockName, Gesture, Node, Point, RawInput, StateFlag};
 use fs_core_value::Reference;
 use windows_support::{Fakes, fakes_described, frontend, person, read_text, request};
 

@@ -21,7 +21,7 @@ use fs_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     FakeViews, RecordingDraw, SharedLink,
 };
-use fs_core_engine_contract::{BlockName, ConnectionAudience};
+use fs_core_engine::{BlockName, ConnectionAudience};
 use fs_core_engine_kit::FakeEngineDraw;
 use windows_support::{
     DRAWN_BLOCKS, Fakes, TestDraw, fakes_described, frontend, other_frontend, person, read_text,

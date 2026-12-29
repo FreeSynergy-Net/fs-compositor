@@ -12,7 +12,7 @@ const ALLOWED: [&str; 8] = [
     "fs-core-value",
     "fs-compositor-contract",
     "fs-compositor-sources",
-    "fs-core-engine-contract",
+    "fs-core-engine",
     "toml",
 ];
 /// Tests may use the fakes of the kits and nothing else (the engine kit is a dev-dependency only).

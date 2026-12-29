@@ -6,7 +6,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::Node;
+use fs_core_engine::Node;
 
 use super::build::Build;
 use super::layout::Rect;

@@ -7,7 +7,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_compositor_contract::{EngineRefusal, WindowRef};
-use fs_core_engine_contract::TrustedEvent;
+use fs_core_engine::TrustedEvent;
 use fs_core_value::{PersonRef, Reference};
 
 use super::actor::Actor;

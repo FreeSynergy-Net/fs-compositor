@@ -9,7 +9,7 @@ mod windows_support;
 
 use fs_compositor::windows::InputOutcome;
 use fs_compositor_contract::Engine;
-use fs_core_engine_contract::{BlockName, Gesture, Node, RawInput, StateFlag};
+use fs_core_engine::{BlockName, Gesture, Node, RawInput, StateFlag};
 use windows_support::menu::{center, key, names, opened, press, setup, walk};
 use windows_support::{Fakes, person, request};
 
@@ -92,7 +92,7 @@ fn repeat(word: &str) -> RawInput {
     RawInput {
         position: None,
         gesture: Gesture::Key {
-            key: fs_core_engine_contract::KeyName::parse(word).unwrap(),
+            key: fs_core_engine::KeyName::parse(word).unwrap(),
             repeat: true,
         },
     }
@@ -117,7 +117,7 @@ fn a_held_key_hands_off_on_the_first_press_only() {
 fn text_input(word: &str) -> RawInput {
     RawInput {
         position: None,
-        gesture: Gesture::TextInput(fs_core_engine_contract::DisplayText::new(word).unwrap()),
+        gesture: Gesture::TextInput(fs_core_engine::DisplayText::new(word).unwrap()),
     }
 }
 

@@ -11,7 +11,7 @@ mod windows_support;
 
 use fs_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_compositor_contract::Engine;
-use fs_core_engine_contract::{Gesture, Node, NodeState, RawInput, StateFlag};
+use fs_core_engine::{Gesture, Node, NodeState, RawInput, StateFlag};
 use windows_support::menu::{MENU, by_label, center, entries, key, names, opened, press, setup};
 use windows_support::{fakes_described, frontend, person, read_text, request};
 

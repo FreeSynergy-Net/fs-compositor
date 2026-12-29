@@ -5,7 +5,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::SlotName;
+use fs_core_engine::SlotName;
 
 use super::code::{DescriptionCode, DescriptionRefusal, refuse_at};
 use super::fields::Fields;

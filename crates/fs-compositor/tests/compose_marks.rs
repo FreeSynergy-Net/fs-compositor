@@ -12,7 +12,7 @@ use compose_support::{RECORDS, TASKS, read, task_form};
 use fs_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_compositor_contract::Engine;
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{Gesture, Point, RawInput};
+use fs_core_engine::{Gesture, Point, RawInput};
 use windows_support::{
     Fakes, fakes_described, frontend, other_frontend, person, request, target_of,
 };
@@ -59,13 +59,13 @@ fn ai() -> fs_compositor::windows::Actor {
     Actor::new(ActorKind::Ai, ActorName::parse("assistant").unwrap())
 }
 
-fn last_mark(fake: &Fakes) -> Option<fs_core_engine_contract::AiMark> {
+fn last_mark(fake: &Fakes) -> Option<fs_core_engine::AiMark> {
     fake.engine.drawn().last().unwrap().trusted.ai_mark()
 }
 
 #[test]
 fn an_ai_press_in_a_starter_drawn_window_redraws_it_with_the_mark_before_the_hand_off() {
-    use fs_core_engine_contract::AiMark;
+    use fs_core_engine::AiMark;
     let fake = setup();
     let anna = person(1);
     let starter = fake.compositor.as_subject(anna.clone());
@@ -93,7 +93,7 @@ fn an_ai_press_in_a_starter_drawn_window_redraws_it_with_the_mark_before_the_han
 
 #[test]
 fn a_starter_raise_after_an_ai_action_keeps_the_mark_and_a_reopened_window_starts_unmarked() {
-    use fs_core_engine_contract::AiMark;
+    use fs_core_engine::AiMark;
     let fake = setup();
     let anna = person(1);
     let starter = fake.compositor.as_subject(anna.clone());
@@ -123,7 +123,7 @@ fn a_starter_raise_after_an_ai_action_keeps_the_mark_and_a_reopened_window_start
 
 #[test]
 fn a_window_opened_by_an_ai_is_marked_from_the_start_and_stays_marked_for_the_starter() {
-    use fs_core_engine_contract::AiMark;
+    use fs_core_engine::AiMark;
     let fake = setup();
     let anna = person(1);
     let window = fake
@@ -165,7 +165,7 @@ fn an_item_without_a_record_id_hands_nothing() {
 
 #[test]
 fn an_ai_word_in_the_middle_of_a_starter_raise_never_loses_the_mark() {
-    use fs_core_engine_contract::AiMark;
+    use fs_core_engine::AiMark;
     let fake = setup();
     let anna = person(1);
     let starter = fake.compositor.as_subject(anna.clone());

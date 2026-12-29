@@ -124,7 +124,7 @@ fn a_repeated_window_id_is_refused_and_the_window_that_is_there_is_untouched() {
         fs_compositor::windows::CompositorLimits::standard(),
         vec![(windows_support::frontend(), windows_support::description())],
         fs_core_engine_kit::FakeEngineDraw::new(),
-        fs_core_engine_contract::ConnectionAudience::Compositor,
+        fs_core_engine::ConnectionAudience::Compositor,
         FakeNonceSource::repeating(7),
     );
     let (anna, ben) = (person(1), person(2));
@@ -161,7 +161,7 @@ fn a_refused_repeated_id_never_reaches_the_sources_or_the_engine() {
         fs_compositor::windows::CompositorLimits::standard(),
         vec![(windows_support::frontend(), windows_support::description())],
         fs_core_engine_kit::FakeEngineDraw::new(),
-        fs_core_engine_contract::ConnectionAudience::Compositor,
+        fs_core_engine::ConnectionAudience::Compositor,
         FakeNonceSource::repeating(9),
     );
     fake.link.admit_everywhere(

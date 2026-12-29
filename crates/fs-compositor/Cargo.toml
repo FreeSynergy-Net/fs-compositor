@@ -15,7 +15,7 @@ fs-core-code = { version = "0.4.0", registry = "freesynergy" }
 # The entry contract the window table implements.
 fs-compositor-contract = { path = "../fs-compositor-contract", version = "0.1.0" }
 # Typed names only (BlockName, SlotName) of the ONE engine contract; no draw port is used here.
-fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-engine = { version = "0.1.0", registry = "freesynergy" }
 # The sources port: window ids, forms and the one read entry.
 fs-compositor-sources = { path = "../fs-compositor-sources", version = "0.1.0" }
 # The ONE table of the keys the trusted layer and the consent prompt keep (owned by the door): a menu shortcut that names one is refused.

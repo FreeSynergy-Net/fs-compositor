@@ -6,7 +6,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_compositor_contract::WindowData;
-use fs_core_engine_contract::{AiMark, DisplayText, FrameFace, IconName, TrustedLayer};
+use fs_core_engine::{AiMark, DisplayText, FrameFace, IconName, TrustedLayer};
 
 use super::layout::Rect;
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};

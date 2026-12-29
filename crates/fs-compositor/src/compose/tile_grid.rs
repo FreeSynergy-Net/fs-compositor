@@ -8,7 +8,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{Node, SlotValue};
+use fs_core_engine::{Node, SlotValue};
 
 use super::build::{Build, slot};
 use super::layout::Rect;

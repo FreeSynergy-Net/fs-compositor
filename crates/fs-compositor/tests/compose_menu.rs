@@ -11,7 +11,7 @@ mod compose_support;
 use compose_support::{Case, NESTED, menu_blocks};
 use fs_compositor::compose::{BlockSupport, ComposeCode, ComposeSettings, MenuState, compose};
 use fs_compositor::description::{ElementId, KnownBlocks, ReadLimits, read_description};
-use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
+use fs_core_engine::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
 
 fn id(word: &str) -> ElementId {
     ElementId::parse(word).unwrap()
@@ -33,7 +33,7 @@ fn case(menu: MenuState) -> (Case, MenuState) {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     });
     (case, menu)
 }
@@ -95,7 +95,7 @@ fn a_menu_nested_deeper_than_the_setting_is_refused() {
     );
 }
 
-fn walk(node: &fs_core_engine_contract::Node, out: &mut Vec<String>) {
+fn walk(node: &fs_core_engine::Node, out: &mut Vec<String>) {
     out.push(node.block.as_str().to_owned());
     node.children.iter().for_each(|child| walk(child, out));
 }
@@ -155,7 +155,7 @@ fn m4_no_block_and_no_fallback_is_refused_with_a_code() {
 }
 
 fn menu_entry_widths(settings: ComposeSettings) -> Vec<u32> {
-    fn collect(node: &fs_core_engine_contract::Node, out: &mut Vec<u32>) {
+    fn collect(node: &fs_core_engine::Node, out: &mut Vec<u32>) {
         if node.block.as_str() == "menu-entry" {
             out.push(node.geometry.width());
         }

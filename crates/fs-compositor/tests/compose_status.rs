@@ -10,7 +10,7 @@ mod compose_support;
 use compose_support::Case;
 use fs_compositor::compose::{ComposeSettings, LiveTexts, compose};
 use fs_compositor::description::Name;
-use fs_core_engine_contract::{BlockName, SlotName, SlotValue};
+use fs_core_engine::{BlockName, SlotName, SlotValue};
 
 const STATUS: &str = r#"
 schema = 4
@@ -63,18 +63,18 @@ fn case(views: LiveTexts) -> Case {
         .unwrap()
     };
     case.supported = fs_compositor::compose::BlockSupport::from_capabilities(
-        &fs_core_engine_contract::EngineCapabilities {
+        &fs_core_engine::EngineCapabilities {
             blocks: ["app-window", "status-line"]
                 .iter()
                 .map(|b| BlockName::parse(b).unwrap())
                 .collect(),
-            max_size: fs_core_engine_contract::MaxSize {
+            max_size: fs_core_engine::MaxSize {
                 width: 4096,
                 height: 4096,
             },
-            formats: vec![fs_core_engine_contract::FrameFormat::Png],
+            formats: vec![fs_core_engine::FrameFormat::Png],
             looks: Vec::new(),
-            profile: fs_core_engine_contract::EngineProfile::default(),
+            profile: fs_core_engine::EngineProfile::default(),
         },
     );
     case.forms = Vec::new();
@@ -107,7 +107,7 @@ fn cs1_the_status_text_shows_and_the_problem_flag_follows_the_problem_view() {
     assert_eq!(
         text,
         Some(SlotValue::Text(
-            fs_core_engine_contract::DisplayText::new("3 tasks").unwrap()
+            fs_core_engine::DisplayText::new("3 tasks").unwrap()
         ))
     );
     assert_eq!(problem, Some(SlotValue::Flag(false)));
@@ -142,18 +142,18 @@ fn cs1_the_flag_slots_are_a_setting() {
 fn m4_an_engine_without_a_status_line_gets_a_text_block() {
     let mut case = case(LiveTexts::none().with(name("status-text"), "3 tasks".to_owned()));
     case.supported = fs_compositor::compose::BlockSupport::from_capabilities(
-        &fs_core_engine_contract::EngineCapabilities {
+        &fs_core_engine::EngineCapabilities {
             blocks: ["app-window", "text"]
                 .iter()
                 .map(|b| BlockName::parse(b).unwrap())
                 .collect(),
-            max_size: fs_core_engine_contract::MaxSize {
+            max_size: fs_core_engine::MaxSize {
                 width: 4096,
                 height: 4096,
             },
-            formats: vec![fs_core_engine_contract::FrameFormat::Png],
+            formats: vec![fs_core_engine::FrameFormat::Png],
             looks: Vec::new(),
-            profile: fs_core_engine_contract::EngineProfile::default(),
+            profile: fs_core_engine::EngineProfile::default(),
         },
     );
     let composed = compose(&case.input()).unwrap();

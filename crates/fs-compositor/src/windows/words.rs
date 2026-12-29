@@ -14,7 +14,7 @@ use fs_compositor_contract::{
 use super::compositor::Ports;
 use super::compositor::StampedView;
 use super::present::Commit;
-use fs_core_engine_contract::FrameFormat;
+use fs_core_engine::FrameFormat;
 
 use super::connection::Drawer;
 use super::ports::{Clock, DescriptionSource, Door, NonceSource};

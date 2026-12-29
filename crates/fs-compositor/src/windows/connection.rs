@@ -8,7 +8,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use fs_core_engine_contract::{
+use fs_core_engine::{
     ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, Scene, SceneRefusal,
 };
 

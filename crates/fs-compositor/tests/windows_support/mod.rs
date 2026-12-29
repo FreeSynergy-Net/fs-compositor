@@ -20,7 +20,7 @@ use fs_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     FakeViews, RecordingDraw, SharedLink,
 };
-use fs_core_engine_contract::{BlockName, ConnectionAudience, Scene, SlotName, SlotValue};
+use fs_core_engine::{BlockName, ConnectionAudience, Scene, SlotName, SlotValue};
 use fs_core_engine_kit::FakeEngineDraw;
 use fs_core_value::{PartyKind, PersonRef, Reference};
 

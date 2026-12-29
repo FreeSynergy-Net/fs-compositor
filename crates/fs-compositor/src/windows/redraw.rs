@@ -10,7 +10,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_compositor_contract::{ActorRef, EngineCode, EngineRefusal, WindowRef, WindowState};
-use fs_core_engine_contract::DrawTarget;
+use fs_core_engine::DrawTarget;
 
 use super::compositor::{Ports, StampedView};
 use super::present::Commit;

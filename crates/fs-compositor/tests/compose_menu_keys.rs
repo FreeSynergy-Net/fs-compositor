@@ -11,7 +11,7 @@ mod compose_support;
 use compose_support::{Case, NESTED, menu_blocks};
 use fs_compositor::compose::{BlockSupport, ComposeCode, ComposeSettings, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
-use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
+use fs_core_engine::{BlockName, EngineCapabilities, FrameFormat, MaxSize};
 use fs_object_shortcut::{Platform, Shortcut};
 
 fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
@@ -40,7 +40,7 @@ fn with_shortcuts(first: &str, second: &str) -> Result<usize, ComposeCode> {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     });
     compose(&case.input())
         .map(|composed| composed.route_count())

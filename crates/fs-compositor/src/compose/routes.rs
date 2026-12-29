@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use fs_core_engine_contract::{NodeId, Scene};
+use fs_core_engine::{NodeId, Scene};
 use fs_core_value::Reference;
 use fs_object_shortcut::Shortcut;
 

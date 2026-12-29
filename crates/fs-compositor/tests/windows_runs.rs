@@ -11,7 +11,7 @@ mod windows_support;
 use fs_compositor::windows::CompositorLimits;
 use fs_compositor_contract::Engine;
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{BlockName, Node, SlotName, SlotValue};
+use fs_core_engine::{BlockName, Node, SlotName, SlotValue};
 use fs_core_value::Reference;
 use windows_support::{fakes_described, frontend, person, read_text, request};
 

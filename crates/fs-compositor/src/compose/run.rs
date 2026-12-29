@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use fs_compositor_contract::{Size, WindowData};
 use fs_compositor_sources::FormData;
-use fs_core_engine_contract::{BlockName, EngineCapabilities, Scene};
+use fs_core_engine::{BlockName, EngineCapabilities, Scene};
 use fs_core_value::Reference;
 
 use super::build::Build;

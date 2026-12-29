@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use fs_core_engine_contract::BlockName;
+use fs_core_engine::BlockName;
 
 use super::code::DescriptionRefusal;
 

@@ -12,9 +12,7 @@ use fs_compositor::compose::{
 use fs_compositor::description::{Description, KnownBlocks, ReadLimits, read_description};
 use fs_compositor_contract::{Size, SizeCeiling, WindowData};
 use fs_compositor_sources::FormData;
-use fs_core_engine_contract::{
-    BlockName, DisplayText, EngineCapabilities, FrameFormat, IconName, MaxSize,
-};
+use fs_core_engine::{BlockName, DisplayText, EngineCapabilities, FrameFormat, IconName, MaxSize};
 use fs_core_value::Reference;
 
 pub const BLOCKS: [&str; 9] = [
@@ -150,7 +148,7 @@ pub fn supported() -> BlockSupport {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     })
 }
 
@@ -284,6 +282,6 @@ pub fn menu_blocks(names: &[&str]) -> BlockSupport {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     })
 }

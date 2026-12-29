@@ -10,7 +10,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_compositor_contract::{EngineCode, EngineRefusal, WindowRef, refuse};
-use fs_core_engine_contract::{Gesture, RawInput, Routed, SceneEvent, route_input};
+use fs_core_engine::{Gesture, RawInput, Routed, SceneEvent, route_input};
 
 use super::action::ActionSink;
 use super::action::{ActionAnswer, CompositorEvent, InputOutcome};

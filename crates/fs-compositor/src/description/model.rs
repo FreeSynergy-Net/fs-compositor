@@ -5,7 +5,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{BlockName, SlotName};
+use fs_core_engine::{BlockName, SlotName};
 
 use super::names::{CommandName, ElementId, FieldName, Name, ScopeToken, Text};
 use super::sample::Sample;

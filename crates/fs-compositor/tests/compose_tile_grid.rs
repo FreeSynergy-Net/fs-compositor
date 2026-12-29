@@ -12,7 +12,7 @@ use std::fmt::Write;
 use compose_support::Case;
 use fs_compositor::compose::{BlockSupport, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
-use fs_core_engine_contract::{
+use fs_core_engine::{
     BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, NodeState, SlotName, SlotValue,
     StateFlag,
 };
@@ -103,7 +103,7 @@ fn case() -> Case {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     });
     case.forms = compose_support::forms(&records(5));
     case.size = compose_support::size(400, 800);

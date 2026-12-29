@@ -7,7 +7,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_compositor_contract::WindowRef;
-use fs_core_engine_contract::{BlockName, Node, NodeId, Scene};
+use fs_core_engine::{BlockName, Node, NodeId, Scene};
 use fs_core_value::Reference;
 
 use super::action::{ActionRequest, ActionTarget};

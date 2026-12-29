@@ -12,7 +12,7 @@ use std::fmt::Write;
 use compose_support::Case;
 use fs_compositor::compose::{BlockSupport, ComposeCode, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
-use fs_core_engine_contract::{BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene};
+use fs_core_engine::{BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, Scene};
 
 const BLOCKS: [&str; 4] = ["app-window", "split", "text", "list"];
 
@@ -64,7 +64,7 @@ fn case(count: usize, set: &str, width: u32, height: u32) -> Case {
         },
         formats: vec![FrameFormat::Png],
         looks: Vec::new(),
-        profile: fs_core_engine_contract::EngineProfile::default(),
+        profile: fs_core_engine::EngineProfile::default(),
     });
     case.forms = Vec::new();
     case.size = compose_support::size(width, height);

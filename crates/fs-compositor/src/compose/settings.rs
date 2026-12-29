@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use fs_core_engine_contract::{
+use fs_core_engine::{
     BlockName, DisplayText, LookName, MENU_BAR, MENU_ENTRY, STATUS_LINE, SlotName,
 };
 use fs_object_shortcut::{Platform, Shortcut};

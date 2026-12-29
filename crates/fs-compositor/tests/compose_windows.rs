@@ -13,7 +13,7 @@ use compose_support::{RECORDS, TASK_ID_2, TASKS, read, task_form};
 use fs_compositor::windows::{CompositorEvent, CompositorLimits, InputOutcome};
 use fs_compositor_contract::{Engine, EngineCode};
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{Gesture, Point, RawInput, TrustedNodeId};
+use fs_core_engine::{Gesture, Point, RawInput, TrustedNodeId};
 use fs_core_value::Reference;
 use windows_support::{
     Fakes, code, description, fakes_described, frontend, other_frontend, person, request, target_of,
@@ -118,7 +118,7 @@ fn navigating_draws_the_same_surface_with_the_new_frontend() {
     assert_eq!(log.drawn[0], log.drawn[1]);
     assert_eq!(
         fake.engine.drawn()[1].root.children[0].children,
-        [] as [fs_core_engine_contract::Node; 0]
+        [] as [fs_core_engine::Node; 0]
     );
 }
 
@@ -241,10 +241,7 @@ fn the_door_still_gates_everything_nothing_is_drawn_for_a_denied_open() {
     let a = fake.compositor.as_subject(anna.clone());
     assert!(a.open(request(&anna)).is_err());
     assert!(a.open_target(None, target_of(other_frontend())).is_err());
-    assert_eq!(
-        fake.draw.log().drawn,
-        [] as [fs_core_engine_contract::DrawTarget; 0]
-    );
+    assert_eq!(fake.draw.log().drawn, [] as [fs_core_engine::DrawTarget; 0]);
 }
 
 #[test]
@@ -267,10 +264,7 @@ fn a_block_the_engine_cannot_draw_refuses_the_open_with_its_reason_and_draws_not
             .map(|(_, value)| value),
         Some(&fs_core_code::Param::Text("block-unsupported".to_owned()))
     );
-    assert_eq!(
-        fake.draw.log().drawn,
-        [] as [fs_core_engine_contract::DrawTarget; 0]
-    );
+    assert_eq!(fake.draw.log().drawn, [] as [fs_core_engine::DrawTarget; 0]);
     assert!(
         a.status().windows.is_empty(),
         "a refused open changes nothing"

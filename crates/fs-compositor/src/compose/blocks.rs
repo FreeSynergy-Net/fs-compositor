@@ -6,7 +6,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine_contract::{DisplayText, Node, NodeState, SlotValue, StateFlag};
+use fs_core_engine::{DisplayText, Node, NodeState, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;

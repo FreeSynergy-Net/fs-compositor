@@ -15,9 +15,7 @@ use compose_support::{TASKS, task_form};
 use fs_compositor::windows::{CompositorLimits, InputOutcome};
 use fs_compositor_contract::Engine;
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{
-    BlockName, Gesture, Node, Point, RawInput, SlotName, SlotValue, StateFlag,
-};
+use fs_core_engine::{BlockName, Gesture, Node, Point, RawInput, SlotName, SlotValue, StateFlag};
 use windows_support::{Fakes, fakes_described, frontend, person, read_text, request};
 
 fn records(count: usize) -> String {

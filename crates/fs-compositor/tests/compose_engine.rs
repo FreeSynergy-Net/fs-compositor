@@ -13,7 +13,7 @@ use fs_compositor::windows::CompositorLimits;
 use fs_compositor_contract::{Engine, EngineCode, LookRef, Size, SizeCeiling, Target};
 use fs_compositor_kit::FakeNonceSource;
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{ConnectionAudience, EngineFailure};
+use fs_core_engine::{ConnectionAudience, EngineFailure};
 use fs_core_engine_kit::{FAKE_FRAME_BYTES, FakeEngineDraw};
 use windows_support::{
     code, fakes_described, fakes_full, frontend, person, reference, request, target_of,
@@ -80,10 +80,7 @@ fn a_connection_that_is_not_the_compositors_gets_no_trusted_layer_through() {
     let a = fake.compositor.as_subject(anna.clone());
     let refusal = a.open(request(&anna)).unwrap_err();
     assert_eq!(refusal.code(), EngineCode::ComposeFailed);
-    assert_eq!(
-        fake.engine.drawn(),
-        [] as [fs_core_engine_contract::Scene; 0]
-    );
+    assert_eq!(fake.engine.drawn(), [] as [fs_core_engine::Scene; 0]);
 }
 
 #[test]

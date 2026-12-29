@@ -10,7 +10,7 @@ use fs_compositor::compose::ProgramIdentity;
 use fs_compositor::description::Description;
 use fs_compositor::windows::{Actor, ActorName, DescriptionSource, Door, Resolved};
 use fs_compositor_contract::{EngineCode, EngineRefusal, FrontendRef, Target, WindowState, refuse};
-use fs_core_engine_contract::{DisplayText, IconName};
+use fs_core_engine::{DisplayText, IconName};
 use fs_core_value::PersonRef;
 
 /// A description source that knows the descriptions it was given and refuses every other frontend with `frontend-unknown`. It resolves

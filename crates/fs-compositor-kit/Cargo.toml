@@ -13,5 +13,5 @@ publish = ["freesynergy"]
 fs-compositor-contract = { path = "../fs-compositor-contract", version = "0.1.0" }
 fs-compositor-sources = { path = "../fs-compositor-sources", version = "0.1.0" }
 fs-compositor = { path = "../fs-compositor", version = "0.1.0" }
-fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-engine = { version = "0.1.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }

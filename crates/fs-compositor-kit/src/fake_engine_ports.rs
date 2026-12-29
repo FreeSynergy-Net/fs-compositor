@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use fs_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, ActionTarget, Actor};
 use fs_compositor_contract::EngineRefusal;
-use fs_core_engine_contract::{
+use fs_core_engine::{
     BlockName, CheckedScene, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame,
     SceneEvent, SceneRefusal, TrustedEvent,
 };

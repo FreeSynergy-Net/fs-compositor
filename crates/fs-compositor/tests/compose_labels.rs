@@ -9,7 +9,7 @@ mod compose_support;
 use compose_support::{Case, TASKS, read};
 use fs_compositor::compose::{ComposeSettings, MenuState, SharedTexts, compose};
 use fs_compositor::description::{ElementId, Name};
-use fs_core_engine_contract::{Node, SlotName, SlotValue};
+use fs_core_engine::{Node, SlotName, SlotValue};
 use fs_object_shortcut::Platform;
 
 fn texts_of(node: &Node, slot: &str, out: &mut Vec<String>) {
