@@ -92,7 +92,8 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         .iter()
         .map(|source| {
             let form = source_form(source);
-            read.iter()
+            read.forms
+                .iter()
                 .find(|(name, _)| Some(name) == form.as_ref())
                 .map(|(_, records)| records.clone())
                 .unwrap_or_default()
@@ -121,6 +122,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         supported: input.supported,
         settings,
         records: &by_source,
+        partial: read.partial,
         views: input.views,
         menu: input.menu,
         next: 0,

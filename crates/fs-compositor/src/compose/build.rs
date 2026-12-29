@@ -30,6 +30,8 @@ pub(crate) struct Build<'a> {
     pub(crate) settings: &'a ComposeSettings,
     /// The records by source, at index source number - 1.
     pub(crate) records: &'a [Vec<Record>],
+    /// The host says some data is hidden from the records (the places `partial` show).
+    pub(crate) partial: bool,
     /// What the live views show now.
     pub(crate) views: &'a LiveTexts,
     /// The window-local state of the menu.

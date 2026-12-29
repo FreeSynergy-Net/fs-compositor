@@ -42,8 +42,8 @@ at = "main"
 block = "text"
 
 [[page.place]]
-elem = "block:empty"
-at = "empty"
+elem = "block:footer"
+at = "footer"
 block = "text"
 "#
     )
@@ -113,7 +113,7 @@ fn another_place_is_not_composed_and_noted() {
     assert_eq!(notes[0].code().as_str(), "place-not-shown");
     assert_eq!(
         notes[0].element(),
-        &ElementId::parse("block:empty").unwrap()
+        &ElementId::parse("block:footer").unwrap()
     );
 }
 

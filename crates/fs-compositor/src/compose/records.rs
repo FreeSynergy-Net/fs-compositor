@@ -1,5 +1,5 @@
 //! The records of a source as compose reads them from the pages of a `FormData`. Shape of a page (text, TOML): a top-level list `secret`
-//! (names of fields that are secrets) and a list of tables `record`; a record may have an `id` (a reference) and any number of fields
+//! (names of fields that are secrets), an optional top-level flag `partial` (the host hid some data) and a list of tables `record`; a record may have an `id` (a reference) and any number of fields
 //! whose values are text, whole numbers, flags or a picture name (`{ picture = "name" }`). A secret field keeps no value at all: it is `Field::Secret` from here on, so it can only
 //! ever be shown masked. Anything else in a page is refused (nothing is ignored). The object host replaces this reader later.
 //!
@@ -36,6 +36,14 @@ pub(crate) struct Record {
 
 /// The records of every form that was read, by form.
 pub(crate) type FormRecords = Vec<(Reference, Vec<Record>)>;
+
+/// The records of every form and whether any page says it is partial.
+pub(crate) struct Read {
+    /// The records by form.
+    pub(crate) forms: FormRecords,
+    /// A page carries the top-level flag `partial = true`: the host hid some data from this reader.
+    pub(crate) partial: bool,
+}
 
 fn bad(form: &Reference) -> ComposeRefusal {
     refuse(ComposeCode::RecordsBad, "form", &form.canonical())
@@ -92,17 +100,20 @@ fn record(
 }
 
 /// Reads every page of every form; at most `limit` records per form.
-pub(crate) fn read_records(
-    forms: &[FormData],
-    limit: usize,
-) -> Result<FormRecords, ComposeRefusal> {
+pub(crate) fn read_records(forms: &[FormData], limit: usize) -> Result<Read, ComposeRefusal> {
     let mut all = Vec::new();
+    let mut partial = false;
     for data in forms {
         let mut records = Vec::new();
         for page in &data.pages {
             let text = std::str::from_utf8(page).map_err(|_| bad(&data.form))?;
             let table: toml::Table = text.parse().map_err(|_| bad(&data.form))?;
             let secret = secrets(&table, &data.form)?;
+            match table.get("partial") {
+                None => {}
+                Some(toml::Value::Boolean(flag)) => partial |= *flag,
+                Some(_) => return Err(bad(&data.form)),
+            }
             let rows = match table.get("record") {
                 None => &[][..],
                 Some(toml::Value::Array(rows)) => rows.as_slice(),
@@ -120,5 +131,8 @@ pub(crate) fn read_records(
         }
         all.push((data.form.clone(), records));
     }
-    Ok(all)
+    Ok(Read {
+        forms: all,
+        partial,
+    })
 }
