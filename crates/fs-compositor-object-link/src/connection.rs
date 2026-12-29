@@ -66,13 +66,11 @@ where
             if shrunk {
                 break;
             }
-            match page.next {
-                Some(next) => after = Some(next),
-                None => {
-                    cut = false;
-                    break;
-                }
-            }
+            let Some(next) = page.next else {
+                cut = false;
+                break;
+            };
+            after = Some(next);
         }
         let last = pages.len().saturating_sub(1);
         let mut texts: Vec<Vec<u8>> = pages

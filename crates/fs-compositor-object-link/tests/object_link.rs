@@ -16,7 +16,6 @@ use fs_compositor_sources::{
     Caller, Limits, ModuleLink, ModuleName, SourcesCode, SourcesRefusal, Wanted, WindowId,
     read_forms,
 };
-use fs_core_code::ErrorCode;
 use fs_core_value::Reference;
 
 /// The host: `total` records of the kind `people` in pages of the asked size; it notes the proof of every call.
