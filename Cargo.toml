@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/fs-compositor-contract",
     "crates/fs-compositor-sources",
+    "crates/fs-compositor-object-link",
     "crates/fs-compositor-kit",
     "crates/fs-compositor",
 ]
