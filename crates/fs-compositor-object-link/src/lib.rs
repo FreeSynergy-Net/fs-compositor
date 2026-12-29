@@ -20,7 +20,7 @@ mod link;
 mod pages;
 mod ports;
 
-pub use config::{FormKind, ModuleSpec, ObjectLinkConfig};
+pub use config::{FormKind, ModuleSpec, ObjectLinkConfig, ROWS_PER_PAGE_MOST};
 pub use connection::ObjectConnection;
 pub use link::ObjectLink;
 pub use ports::{Doorway, ObjectPage, ObjectReads, ObjectRefusal, ObjectRow, PageCursor};

@@ -34,7 +34,7 @@ fn refusal_of(refusal: ObjectRefusal, module: &str, form: &Reference) -> Sources
             refuse(SourcesCode::FormUnknown).with_text("form", form.canonical())
         }
         ObjectRefusal::NotAllowed => refuse(SourcesCode::NotAdmitted).with_text("module", module),
-        _ => refuse(SourcesCode::Unreachable).with_text("module", module),
+        ObjectRefusal::Unreachable => refuse(SourcesCode::Unreachable).with_text("module", module),
     }
 }
 

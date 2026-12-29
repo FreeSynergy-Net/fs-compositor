@@ -11,7 +11,7 @@ use fs_compositor_sources::{
     WindowId, refuse,
 };
 
-use crate::config::ObjectLinkConfig;
+use crate::config::{ObjectLinkConfig, ROWS_PER_PAGE_MOST};
 use crate::connection::ObjectConnection;
 use crate::ports::{Doorway, ObjectReads};
 
@@ -26,13 +26,13 @@ impl<D, R> ObjectLink<D, R> {
     /// A link over `door` and `reads` with the modules of `config`.
     ///
     /// # Errors
-    /// `limits-bad` when `rows_per_page` is 0.
+    /// `limits-bad` when `rows_per_page` is 0 or above [`ROWS_PER_PAGE_MOST`].
     pub fn new(
         door: Arc<D>,
         reads: Arc<R>,
         config: ObjectLinkConfig,
     ) -> Result<Self, SourcesRefusal> {
-        if config.rows_per_page == 0 {
+        if config.rows_per_page == 0 || config.rows_per_page > ROWS_PER_PAGE_MOST {
             return Err(refuse(SourcesCode::LimitsBad).with_text("field", "rows-per-page"));
         }
         Ok(Self {
@@ -48,6 +48,8 @@ where
     D: Doorway + 'static,
     R: ObjectReads<Proof = D::Proof> + 'static,
 {
+    /// Every configured module is listed once the door has verified the window and the caller: the host applies what the person may see at each
+    /// read (a read of a module the person may not see is refused then), so this list is no promise of sight.
     fn admitted(&self, window: &WindowId, caller: &Caller) -> Vec<Admitted> {
         if self.door.verified(window, caller).is_err() {
             return Vec::new();

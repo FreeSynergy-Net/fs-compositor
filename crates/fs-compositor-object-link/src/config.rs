@@ -27,12 +27,15 @@ pub struct ModuleSpec {
     pub forms: Vec<FormKind>,
 }
 
+/// The most rows one page may ask of the host: a bigger `rows_per_page` is refused when the link is made.
+pub const ROWS_PER_PAGE_MOST: usize = 1000;
+
 /// The most records one page of the host is asked for (`rows_per_page`) is a bound of the connection too: see `Limits` of the port for
 /// pages and bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ObjectLinkConfig {
     /// The modules.
     pub modules: Vec<ModuleSpec>,
-    /// Rows asked of the host per page; at least 1.
+    /// Rows asked of the host per page; at least 1 and at most [`ROWS_PER_PAGE_MOST`].
     pub rows_per_page: usize,
 }

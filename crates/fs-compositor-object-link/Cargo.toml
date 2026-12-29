@@ -21,3 +21,5 @@ toml = { version = "1", default-features = false, features = ["std", "display", 
 
 [dev-dependencies]
 fs-core-code = { version = "0.4.0", registry = "freesynergy" }
+# The tests read a page back (parse); the crate itself only writes.
+toml = { version = "1", default-features = false, features = ["std", "parse", "display", "serde"] }
