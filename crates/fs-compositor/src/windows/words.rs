@@ -135,6 +135,7 @@ impl<P: Ports> Engine for StampedView<P> {
         let format = match frame.format {
             FrameFormat::JpegXl => PictureFormat::JpegXl,
             FrameFormat::Png => PictureFormat::Png,
+            _ => return Err(refuse(EngineCode::ComposeFailed)),
         };
         Ok(Picture {
             format,

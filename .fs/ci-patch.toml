@@ -6,8 +6,8 @@ index = "https://github.com/FreeSynergy-Net/fs-crates"
 [patch.freesynergy]
 fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
-fs-core-engine-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "df08d01076b07d9bae7989bc92b937cb6e80f85c" }
-fs-core-engine-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "df08d01076b07d9bae7989bc92b937cb6e80f85c" }
+fs-core-engine-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "cd5943318089d06d5273a3f938130eb7f65cbc02" }
+fs-core-engine-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-engine", rev = "cd5943318089d06d5273a3f938130eb7f65cbc02" }
 fs-object-shortcut = { git = "https://github.com/FreeSynergy-Net/fs-object-shortcut", rev = "c5ac1e7a73f57e9b2d65fe47eb2a9711e33b1bc0" }
 fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
 fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b15811a8c0d576d797e945b99dac8bb1a133f23e" }
