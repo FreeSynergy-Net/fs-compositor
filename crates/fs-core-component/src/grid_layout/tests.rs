@@ -1,4 +1,6 @@
 //! Rows of the grid layout: the actions by column id, `apply`, the order, the widths, the stored text and the bounds.
+//!
+//! Pattern: Table of cases – each row names one rule of the layout and proves it on a small grid.
 
 use super::*;
 
