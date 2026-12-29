@@ -3,7 +3,9 @@
 //! Pattern: Value Object – plain displayed values (no handler, no record, no binding). The row has a label, a value to read or an input to
 //! type into, choices (a set of options with a tick each), a hint and the states the block names. A state is a flag of the value, so there is
 //! one truth: [`FormField::states`] names the active ones in the order of the contract file, and every name is a state of the block.
-//! The variant `display` is a key and value row (the label is the key): no input, no choices, no hint.
+//! The variant `display` is a key and value row (the label is the key): no input, no choices, no hint; a row with choices shows the labels
+//! of the ticked ones as its value ([`FormField::display_value`]). The words (`label`, `hint`, `problem`, `placeholder`) arrive resolved: the
+//! scene builder turns text objects into displayed text before the scene, so a value here is never a key of a text.
 
 /// The name of the block.
 pub const BLOCK: &str = "form-field";
@@ -95,6 +97,29 @@ impl FormField {
         self.value.is_empty() && !self.choices.iter().any(|c| c.checked)
     }
 
+    /// How many ticked choices are NOT drawn (past [`MOST_CHOICES`]): the row says so, a tick is never hidden silently.
+    pub fn hidden_checked(&self) -> usize {
+        self.choices
+            .iter()
+            .skip(MOST_CHOICES)
+            .filter(|c| c.checked)
+            .count()
+    }
+
+    /// The value of the display variant: the value, or the labels of the ticked choices joined by a comma when the value is empty.
+    pub fn display_value(&self) -> String {
+        if self.value.is_empty() {
+            self.choices
+                .iter()
+                .filter(|c| c.checked)
+                .map(|c| c.label.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        } else {
+            self.value.clone()
+        }
+    }
+
     /// The text of the input as drawn: the value, or the placeholder while the value is empty (`None` when there is neither).
     pub fn input_text(&self) -> Option<&str> {
         if self.value.is_empty() {
@@ -175,6 +200,20 @@ mod tests {
         assert!(!row.is_empty());
         assert_eq!(row.input_text(), Some("Ada"));
         assert_eq!(FormField::default().input_text(), None);
+    }
+
+    #[test]
+    fn a_ticked_choice_past_the_cut_is_counted_and_a_display_row_names_the_ticked_ones() {
+        let mut row = FormField {
+            choices: (0..60)
+                .map(|n| choice(&format!("c{n}"), n % 30 == 5))
+                .collect(),
+            ..FormField::default()
+        };
+        assert_eq!(row.hidden_checked(), 1);
+        assert!(row.display_value().starts_with("c5, c35"));
+        row.value = "typed".into();
+        assert_eq!(row.display_value(), "typed");
     }
 
     #[test]
