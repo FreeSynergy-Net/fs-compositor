@@ -12,7 +12,7 @@ fn grid() -> Grid {
         columns: vec![
             column(Some("name"), "Name"),
             column(Some("version"), "Version"),
-            column(None, "Notes"),
+            column(Some("notes"), "Notes"),
             column(Some("size"), "Size"),
         ],
         rows: vec![GridRow {
@@ -38,23 +38,24 @@ fn an_empty_layout_changes_nothing() {
 }
 
 #[test]
-fn a_hidden_column_is_gone_with_its_cells() {
-    let seen = GridLayout::default().hide("version").apply(&grid());
+fn a_hidden_column_is_gone_with_its_cells_and_shown_again() {
+    let g = grid();
+    let hidden = GridLayout::default().hide(&g, "version");
+    let seen = hidden.apply(&g);
     assert_eq!(labels(&seen), ["Name", "Notes", "Size"]);
     assert_eq!(seen.rows[0].cells, ["fs-a", "n", "12"]);
-    let back = GridLayout::default().hide("version").show("version");
-    assert_eq!(back.apply(&grid()), grid());
+    assert_eq!(hidden.show(&g, "version").apply(&g), g);
 }
 
 #[test]
-fn moved_columns_come_first_in_the_order_of_the_layout_and_the_rest_follow() {
-    let seen = GridLayout::default()
-        .move_to("size", 0)
-        .move_to("version", 1)
-        .apply(&grid());
+fn moved_columns_come_in_the_order_of_the_layout_and_the_rest_of_the_grid_is_as_it_was() {
+    let g = grid();
+    let layout = GridLayout::default()
+        .move_to(&g, "size", 0)
+        .move_to(&g, "version", 1);
+    let seen = layout.apply(&g);
     assert_eq!(labels(&seen), ["Size", "Version", "Name", "Notes"]);
     assert_eq!(seen.rows[0].cells, ["12", "0.1.0", "fs-a", "n"]);
-    // the rest of the grid is as it was
     assert_eq!(
         (seen.count, seen.offset, seen.headless),
         (Some(40), 5, true)
@@ -63,21 +64,57 @@ fn moved_columns_come_first_in_the_order_of_the_layout_and_the_rest_follow() {
 }
 
 #[test]
-fn a_place_past_the_end_is_the_end() {
-    let layout = GridLayout::default()
-        .widen("name", ColumnWidth::Auto)
-        .move_to("size", 99);
-    assert_eq!(layout.columns.last().map(|c| c.id.as_str()), Some("size"));
+fn an_action_moves_no_other_column() {
+    let g = grid();
+    let seen = GridLayout::default()
+        .widen(&g, "size", ColumnWidth::Fixed(80))
+        .apply(&g);
+    assert_eq!(labels(&seen), ["Name", "Version", "Notes", "Size"]);
+    let seen = GridLayout::default().hide(&g, "name").apply(&g);
+    assert_eq!(labels(&seen), ["Version", "Notes", "Size"]);
 }
 
 #[test]
-fn a_width_set_by_the_person_wins_and_a_column_without_an_id_is_left_alone() {
-    let layout = GridLayout::default().widen("size", ColumnWidth::Fixed(80));
-    let seen = layout.apply(&grid());
+fn a_place_past_the_end_is_the_end() {
+    let layout = GridLayout::default().move_to(&grid(), "name", 99);
+    assert_eq!(layout.columns.last().map(|c| c.id.as_str()), Some("name"));
+}
+
+#[test]
+fn a_width_set_by_the_person_wins() {
+    let g = grid();
+    let seen = GridLayout::default()
+        .widen(&g, "size", ColumnWidth::Fixed(80))
+        .apply(&g);
     assert_eq!(seen.columns[3].width, ColumnWidth::Fixed(80));
     assert_eq!(seen.columns[2].width, ColumnWidth::Auto);
-    // an id the grid does not have changes nothing
-    assert_eq!(GridLayout::default().hide("nope").apply(&grid()), grid());
+}
+
+#[test]
+fn an_id_the_grid_does_not_have_changes_nothing_and_a_stored_one_that_is_gone_is_dropped() {
+    let g = grid();
+    assert_eq!(GridLayout::default().hide(&g, "nope").apply(&g), g);
+    let stored = GridLayout::parse("gone hidden\nsize\n").expect("text");
+    // the stored entry of a column the grid no longer has is ignored when it is applied and dropped by the next action
+    assert_eq!(
+        labels(&stored.apply(&g)),
+        ["Size", "Name", "Version", "Notes"]
+    );
+    assert!(
+        stored
+            .show(&g, "size")
+            .columns
+            .iter()
+            .all(|c| c.id != "gone")
+    );
+}
+
+#[test]
+fn a_column_without_an_id_cannot_be_named_and_stands_last() {
+    let mut g = grid();
+    g.columns[1].id = None;
+    let seen = GridLayout::default().move_to(&g, "size", 0).apply(&g);
+    assert_eq!(labels(&seen), ["Size", "Name", "Notes", "Version"]);
 }
 
 #[test]
@@ -97,24 +134,30 @@ fn a_layout_that_names_a_column_twice_uses_the_first_entry() {
 
 #[test]
 fn a_layout_keeps_at_most_the_most_entries() {
-    let mut layout = GridLayout::default();
-    for at in 0..MOST_ENTRIES + 5 {
-        layout = layout.hide(&format!("c{at}"));
-    }
-    assert_eq!(layout.columns.len(), MOST_ENTRIES);
+    let g = Grid {
+        columns: (0..MOST_ENTRIES + 5)
+            .map(|n| column(Some(&format!("c{n}")), "C"))
+            .collect(),
+        ..Grid::default()
+    };
+    assert_eq!(
+        GridLayout::default().hide(&g, "c0").columns.len(),
+        MOST_ENTRIES
+    );
 }
 
 #[test]
 fn the_text_form_round_trips() {
+    let g = grid();
     let layout = GridLayout::default()
-        .move_to("size", 0)
-        .hide("version")
-        .widen("name", ColumnWidth::Fixed(120))
-        .widen("notes", ColumnWidth::Share(2));
+        .move_to(&g, "size", 0)
+        .hide(&g, "version")
+        .widen(&g, "name", ColumnWidth::Fixed(120))
+        .widen(&g, "notes", ColumnWidth::Share(2));
     let text = layout.to_text();
     assert_eq!(
         text,
-        "size\nversion hidden\nname width=120\nnotes share=2\n"
+        "size\nname width=120\nversion hidden\nnotes share=2\n"
     );
     assert_eq!(GridLayout::parse(&text), Ok(layout));
     assert_eq!(GridLayout::parse(""), Ok(GridLayout::default()));

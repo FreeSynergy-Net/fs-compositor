@@ -49,34 +49,54 @@ impl GridLayout {
         self.columns.iter().position(|c| c.id == id)
     }
 
-    /// The layout with the entry of `id` (made shown and plain when it was not there, at the end), changed by `change`.
-    fn with(&self, id: &str, change: impl FnOnce(&mut ColumnSetting)) -> Self {
-        let mut out = self.clone();
-        let at = out.position(id).unwrap_or_else(|| {
-            out.columns.push(ColumnSetting::new(id));
-            out.columns.len() - 1
-        });
-        change(&mut out.columns[at]);
-        out.columns.truncate(MOST_ENTRIES);
+    /// The layout with an entry for EVERY named column of `grid`, in the order the person sees them now (the entries of the layout first, the new
+    /// columns after, as `apply` orders them); entries of columns the grid no longer has are dropped. An action changes this full layout, so one
+    /// action never moves another column.
+    fn full(&self, grid: &Grid) -> Self {
+        let mut columns: Vec<ColumnSetting> = Vec::new();
+        for entry in &self.columns {
+            let known = grid
+                .columns
+                .iter()
+                .any(|c| c.id.as_deref() == Some(entry.id.as_str()));
+            if known && !columns.iter().any(|c| c.id == entry.id) {
+                columns.push(entry.clone());
+            }
+        }
+        for id in grid.columns.iter().filter_map(|c| c.id.as_deref()) {
+            if !columns.iter().any(|c| c.id == id) {
+                columns.push(ColumnSetting::new(id));
+            }
+        }
+        columns.truncate(MOST_ENTRIES);
+        Self { columns }
+    }
+
+    /// The full layout of `grid`, with the entry of `id` changed by `change`; a column the grid does not have changes nothing.
+    fn with(&self, grid: &Grid, id: &str, change: impl FnOnce(&mut ColumnSetting)) -> Self {
+        let mut out = self.full(grid);
+        if let Some(at) = out.position(id) {
+            change(&mut out.columns[at]);
+        }
         out
     }
 
-    /// The layout without the column `id` shown.
+    /// The layout with the column `id` of `grid` hidden.
     #[must_use]
-    pub fn hide(&self, id: &str) -> Self {
-        self.with(id, |c| c.hidden = true)
+    pub fn hide(&self, grid: &Grid, id: &str) -> Self {
+        self.with(grid, id, |c| c.hidden = true)
     }
 
-    /// The layout with the column `id` shown again.
+    /// The layout with the column `id` of `grid` shown again.
     #[must_use]
-    pub fn show(&self, id: &str) -> Self {
-        self.with(id, |c| c.hidden = false)
+    pub fn show(&self, grid: &Grid, id: &str) -> Self {
+        self.with(grid, id, |c| c.hidden = false)
     }
 
-    /// The layout with the column `id` at `to` among the entries (a place past the end is the end).
+    /// The layout with the column `id` of `grid` at place `to` among the columns (a place past the end is the end).
     #[must_use]
-    pub fn move_to(&self, id: &str, to: usize) -> Self {
-        let mut out = self.with(id, |_| ());
+    pub fn move_to(&self, grid: &Grid, id: &str, to: usize) -> Self {
+        let mut out = self.full(grid);
         if let Some(from) = out.position(id) {
             let entry = out.columns.remove(from);
             out.columns.insert(to.min(out.columns.len()), entry);
@@ -84,10 +104,10 @@ impl GridLayout {
         out
     }
 
-    /// The layout with the column `id` given this room.
+    /// The layout with the column `id` of `grid` given this room.
     #[must_use]
-    pub fn widen(&self, id: &str, width: ColumnWidth) -> Self {
-        self.with(id, |c| c.width = Some(width))
+    pub fn widen(&self, grid: &Grid, id: &str, width: ColumnWidth) -> Self {
+        self.with(grid, id, |c| c.width = Some(width))
     }
 
     /// The grid the person sees: hidden columns gone, the others in the order of the layout (the unnamed ones after them, as they were), the widths
