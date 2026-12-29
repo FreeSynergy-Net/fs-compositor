@@ -73,8 +73,6 @@ fn case(views: LiveTexts) -> Case {
                 height: 4096,
             },
             formats: vec![fs_core_engine::FrameFormat::Png],
-            looks: Vec::new(),
-            profile: fs_core_engine::EngineProfile::default(),
         },
     );
     case.forms = Vec::new();
@@ -152,8 +150,6 @@ fn m4_an_engine_without_a_status_line_gets_a_text_block() {
                 height: 4096,
             },
             formats: vec![fs_core_engine::FrameFormat::Png],
-            looks: Vec::new(),
-            profile: fs_core_engine::EngineProfile::default(),
         },
     );
     let composed = compose(&case.input()).unwrap();

@@ -32,8 +32,6 @@ fn case(menu: MenuState) -> (Case, MenuState) {
             height: 4096,
         },
         formats: vec![FrameFormat::Png],
-        looks: Vec::new(),
-        profile: fs_core_engine::EngineProfile::default(),
     });
     (case, menu)
 }
