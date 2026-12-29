@@ -7,7 +7,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine::{BlockName, Node, SlotValue};
+use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
@@ -63,10 +63,16 @@ impl Build<'_> {
                         .with_slot(slot("label")?, SlotValue::Text(text(&value, path)?)),
                 );
             }
-            rows.push(
-                Node::new(self.id(), item_block.clone(), area.geometry()?)
-                    .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells)),
-            );
+            let mut row = Node::new(self.id(), item_block.clone(), area.geometry()?)
+                .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells));
+            // a row that shows a record is an item like a list item: a press on it selects the record (the engine reports the row node)
+            if let Some(id) = &record.id {
+                self.items.insert(row.id, id.clone());
+                if self.menu.selection.as_ref() == Some(id) {
+                    row = row.with_state(NodeState::default().with(StateFlag::Selected));
+                }
+            }
+            rows.push(row);
         }
         Ok(node
             .with_slot(slot("columns")?, SlotValue::List(columns))

@@ -11,7 +11,8 @@ use compose_support::Case;
 use fs_compositor::compose::{BlockSupport, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_core_engine::{
-    BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, SlotName, SlotValue,
+    BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, NodeState, SlotName, SlotValue,
+    StateFlag,
 };
 
 const BLOCKS: [&str; 5] = ["app-window", "list", "table", "item", "text"];
@@ -188,4 +189,19 @@ fn a_list_block_over_the_same_source_is_unchanged() {
     let list = find(&composed.scene().root, "list").expect("the list node");
     assert_eq!(list.children.len(), 3);
     assert!(slot_of(list, "rows").is_none(), "no rows slot on a list");
+}
+
+#[test]
+fn the_row_of_the_selected_record_carries_the_selected_state() {
+    let mut case = case();
+    case.menu.selection = Some(
+        fs_core_value::Reference::parse("urn:uuid:0190a000-0000-7000-8000-00000000a002").unwrap(),
+    );
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let rows = list_of(table, "rows");
+    let selected = NodeState::default().with(StateFlag::Selected);
+    assert_eq!(rows[1].state, selected, "the second row is selected");
+    assert_ne!(rows[0].state, selected, "the first row is not");
+    assert_ne!(rows[2].state, selected, "the third row is not");
 }

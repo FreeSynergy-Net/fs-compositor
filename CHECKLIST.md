@@ -70,4 +70,4 @@ These cards belong to the crate on a later branch; it lands after `fs-core-modul
 - [ ] Checklist tick: `disabled` follows the block today (false when the block binds a command, else true with the reason); a per-record rule (done/disabled from the record) comes with the task module's end word (CUT view 2).
 - [ ] Tile grid: the number of tiles per row follows the block width today; a minimum gap and a scroll by rows are later.
 - [ ] Table blocks: localised header labels for the `columns` (a label key on the bind, as for the `fields` items)
-- [ ] Table rows: selection and press (route of a row to its record and command) are not part of the first slice
+- [ ] Table rows: a row that shows a record is an item (a press on its node selects the record, the row carries `Selected`); the engine must report the pressed row node: the rows are nodes of the list slot `rows`, not children of the table node, so the drawer has to hit-test them and name them in the press event (a card for the engine drawer). A route of a row to a command (a press that hands a command off) is still not built
