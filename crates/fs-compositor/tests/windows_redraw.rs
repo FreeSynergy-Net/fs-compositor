@@ -1,4 +1,4 @@
-//! Rows of `redraw_all` and `Views::language` (row case3-second-window of C6, C12): two windows of one frontend follow one live language
+//! Rows of `redraw_all` and `Views::language`: two windows of one frontend follow one live language
 //! in the same frame step, with no reopen; closing one leaves the other as it was and still following; a window that cannot be drawn is
 //! reported while the others are drawn again; a views port that knows no language keeps the language of the compose settings. The rows of
 //! `redraw_changed` are in `windows_redraw_changed`.

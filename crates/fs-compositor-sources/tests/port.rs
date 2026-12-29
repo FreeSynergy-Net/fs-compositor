@@ -1,4 +1,4 @@
-//! Rows of the port types: names, limits (K1), codes.
+//! Rows of the port types: names, limits, codes.
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 

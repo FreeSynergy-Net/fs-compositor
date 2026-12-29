@@ -1,4 +1,4 @@
-//! Rows of the sources port against the fake: M1 (a connection is bound to its window), admission, refusals.
+//! Rows of the sources port against the fake: the binding rule (a connection is bound to its window), admission, refusals.
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 

@@ -1,6 +1,6 @@
 //! A block that shows its records as a table: the text slot `caption` (the block's `title` message), the list slot `columns` (one item
 //! node per bind of the slot `cells` in `nth` order, at most the field cap, with the text slot `label` = the field name) and the list slot
-//! `rows` (one item node per record, at most the item cap, each with the list slot `cells` of one node per column holding the text slot
+//! `rows` (one item node per record, at most the item cap and the cell ceiling of the whole table (rows are cut first), each with the list slot `cells` of one node per column holding the text slot
 //! `label` = the displayed value). No item children and no paging slots.
 //!
 //! Pattern: Builder (records to the column and row lists of one node).
@@ -15,6 +15,7 @@ use super::record_block::{field_path, value_text};
 use super::records::Record;
 use super::refusal::ComposeRefusal;
 use super::settings::ComposeSettings;
+use super::settings_caps::CELLS_CODE_CEILING;
 use crate::description::BlockPlace;
 
 /// The slot of a bind that makes a column.
@@ -50,7 +51,11 @@ impl Build<'_> {
             );
         }
         let mut rows = Vec::new();
-        for record in records.iter().take(self.settings.max_items) {
+        for record in records.iter().take(
+            self.settings
+                .max_items
+                .min(CELLS_CODE_CEILING / paths.len().max(1)),
+        ) {
             let mut cells = Vec::new();
             for (_, path) in &paths {
                 let value = value_text(record.fields.get(*path));
@@ -76,5 +81,34 @@ impl ComposeSettings {
     pub fn with_table_blocks(mut self, blocks: Vec<BlockName>) -> Self {
         self.table_blocks = blocks;
         self
+    }
+}
+
+/// The rows a table may show: at most the item cap, and never more cells (rows times columns) than the code ceiling; rows are cut first.
+fn rows_allowed(max_items: usize, columns: usize) -> usize {
+    max_items.min(CELLS_CODE_CEILING / columns.max(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CELLS_CODE_CEILING, rows_allowed};
+
+    #[test]
+    fn rows_are_cut_first_at_the_cell_ceiling() {
+        assert_eq!(
+            rows_allowed(200, 3),
+            200,
+            "the item cap rules a small table"
+        );
+        assert_eq!(rows_allowed(4096, 64), 1024, "64 columns leave 1024 rows");
+        assert_eq!(
+            rows_allowed(4096, 0),
+            4096,
+            "no column is no division by zero"
+        );
+        assert!(
+            rows_allowed(4096, 64) * 64 <= CELLS_CODE_CEILING,
+            "the ceiling holds"
+        );
     }
 }

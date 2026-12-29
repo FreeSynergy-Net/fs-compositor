@@ -9,7 +9,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-/// One length as written (EZ M2): `em` for everything that depends on text, `lpx` otherwise.
+/// One length as written: `em` for everything that depends on text, `lpx` otherwise.
 ///
 /// Pattern: Value Object – a length before it is resolved against the theme's `em`.
 #[derive(Clone, Copy, Debug, PartialEq)]

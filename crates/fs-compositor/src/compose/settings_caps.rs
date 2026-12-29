@@ -13,6 +13,8 @@ pub const FIELDS_CODE_CEILING: usize = 1024;
 pub(super) const ITEMS_DEFAULT: usize = 200;
 /// The ceiling of the items of a record list.
 pub const ITEMS_CODE_CEILING: usize = 4096;
+/// The ceiling of the cells of one table (rows times columns); the rows are cut first.
+pub const CELLS_CODE_CEILING: usize = 65_536;
 pub(super) const FACTS_DEFAULT: usize = 16;
 /// The ceiling of the fact rows of a tile.
 pub const FACTS_CODE_CEILING: usize = 256;

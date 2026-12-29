@@ -67,7 +67,7 @@ fn a_sample_window_stays_sample_through_close_and_restore() {
         .unwrap();
     let state = a.close(window).unwrap().state;
     assert_eq!(state.data, WindowData::Sample);
-    // K3: the request says Real, the saved state says Sample: the state wins.
+    // The request says Real, the saved state says Sample: the state wins.
     let back = a
         .open(request(&anna).with_data(WindowData::Real).restoring(state))
         .unwrap();

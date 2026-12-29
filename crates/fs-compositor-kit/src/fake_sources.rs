@@ -1,5 +1,5 @@
 //! A fake [`ModuleLink`] and [`ModuleRead`]: told per window which modules are admitted and what a module answers. Its binding to the window is checked by the port entry `read_forms`, not by this fake; it follows the rule
-//! of row M1 (a connection reads only for the window it was made for) and is the reference for the rows the real link must also pass.
+//! of the binding rule (a connection reads only for the window it was made for) and is the reference for the rows the real link must also pass.
 //!
 //! Pattern: Fake (a scripted answer behind a port).
 

@@ -7,13 +7,13 @@
 use crate::refusal::{SourcesCode, SourcesRefusal};
 use std::time::Duration;
 
-/// The ceiling of the idle-drop bound in the code (K1): data may set it lower, never above. One hour.
+/// The ceiling of the idle-drop bound in the code: data may set it lower, never above. One hour.
 pub const IDLE_DROP_CODE_CEILING: Duration = Duration::from_secs(3600);
 
-/// The ceiling of the page size in the code (K1): data may set it lower, never above. 16 MiB.
+/// The ceiling of the page size in the code: data may set it lower, never above. 16 MiB.
 pub const MAX_PAGE_BYTES_CODE_CEILING: u32 = 16 * 1024 * 1024;
 
-/// The ceiling of the page count of one form in the code (K1): data may set it lower, never above.
+/// The ceiling of the page count of one form in the code: data may set it lower, never above.
 pub const MAX_PAGES_CODE_CEILING: u32 = 1024;
 
 /// The bounds of one connection: how much one answer may hold and how long a connection without a beat is kept.

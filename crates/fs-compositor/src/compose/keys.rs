@@ -219,7 +219,7 @@ mod tests {
         assert_eq!(shortcut_of_gesture(""), None);
     }
 
-    /// The rule of row `CM3b`: a focused typing node takes what is typed (plain and shifted characters, editing keys, the clipboard combinations); a
+    /// The rule: a focused typing node takes what is typed (plain and shifted characters, editing keys, the clipboard combinations); a
     /// combination with any other modifier, a function key and escape are not typing and fall through to the window shortcuts.
     #[test]
     fn a_typing_node_takes_typing_keys_and_lets_the_shortcuts_through() {

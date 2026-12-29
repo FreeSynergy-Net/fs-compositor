@@ -27,8 +27,8 @@ impl<P: Ports> Engine for StampedView<P> {
             return Err(refuse(EngineCode::ActorMismatch));
         }
         if let Some(restored) = request.restore() {
-            // K3: the saved state wins over everything of the request, its data too; the start view is for a fresh window only.
-            // K2: the door is asked again, and a state of yesterday is no right today.
+            // The saved state wins over everything of the request, its data too; the start view is for a fresh window only.
+            // The door is asked again, and a state of yesterday is no right today.
             let state = restored.clone();
             self.within_ceiling(state.size)?;
             self.compositor

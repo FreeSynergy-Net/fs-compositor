@@ -4,7 +4,7 @@
 //! registry word in its signature or in its dependencies (graph row `tests/crate_graph.rs`).
 //!
 //! The port has NO word that writes and none that invokes: writes go through the workflow bus. A connection is bound to
-//! the window AND the caller (subject and actor of the word) it was made for (row M1): [`read_forms`], the one entry of a feed, refuses a
+//! the window AND the caller (subject and actor of the word) it was made for: [`read_forms`], the one entry of a feed, refuses a
 //! request that names another window with `window-mismatch` and another caller with `caller-mismatch` before the connection is asked.
 //!
 //! Pattern: Port (a trait with data-only types); the starter implements it now, the module host later, and the display does not change.

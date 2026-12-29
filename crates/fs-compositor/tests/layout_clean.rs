@@ -1,4 +1,4 @@
-//! Tests: the inputs that are not sizes are cleaned the same way everywhere (card c1, c2 of the rows of 28.12.).
+//! Tests: the inputs that are not sizes are cleaned the same way everywhere.
 //!
 //! Pattern: none; tests.
 //!

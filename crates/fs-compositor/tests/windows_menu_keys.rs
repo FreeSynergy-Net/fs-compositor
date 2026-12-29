@@ -1,4 +1,4 @@
-//! Rows CM3 of the menu: a window shortcut hands off the command of its menu line (also while the menu is open, which it closes), a key no
+//! Rows of the menu keys: a window shortcut hands off the command of its menu line (also while the menu is open, which it closes), a key no
 //! line has yields nothing, a held key hands off on the first press only, a focused text field takes what is typed and Tab moves the focus.
 //!
 //! Pattern: Example-based rows over the window table and the fakes of the ports.

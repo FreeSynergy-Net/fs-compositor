@@ -1,6 +1,6 @@
-//! Rows CM1 and CM2 of the menu: a command line of the description is a `menu-entry` node; a press on it hands off the command of the
+//! Rows of the menu: a command line of the description is a `menu-entry` node; a press on it hands off the command of the
 //! line and nothing else; a line whose condition does not hold is `Disabled` and a press on it yields nothing; a line that only opens
-//! (a menu) has no route; a press that misses every entry yields nothing. The rows of the keys (CM3, the held key, the focus) are in
+//! (a menu) has no route; a press that misses every entry yields nothing. The rows of the keys (the held key, the focus) are in
 //! `windows_menu_keys`.
 //!
 //! Pattern: Example-based rows over the window table and the fakes of the ports.

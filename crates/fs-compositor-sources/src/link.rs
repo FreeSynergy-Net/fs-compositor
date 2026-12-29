@@ -60,7 +60,7 @@ pub trait ModuleRead {
 
 /// The ONE entry through which a feed reads. It compares the window of `wanted` with the window the connection was made for and
 /// refuses `window-mismatch` (parameters `wanted` and `bound`, the UUIDs of the two windows), then compares the caller and refuses
-/// `caller-mismatch`, both BEFORE [`ModuleRead::read_bound`] is called, so no implementer can forget the check (row M1).
+/// `caller-mismatch`, both BEFORE [`ModuleRead::read_bound`] is called, so no implementer can forget the check.
 ///
 /// # Errors
 /// `window-mismatch`, `caller-mismatch`, and what [`ModuleRead::read_bound`] refuses.
