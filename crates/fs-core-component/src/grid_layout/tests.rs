@@ -241,3 +241,27 @@ fn a_repeated_word_a_width_with_a_share_and_a_zero_are_refused() {
     }
     assert!(GridLayout::parse("a hidden width=auto").is_ok());
 }
+
+#[test]
+fn a_layout_built_in_code_never_writes_a_raw_id() {
+    let layout = GridLayout {
+        columns: vec![
+            ColumnSetting::new("name"),
+            ColumnSetting::new("x\ny hidden"),
+            ColumnSetting::new("Bad Id"),
+        ],
+    };
+    assert_eq!(layout.to_text(), "name\n");
+    let mut g = grid();
+    g.columns[1].id = Some("Bad Id".to_owned());
+    // a raw entry of a column with a raw id is not known to the grid: it is dropped by the next action
+    let odd = GridLayout {
+        columns: vec![ColumnSetting::new("Bad Id")],
+    };
+    assert!(
+        odd.hide(&g, "name")
+            .columns
+            .iter()
+            .all(|c| c.id != "Bad Id")
+    );
+}

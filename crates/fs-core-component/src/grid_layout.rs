@@ -58,7 +58,7 @@ impl GridLayout {
             let known = grid
                 .columns
                 .iter()
-                .any(|c| c.id.as_deref() == Some(entry.id.as_str()));
+                .any(|c| c.layout_id() == Some(entry.id.as_str()));
             if known && !columns.iter().any(|c| c.id == entry.id) {
                 columns.push(entry.clone());
             }

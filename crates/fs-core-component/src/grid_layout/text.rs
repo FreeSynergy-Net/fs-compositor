@@ -46,7 +46,8 @@ impl GridLayout {
     #[must_use]
     pub fn to_text(&self) -> String {
         let mut out = String::new();
-        for entry in &self.columns {
+        // an entry whose id the reader would refuse is not written: a layout built in code never writes a raw id (no forged line)
+        for entry in self.columns.iter().filter(|e| id_fine(&e.id)) {
             out.push_str(&entry.id);
             if entry.hidden {
                 out.push_str(" hidden");
