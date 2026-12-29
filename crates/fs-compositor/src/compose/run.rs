@@ -99,6 +99,19 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
                 .unwrap_or_default()
         })
         .collect();
+    let labels: Vec<std::collections::BTreeMap<String, String>> = input
+        .description
+        .sources
+        .iter()
+        .map(|source| {
+            let form = source_form(source);
+            read.labels
+                .iter()
+                .find(|(name, _)| Some(name) == form.as_ref())
+                .map(|(_, labels)| labels.clone())
+                .unwrap_or_default()
+        })
+        .collect();
     let shortcuts = super::keys::shortcut_table(input.description, settings)?;
     let (width, height) = (input.size.width(), input.size.height());
     if height <= settings.frame_height {
@@ -123,6 +136,8 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         settings,
         records: &by_source,
         partial: read.partial,
+        labels: &labels,
+        current: None,
         views: input.views,
         menu: input.menu,
         next: 0,

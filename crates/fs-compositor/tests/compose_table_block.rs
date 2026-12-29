@@ -8,7 +8,7 @@
 mod compose_support;
 
 use compose_support::Case;
-use fs_compositor::compose::{BlockSupport, compose};
+use fs_compositor::compose::{BlockSupport, NoteCode, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_core_engine::{
     BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, NodeState, SlotName, SlotValue,
@@ -223,4 +223,36 @@ fn every_row_has_its_own_place_below_the_header_row() {
         rows.iter().all(|row| row.geometry.height() == 32),
         "each row is one item high"
     );
+}
+
+#[test]
+fn a_column_shows_the_text_of_its_label_key_and_falls_back_with_a_note() {
+    let mut case = case();
+    let labelled =
+        format!("[label]\ntitle = \"table-title\"\nprogress = \"no-such-key\"\n{RECORDS}");
+    case.forms = compose_support::forms(&labelled);
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let columns: Vec<String> = list_of(table, "columns").iter().map(label).collect();
+    // `title` has the text of its key, `due` has no key and `progress` names a key without a text: both show the field name
+    assert_eq!(columns, ["Tasks", "due", "progress"]);
+    let missing: Vec<_> = composed
+        .notes()
+        .iter()
+        .filter(|note| note.code() == NoteCode::TextMissing)
+        .collect();
+    assert_eq!(missing.len(), 1, "one note for the place: {missing:?}");
+    assert_eq!(missing[0].code().as_str(), "text-missing");
+}
+
+#[test]
+fn a_label_table_that_is_not_a_table_of_texts_is_refused() {
+    let mut case = case();
+    case.forms = compose_support::forms(&format!("label = 3\n{RECORDS}"));
+    assert!(
+        compose(&case.input()).is_err(),
+        "a number is no label table"
+    );
+    case.forms = compose_support::forms(&format!("[label]\ntitle = 3\n{RECORDS}"));
+    assert!(compose(&case.input()).is_err(), "a label key is a text");
 }

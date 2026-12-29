@@ -45,9 +45,10 @@ impl Build<'_> {
         let item_block = self.named(&item_block)?;
         let mut columns = Vec::new();
         for (_, path) in &paths {
+            let shown = self.field_label(path);
             columns.push(
                 Node::new(self.id(), item_block.clone(), area.geometry()?)
-                    .with_slot(slot("label")?, SlotValue::Text(text(path, "label")?)),
+                    .with_slot(slot("label")?, SlotValue::Text(text(&shown, "label")?)),
             );
         }
         let mut rows = Vec::new();

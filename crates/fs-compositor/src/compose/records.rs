@@ -1,5 +1,5 @@
 //! The records of a source as compose reads them from the pages of a `FormData`. Shape of a page (text, TOML): a top-level list `secret`
-//! (names of fields that are secrets), an optional top-level flag `partial` (the host hid some data) and a list of tables `record`; a record may have an `id` (a reference) and any number of fields
+//! (names of fields that are secrets), an optional top-level flag `partial` (the host hid some data), an optional top-level table `label` (the text key of each field name) and a list of tables `record`; a record may have an `id` (a reference) and any number of fields
 //! whose values are text, whole numbers, flags or a picture name (`{ picture = "name" }`). A secret field keeps no value at all: it is `Field::Secret` from here on, so it can only
 //! ever be shown masked. Anything else in a page is refused (nothing is ignored). The object host replaces this reader later.
 //!
@@ -43,6 +43,8 @@ pub(crate) struct Read {
     pub(crate) forms: FormRecords,
     /// A page carries the top-level flag `partial = true`: the host hid some data from this reader.
     pub(crate) partial: bool,
+    /// The label text key of each field name, by form: the top-level table `label` of a page (`title = "people.title"`).
+    pub(crate) labels: Vec<(Reference, BTreeMap<String, String>)>,
 }
 
 fn bad(form: &Reference) -> ComposeRefusal {
@@ -103,12 +105,24 @@ fn record(
 pub(crate) fn read_records(forms: &[FormData], limit: usize) -> Result<Read, ComposeRefusal> {
     let mut all = Vec::new();
     let mut partial = false;
+    let mut labels = Vec::new();
     for data in forms {
         let mut records = Vec::new();
+        let mut form_labels = BTreeMap::new();
         for page in &data.pages {
             let text = std::str::from_utf8(page).map_err(|_| bad(&data.form))?;
             let table: toml::Table = text.parse().map_err(|_| bad(&data.form))?;
             let secret = secrets(&table, &data.form)?;
+            match table.get("label") {
+                None => {}
+                Some(toml::Value::Table(pairs)) => {
+                    for (field, key) in pairs {
+                        let key = key.as_str().ok_or_else(|| bad(&data.form))?;
+                        form_labels.insert(field.clone(), key.to_owned());
+                    }
+                }
+                Some(_) => return Err(bad(&data.form)),
+            }
             match table.get("partial") {
                 None => {}
                 Some(toml::Value::Boolean(flag)) => partial |= *flag,
@@ -129,10 +143,12 @@ pub(crate) fn read_records(forms: &[FormData], limit: usize) -> Result<Read, Com
                 }
             }
         }
+        labels.push((data.form.clone(), form_labels));
         all.push((data.form.clone(), records));
     }
     Ok(Read {
         forms: all,
         partial,
+        labels,
     })
 }

@@ -93,8 +93,9 @@ impl Build<'_> {
         let mut items = Vec::new();
         for (_, path) in rows.into_iter().take(limit) {
             let value = value_text(record.fields.get(path));
+            let shown = self.field_label(path);
             let item = Node::new(self.id(), item_block.clone(), area.geometry()?)
-                .with_slot(slot("label")?, SlotValue::Text(text(path, "label")?))
+                .with_slot(slot("label")?, SlotValue::Text(text(&shown, "label")?))
                 .with_slot(slot("value")?, SlotValue::Text(text(&value, path)?));
             items.push(item);
         }

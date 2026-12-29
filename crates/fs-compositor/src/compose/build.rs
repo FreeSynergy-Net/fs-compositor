@@ -32,6 +32,10 @@ pub(crate) struct Build<'a> {
     pub(crate) records: &'a [Vec<Record>],
     /// The host says some data is hidden from the records (the places `partial` show).
     pub(crate) partial: bool,
+    /// The label text key of each field name, by source (index source number - 1).
+    pub(crate) labels: &'a [std::collections::BTreeMap<String, String>],
+    /// The place being composed and the source of its block: where a missing label text is noted.
+    pub(crate) current: Option<(crate::description::ElementId, Option<u32>)>,
     /// What the live views show now.
     pub(crate) views: &'a LiveTexts,
     /// The window-local state of the menu.
@@ -63,6 +67,31 @@ pub(super) fn slot(name: &str) -> Result<SlotName, ComposeRefusal> {
 }
 
 impl Build<'_> {
+    /// The displayed label of a field of the block being composed: the text of the label key the page gave, else the field name; a key that
+    /// is missing or has no text raises the note `text-missing` once for the place (never a silent fallback).
+    pub(super) fn field_label(&mut self, path: &str) -> String {
+        let (element, source) = self.current.clone().unzip();
+        let key = source
+            .flatten()
+            .and_then(|number| usize::try_from(number).ok())
+            .and_then(|number| number.checked_sub(1))
+            .and_then(|index| self.labels.get(index))
+            .and_then(|map| map.get(path));
+        let shown = key
+            .and_then(|key| Name::parse(key).ok())
+            .and_then(|name| self.message(&name).map(str::to_owned));
+        if let Some(text) = shown {
+            return text;
+        }
+        if let Some(element) = element {
+            let note = super::note::ComposeNote::new(super::note::NoteCode::TextMissing, element);
+            if !self.notes.contains(&note) {
+                self.notes.push(note);
+            }
+        }
+        path.to_owned()
+    }
+
     pub(super) fn id(&mut self) -> NodeId {
         self.next += 1;
         NodeId::new(self.next)

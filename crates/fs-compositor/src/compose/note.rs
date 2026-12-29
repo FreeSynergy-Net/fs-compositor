@@ -19,6 +19,9 @@ pub enum NoteCode {
     /// A part of a `flow` frame stated a size the contract does not allow, or a lower bound above its upper bound; the setting was
     /// clamped (`ComposeNote::setting` names it).
     SizeClamped,
+    /// The label text of a field is missing or has no text in any language: the field name is shown instead (the page said which key it
+    /// is, or the host named no key at all). Not stopping: the scene can be drawn.
+    TextMissing,
 }
 
 impl NoteCode {
@@ -29,6 +32,7 @@ impl NoteCode {
             Self::MenuBarOverflow => "menu-bar-overflow",
             Self::PlaceNotShown => "place-not-shown",
             Self::SizeClamped => "size-clamped",
+            Self::TextMissing => "text-missing",
         }
     }
 }

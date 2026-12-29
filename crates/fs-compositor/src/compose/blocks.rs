@@ -72,6 +72,7 @@ impl Build<'_> {
         block: &BlockPlace,
         area: Rect,
     ) -> Result<Node, ComposeRefusal> {
+        self.current = Some((place.element.clone(), block.source));
         let used = self.named(&block.block)?;
         let mut node = Node::new(self.id(), used, area.geometry()?);
         if self.settings.typing_blocks.contains(&block.block) {
