@@ -29,7 +29,7 @@ impl Build<'_> {
                 .filter(|place| place.at.as_str() == "empty")
                 .collect();
             self.stack_places(node, &group, area)?;
-            self.note_the_rest(places, &["empty"]);
+            self.note_the_rest(places, &["empty", "side", "main", "partial"]);
             return Ok(());
         }
         let partial: Vec<&Place> = places
