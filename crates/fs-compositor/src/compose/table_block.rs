@@ -51,11 +51,10 @@ impl Build<'_> {
             );
         }
         let mut rows = Vec::new();
-        for record in records.iter().take(
-            self.settings
-                .max_items
-                .min(CELLS_CODE_CEILING / paths.len().max(1)),
-        ) {
+        for record in records
+            .iter()
+            .take(rows_allowed(self.settings.max_items, paths.len()))
+        {
             let mut cells = Vec::new();
             for (_, path) in &paths {
                 let value = value_text(record.fields.get(*path));

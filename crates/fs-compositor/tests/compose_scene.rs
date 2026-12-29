@@ -156,6 +156,8 @@ fn a_description_cannot_name_a_trusted_block() {
                 height: 10,
             },
             formats: vec![],
+            looks: Vec::new(),
+            profile: Default::default(),
         },
     );
     assert_eq!(

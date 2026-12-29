@@ -149,6 +149,8 @@ pub fn supported() -> BlockSupport {
             height: 4096,
         },
         formats: vec![FrameFormat::Png],
+        looks: Vec::new(),
+        profile: Default::default(),
     })
 }
 
@@ -281,5 +283,7 @@ pub fn menu_blocks(names: &[&str]) -> BlockSupport {
             height: 4096,
         },
         formats: vec![FrameFormat::Png],
+        looks: Vec::new(),
+        profile: Default::default(),
     })
 }
