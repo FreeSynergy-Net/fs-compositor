@@ -1,7 +1,7 @@
 //! The values of the block `grid`: the list view, rows and columns the person moves through with keys, as displayed values only.
 //!
 //! Pattern: Value Object – plain displayed values (no handler, no record, no binding). A column has its words, whether the head can sort,
-//! the order it is sorted by now (with its rank when more than one column is) and a share of the room. A row has a key (a node id of the
+//! the order it is sorted by now (with its rank when more than one column is) and its room (auto, fixed pixels or a share). A row has a key (a node id of the
 //! scene, never a record id), the words of its cells, an optional mark and picture name, and the marks `selected` and `current` (the row
 //! under the keyboard). A list that is a page of a longer one says how many rows there are and where this page starts, so the drawer can
 //! show a position line. As in the table, a short row is filled with empty cells and a long row is cut at the columns.
@@ -40,9 +40,23 @@ impl SortOrder {
     }
 }
 
+/// How much room a column takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColumnWidth {
+    /// What the words of the column need (the default).
+    #[default]
+    Auto,
+    /// Exactly this many logical pixels (a whole number, as the `side-width` of the workbench).
+    Fixed(u16),
+    /// A weight of the room the fixed columns leave over.
+    Share(u16),
+}
+
 /// One column of the grid.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GridColumn {
+    /// What the column is called in a layout of the person (stable, a kebab word); without one the layout cannot name it and leaves it as it is.
+    pub id: Option<String>,
     /// The words of the head.
     pub label: String,
     /// The head can be pressed to sort by this column (variant `sortable`).
@@ -51,8 +65,8 @@ pub struct GridColumn {
     pub order: Option<SortOrder>,
     /// Where this column stands among the sorted columns (1 is first); shown only when more than one column is sorted.
     pub rank: Option<u8>,
-    /// A share of the room the fixed columns leave over (a weight, not a size); none = the column takes what its words need.
-    pub share: Option<u16>,
+    /// The room the column takes.
+    pub width: ColumnWidth,
 }
 
 /// The longest picture name a row may carry.
@@ -107,6 +121,10 @@ pub struct Grid {
     pub rows: Vec<GridRow>,
     /// How many rows the whole list has, when `rows` is only a page of it.
     pub count: Option<usize>,
+    /// Variant `headless`: no row of heads is drawn (the columns still name the cells).
+    pub headless: bool,
+    /// Variant `cells-hold`: the cells hold elements of their own (APG interactive cells); the drawer says so with a class, the keys are the engine's.
+    pub cells_hold: bool,
     /// The index (from 0) in the whole list of the first row given.
     pub offset: usize,
 }
@@ -173,6 +191,11 @@ mod tests {
             ],
             ..Grid::default()
         }
+    }
+
+    #[test]
+    fn a_column_without_a_width_takes_what_its_words_need() {
+        assert_eq!(GridColumn::new("A").width, ColumnWidth::Auto);
     }
 
     #[test]
