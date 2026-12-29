@@ -1,3 +1,5 @@
+//! Rows of the grid layout: the actions by column id, `apply`, the order, the widths, the stored text and the bounds.
+
 use super::*;
 
 fn column(id: Option<&str>, label: &str) -> GridColumn {
