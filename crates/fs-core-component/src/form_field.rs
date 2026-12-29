@@ -206,12 +206,12 @@ mod tests {
     fn a_ticked_choice_past_the_cut_is_counted_and_a_display_row_names_the_ticked_ones() {
         let mut row = FormField {
             choices: (0..60)
-                .map(|n| choice(&format!("c{n}"), n % 30 == 5))
+                .map(|n| choice(&format!("c{n}"), n == 5 || n == 55))
                 .collect(),
             ..FormField::default()
         };
         assert_eq!(row.hidden_checked(), 1);
-        assert!(row.display_value().starts_with("c5, c35"));
+        assert!(row.display_value().starts_with("c5, c55"));
         row.value = "typed".into();
         assert_eq!(row.display_value(), "typed");
     }
