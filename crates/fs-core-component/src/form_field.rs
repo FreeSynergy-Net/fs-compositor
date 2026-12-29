@@ -22,6 +22,16 @@ pub struct FieldChoice {
     pub checked: bool,
 }
 
+/// The variant of the row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FieldVariant {
+    /// A row to type into (the default).
+    #[default]
+    Input,
+    /// The variant `display`: a key and value row to read; the label is the key.
+    Display,
+}
+
 /// What a form row shows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FormField {
@@ -43,8 +53,8 @@ pub struct FormField {
     pub disabled: bool,
     /// The input has the focus of the keys (state `focus`).
     pub focused: bool,
-    /// The variant `display`: a key and value row to read.
-    pub display: bool,
+    /// The variant of the row.
+    pub variant: FieldVariant,
 }
 
 impl FormField {
@@ -96,7 +106,7 @@ impl FormField {
 
     /// The words under the row: the problem when the row is invalid (it wins over the hint), else the hint. A display row has none.
     pub fn note(&self) -> Option<&str> {
-        if self.display {
+        if self.variant == FieldVariant::Display {
             return None;
         }
         self.problem.as_deref().or(self.hint.as_deref())
@@ -145,11 +155,11 @@ mod tests {
             hint: Some("your name".into()),
             ..FormField::default()
         };
-        assert!(row.states().is_empty());
+        assert_eq!(row.states(), Vec::<&str>::new());
         assert_eq!(row.note(), Some("your name"));
         row.problem = Some("empty".into());
         assert_eq!(row.note(), Some("empty"));
-        row.display = true;
+        row.variant = FieldVariant::Display;
         assert_eq!(row.note(), None);
     }
 
