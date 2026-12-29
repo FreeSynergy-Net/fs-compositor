@@ -1,0 +1,97 @@
+//! The text form of a grid layout: what a record of the settings module stores.
+//!
+//! Pattern: Value Object with a strict reader – one entry per line: the column id, then optional words in any order: `hidden`, `width=<pixels>` or
+//! `share=<weight>`. An id is 1 to 32 characters of `a-z`, `0-9` and `-`. The reader refuses what it does not know (a stored text from a newer
+//! version is not guessed at), a repeated id and more than [`MOST_ENTRIES`] lines, and it bounds the text before it reads. `parse(to_text(x)) == x`.
+
+use super::{ColumnSetting, GridLayout, MOST_ENTRIES};
+use crate::grid::ColumnWidth;
+
+/// The most bytes of text the reader looks at.
+pub const TEXT_MOST: usize = 8 * 1024;
+
+/// Why a text is no grid layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum LayoutProblem {
+    /// The text is longer than [`TEXT_MOST`] bytes.
+    TooLong,
+    /// More than [`MOST_ENTRIES`] entries.
+    TooMany,
+    /// A column id that is not 1 to 32 characters of `a-z`, `0-9` and `-`.
+    BadId,
+    /// A word after the id that the reader does not know, or a number that is no whole width.
+    BadWord,
+    /// The same id in two entries.
+    Twice,
+}
+
+fn id_fine(id: &str) -> bool {
+    (1..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+impl GridLayout {
+    /// The text form: one line per entry.
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        let mut out = String::new();
+        for entry in &self.columns {
+            out.push_str(&entry.id);
+            if entry.hidden {
+                out.push_str(" hidden");
+            }
+            match entry.width {
+                Some(ColumnWidth::Fixed(pixels)) => out.push_str(&format!(" width={pixels}")),
+                Some(ColumnWidth::Share(weight)) => out.push_str(&format!(" share={weight}")),
+                Some(ColumnWidth::Auto) | None => {}
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    /// Reads the text form.
+    ///
+    /// # Errors
+    /// The first fault found: [`LayoutProblem`].
+    pub fn parse(text: &str) -> Result<Self, LayoutProblem> {
+        if text.len() > TEXT_MOST {
+            return Err(LayoutProblem::TooLong);
+        }
+        let mut columns: Vec<ColumnSetting> = Vec::new();
+        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            if columns.len() == MOST_ENTRIES {
+                return Err(LayoutProblem::TooMany);
+            }
+            let mut words = line.split_whitespace();
+            let id = words.next().unwrap_or_default();
+            if !id_fine(id) {
+                return Err(LayoutProblem::BadId);
+            }
+            if columns.iter().any(|c| c.id == id) {
+                return Err(LayoutProblem::Twice);
+            }
+            let mut entry = ColumnSetting::new(id);
+            for word in words {
+                if word == "hidden" {
+                    entry.hidden = true;
+                } else if let Some(n) = word.strip_prefix("width=") {
+                    entry.width = Some(ColumnWidth::Fixed(
+                        n.parse().map_err(|_| LayoutProblem::BadWord)?,
+                    ));
+                } else if let Some(n) = word.strip_prefix("share=") {
+                    entry.width = Some(ColumnWidth::Share(
+                        n.parse().map_err(|_| LayoutProblem::BadWord)?,
+                    ));
+                } else {
+                    return Err(LayoutProblem::BadWord);
+                }
+            }
+            columns.push(entry);
+        }
+        Ok(Self { columns })
+    }
+}

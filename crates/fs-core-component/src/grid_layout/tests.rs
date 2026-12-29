@@ -103,3 +103,33 @@ fn a_layout_keeps_at_most_the_most_entries() {
     }
     assert_eq!(layout.columns.len(), MOST_ENTRIES);
 }
+
+#[test]
+fn the_text_form_round_trips() {
+    let layout = GridLayout::default()
+        .move_to("size", 0)
+        .hide("version")
+        .widen("name", ColumnWidth::Fixed(120))
+        .widen("notes", ColumnWidth::Share(2));
+    let text = layout.to_text();
+    assert_eq!(
+        text,
+        "size\nversion hidden\nname width=120\nnotes share=2\n"
+    );
+    assert_eq!(GridLayout::parse(&text), Ok(layout));
+    assert_eq!(GridLayout::parse(""), Ok(GridLayout::default()));
+}
+
+#[test]
+fn the_reader_refuses_what_it_does_not_know() {
+    use LayoutProblem::{BadId, BadWord, TooLong, TooMany, Twice};
+    assert_eq!(GridLayout::parse("Name"), Err(BadId));
+    assert_eq!(GridLayout::parse("a b"), Err(BadWord));
+    assert_eq!(GridLayout::parse("a width=-1"), Err(BadWord));
+    assert_eq!(GridLayout::parse("a width=70000"), Err(BadWord));
+    assert_eq!(GridLayout::parse("a\na hidden"), Err(Twice));
+    let many: String = (0..=MOST_ENTRIES).map(|n| format!("c{n}\n")).collect();
+    assert_eq!(GridLayout::parse(&many), Err(TooMany));
+    assert_eq!(GridLayout::parse(&"a".repeat(TEXT_MOST + 1)), Err(TooLong));
+    assert_eq!(GridLayout::parse(&"a".repeat(33)), Err(BadId));
+}

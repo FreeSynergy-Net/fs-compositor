@@ -6,6 +6,10 @@
 //! named: it is always shown, last, in the order it had. The layout is a value only; where it is stored (the person's settings, as an object) and
 //! who applies it (the compositor, before the scene is built) are not decided here.
 
+mod text;
+
+pub use text::{LayoutProblem, TEXT_MOST};
+
 use crate::grid::{ColumnWidth, Grid, GridColumn, GridRow};
 
 /// The most entries a layout keeps (data of the layout; a longer list is cut here).
