@@ -63,7 +63,17 @@ impl Build<'_> {
                         .with_slot(slot("label")?, SlotValue::Text(text(&value, path)?)),
                 );
             }
-            let mut row = Node::new(self.id(), item_block.clone(), area.geometry()?)
+            // each row has its own place below the header row, as a list item has, so that an engine can hit-test it
+            let offset = self
+                .settings
+                .item_height
+                .saturating_mul(u32::try_from(rows.len() + 1).unwrap_or(u32::MAX));
+            let place = Rect {
+                y: area.y + i32::try_from(offset).unwrap_or(i32::MAX),
+                height: self.settings.item_height,
+                ..area
+            };
+            let mut row = Node::new(self.id(), item_block.clone(), place.geometry()?)
                 .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells));
             // a row that shows a record is an item like a list item: a press on it selects the record (the engine reports the row node)
             if let Some(id) = &record.id {

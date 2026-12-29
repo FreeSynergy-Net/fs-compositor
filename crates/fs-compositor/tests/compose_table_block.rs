@@ -205,3 +205,22 @@ fn the_row_of_the_selected_record_carries_the_selected_state() {
     assert_ne!(rows[0].state, selected, "the first row is not");
     assert_ne!(rows[2].state, selected, "the third row is not");
 }
+
+#[test]
+fn every_row_has_its_own_place_below_the_header_row() {
+    let composed = compose(&case().input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let rows = list_of(table, "rows");
+    let tops: Vec<i32> = rows.iter().map(|row| row.geometry.y()).collect();
+    assert_eq!(tops[1] - tops[0], 32, "one item height apart: {tops:?}");
+    assert_eq!(tops[2] - tops[1], 32, "one item height apart: {tops:?}");
+    assert_eq!(
+        tops[0] - table.geometry.y(),
+        32,
+        "below the header row: {tops:?}"
+    );
+    assert!(
+        rows.iter().all(|row| row.geometry.height() == 32),
+        "each row is one item high"
+    );
+}
