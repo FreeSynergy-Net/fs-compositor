@@ -1,7 +1,7 @@
 //! The text form of a grid layout: what a record of the settings module stores.
 //!
-//! Pattern: Value Object with a strict reader – one entry per line: the column id, then optional words in any order: `hidden`, `width=<pixels>` or
-//! `share=<weight>`. An id is 1 to 32 characters of `a-z`, `0-9` and `-`. The reader refuses what it does not know (a stored text from a newer
+//! Pattern: Value Object with a strict reader – one entry per line: the column id, then optional words in any order: `hidden`, `width=<pixels>`, `width=auto` or
+//! `share=<weight>` (a width or share is a whole number above 0; each word at most once, and a width and a share never together). An id is 1 to 32 characters of `a-z`, `0-9` and `-`. The reader refuses what it does not know (a stored text from a newer
 //! version is not guessed at), a repeated id and more than [`MOST_ENTRIES`] lines, and it bounds the text before it reads. `parse(to_text(x)) == x`.
 
 use super::{ColumnSetting, GridLayout, MOST_ENTRIES};
@@ -33,6 +33,14 @@ fn id_fine(id: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+/// A whole number from 1 to 65535.
+fn whole(text: &str) -> Result<u16, LayoutProblem> {
+    match text.parse::<u16>() {
+        Ok(n) if n > 0 => Ok(n),
+        _ => Err(LayoutProblem::BadWord),
+    }
+}
+
 impl GridLayout {
     /// The text form: one line per entry.
     #[must_use]
@@ -52,7 +60,8 @@ impl GridLayout {
                     out.push_str(" share=");
                     out.push_str(&weight.to_string());
                 }
-                Some(ColumnWidth::Auto) | None => {}
+                Some(ColumnWidth::Auto) => out.push_str(" width=auto"),
+                None => {}
             }
             out.push('\n');
         }
@@ -81,20 +90,28 @@ impl GridLayout {
                 return Err(LayoutProblem::Twice);
             }
             let mut entry = ColumnSetting::new(id);
+            let mut said_hidden = false;
             for word in words {
                 if word == "hidden" {
+                    if std::mem::replace(&mut said_hidden, true) {
+                        return Err(LayoutProblem::BadWord);
+                    }
                     entry.hidden = true;
-                } else if let Some(n) = word.strip_prefix("width=") {
-                    entry.width = Some(ColumnWidth::Fixed(
-                        n.parse().map_err(|_| LayoutProblem::BadWord)?,
-                    ));
-                } else if let Some(n) = word.strip_prefix("share=") {
-                    entry.width = Some(ColumnWidth::Share(
-                        n.parse().map_err(|_| LayoutProblem::BadWord)?,
-                    ));
-                } else {
+                    continue;
+                }
+                // a width or a share: once, and not both
+                if entry.width.is_some() {
                     return Err(LayoutProblem::BadWord);
                 }
+                entry.width = Some(if word == "width=auto" {
+                    ColumnWidth::Auto
+                } else if let Some(n) = word.strip_prefix("width=") {
+                    ColumnWidth::Fixed(whole(n)?)
+                } else if let Some(n) = word.strip_prefix("share=") {
+                    ColumnWidth::Share(whole(n)?)
+                } else {
+                    return Err(LayoutProblem::BadWord);
+                });
             }
             columns.push(entry);
         }

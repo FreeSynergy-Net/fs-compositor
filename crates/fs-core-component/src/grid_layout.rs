@@ -63,7 +63,7 @@ impl GridLayout {
                 columns.push(entry.clone());
             }
         }
-        for id in grid.columns.iter().filter_map(|c| c.id.as_deref()) {
+        for id in grid.columns.iter().filter_map(GridColumn::layout_id) {
             if !columns.iter().any(|c| c.id == id) {
                 columns.push(ColumnSetting::new(id));
             }
@@ -104,9 +104,13 @@ impl GridLayout {
         out
     }
 
-    /// The layout with the column `id` of `grid` given this room.
+    /// The layout with the column `id` of `grid` given this room. A room of zero is no room: it is `Auto` (the layout text refuses a zero width).
     #[must_use]
     pub fn widen(&self, grid: &Grid, id: &str, width: ColumnWidth) -> Self {
+        let width = match width {
+            ColumnWidth::Fixed(0) | ColumnWidth::Share(0) => ColumnWidth::Auto,
+            other => other,
+        };
         self.with(grid, id, |c| c.width = Some(width))
     }
 
@@ -119,7 +123,7 @@ impl GridLayout {
             let found = grid
                 .columns
                 .iter()
-                .position(|c| c.id.as_deref() == Some(entry.id.as_str()));
+                .position(|c| c.layout_id() == Some(entry.id.as_str()));
             if let Some(at) = found.filter(|at| !order.contains(at)) {
                 order.push(at);
             }
@@ -129,7 +133,7 @@ impl GridLayout {
             .collect();
         order.extend(rest);
         let setting = |column: &GridColumn| {
-            let id = column.id.as_deref()?;
+            let id = column.layout_id()?;
             self.columns.iter().find(|c| c.id == id)
         };
         let kept: Vec<usize> = order

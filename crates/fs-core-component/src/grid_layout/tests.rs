@@ -185,3 +185,59 @@ fn the_reader_refuses_what_it_does_not_know() {
     assert_eq!(GridLayout::parse(&"a".repeat(TEXT_MOST + 1)), Err(TooLong));
     assert_eq!(GridLayout::parse(&"a".repeat(33)), Err(BadId));
 }
+
+#[test]
+fn an_unchecked_column_id_names_no_column_and_forges_no_line() {
+    let mut g = grid();
+    for bad in ["Version", "ver sion", "x\ny hidden", ""] {
+        g.columns[1].id = Some(bad.to_owned());
+        assert_eq!(g.columns[1].layout_id(), None, "{bad:?}");
+        // the column is left as it is, last among the unnamed, and the text of the layout is a layout
+        let layout =
+            GridLayout::default()
+                .hide(&g, "name")
+                .widen(&g, "size", ColumnWidth::Fixed(9));
+        assert_eq!(
+            GridLayout::parse(&layout.to_text()),
+            Ok(layout.clone()),
+            "{bad:?}"
+        );
+        assert!(layout.columns.iter().all(|c| c.id != "y"));
+        assert_eq!(labels(&layout.apply(&g)).len(), 3);
+    }
+    g.columns[1].id = Some("a".repeat(33));
+    assert_eq!(g.columns[1].layout_id(), None);
+}
+
+#[test]
+fn back_to_auto_is_kept_and_a_zero_room_is_auto() {
+    let g = grid();
+    let layout = GridLayout::default().widen(&g, "size", ColumnWidth::Auto);
+    assert!(layout.to_text().contains("size width=auto"));
+    assert_eq!(GridLayout::parse(&layout.to_text()), Ok(layout));
+    let zero = GridLayout::default().widen(&g, "size", ColumnWidth::Fixed(0));
+    assert_eq!(
+        zero.columns
+            .iter()
+            .find(|c| c.id == "size")
+            .and_then(|c| c.width),
+        Some(ColumnWidth::Auto)
+    );
+    assert_eq!(GridLayout::parse(&zero.to_text()), Ok(zero));
+}
+
+#[test]
+fn a_repeated_word_a_width_with_a_share_and_a_zero_are_refused() {
+    for bad in [
+        "a hidden hidden",
+        "a width=5 width=6",
+        "a width=5 share=2",
+        "a share=2 width=auto",
+        "a width=0",
+        "a share=0",
+        "a width=",
+    ] {
+        assert_eq!(GridLayout::parse(bad), Err(LayoutProblem::BadWord), "{bad}");
+    }
+    assert!(GridLayout::parse("a hidden width=auto").is_ok());
+}

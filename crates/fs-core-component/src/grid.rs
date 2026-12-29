@@ -85,7 +85,21 @@ impl GridRow {
     }
 }
 
+/// The longest id of a column in a layout.
+pub const COLUMN_ID_MOST: usize = 32;
+
 impl GridColumn {
+    /// The id of the column when it is a checked id: 1 to [`COLUMN_ID_MOST`] characters of `a-z`, `0-9` and `-` (the id a layout text can hold). Any
+    /// other id is none: the column cannot be named by a layout and is left as it is, so a client string never forges a line of a stored layout.
+    pub fn layout_id(&self) -> Option<&str> {
+        let id = self.id.as_deref()?;
+        let fine = (1..=COLUMN_ID_MOST).contains(&id.len())
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        fine.then_some(id)
+    }
+
     /// A plain column with these words.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
