@@ -31,3 +31,21 @@ pub(crate) fn page_text(rows: &[ObjectRow], partial: bool) -> String {
     }
     table.to_string()
 }
+
+/// How many of the first `rows` fit into a page of at most `max_bytes` (always measured as a cut page, which carries the flag `partial`, so the last page of a cut read stays inside the bound too): the
+/// longest prefix, found by halving, so a page of n rows is written about log n times and never once per row.
+pub(crate) fn rows_fitting(rows: &[ObjectRow], max_bytes: usize) -> usize {
+    if page_text(rows, true).len() <= max_bytes {
+        return rows.len();
+    }
+    let (mut fits, mut over) = (0_usize, rows.len());
+    while over - fits > 1 {
+        let middle = fits + (over - fits) / 2;
+        if page_text(&rows[..middle], true).len() <= max_bytes {
+            fits = middle;
+        } else {
+            over = middle;
+        }
+    }
+    fits
+}

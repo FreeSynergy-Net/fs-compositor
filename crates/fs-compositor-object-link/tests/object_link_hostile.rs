@@ -103,3 +103,80 @@ fn a_page_size_of_zero_or_above_the_most_is_refused_when_the_link_is_made() {
         assert_eq!(made.is_ok(), fine, "page size {size}");
     }
 }
+
+/// A host that ignores the asked page size and always gives `rows` rows, and says there is more.
+struct Flood {
+    rows: usize,
+}
+
+impl ObjectReads for Flood {
+    type Proof = (WindowId, Caller);
+    fn list_page(
+        &self,
+        _: &str,
+        _: &Self::Proof,
+        _: Option<&PageCursor>,
+        _: usize,
+    ) -> Result<ObjectPage, ObjectRefusal> {
+        Ok(ObjectPage {
+            rows: (0..self.rows)
+                .map(|number| ObjectRow {
+                    id: format!("urn:uuid:0190a000-0000-7000-8000-{number:012}"),
+                    values: vec![("name".to_owned(), format!("person {number}"))],
+                })
+                .collect(),
+            next: Some(PageCursor("more".to_owned())),
+        })
+    }
+}
+
+fn flood_pages(rows: usize, rows_per_page: usize, max_bytes: u32) -> Vec<String> {
+    let door = FakeDoor {
+        refused: None,
+        asked: Mutex::new(0),
+    };
+    let link = ObjectLink::new(
+        Arc::new(door),
+        Arc::new(Flood { rows }),
+        config(rows_per_page),
+    )
+    .unwrap();
+    let (win, who) = (window(1), caller("anna"));
+    let connection = link
+        .connect(
+            &win,
+            &who,
+            &ModuleName::parse("people").unwrap(),
+            &limits(max_bytes, 8),
+        )
+        .unwrap();
+    let wanted = Wanted::new(win, who, vec![Reference::parse(FORM).unwrap()]);
+    read_forms(connection.as_ref(), &wanted)
+        .unwrap()
+        .into_iter()
+        .flat_map(|form| form.pages)
+        .map(|page| String::from_utf8(page).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_host_that_gives_more_rows_than_asked_is_cut_to_the_asked_size_and_partial() {
+    let pages = flood_pages(50, 3, 65_536);
+    assert_eq!(pages.len(), 1, "the lost rows end the read");
+    assert_eq!(records_of(&pages[0]).len(), 3, "cut to the asked size");
+    assert!(pages[0].contains("partial = true"), "{}", pages[0]);
+}
+
+#[test]
+fn a_page_never_exceeds_the_byte_bound_even_with_the_partial_flag() {
+    for bound in [200_u32, 300, 457, 1000] {
+        let pages = flood_pages(40, 40, bound);
+        for page in &pages {
+            assert!(
+                page.len() <= usize::try_from(bound).unwrap(),
+                "bound {bound}: page of {} bytes",
+                page.len()
+            );
+        }
+    }
+}

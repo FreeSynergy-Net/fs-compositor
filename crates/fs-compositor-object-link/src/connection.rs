@@ -14,7 +14,7 @@ use fs_compositor_sources::{
 use fs_core_value::Reference;
 
 use crate::config::ModuleSpec;
-use crate::pages::page_text;
+use crate::pages::{page_text, rows_fitting};
 use crate::ports::{Doorway, ObjectReads, ObjectRefusal, ObjectRow, PageCursor};
 
 /// A read connection of one window and one caller to one module.
@@ -57,11 +57,12 @@ where
                 .list_page(kind, &proof, after.as_ref(), self.rows_per_page)
                 .map_err(|refusal| refusal_of(refusal, module, form))?;
             let mut rows = page.rows;
-            let mut shrunk = false;
-            while !rows.is_empty() && page_text(&rows, false).len() > max_bytes {
-                rows.pop();
-                shrunk = true;
-            }
+            // a host that gives more rows than asked is cut to the asked size first (what it left over is lost: the read is partial)
+            let mut shrunk = rows.len() > self.rows_per_page;
+            rows.truncate(self.rows_per_page);
+            let fitting = rows_fitting(&rows, max_bytes);
+            shrunk |= fitting < rows.len();
+            rows.truncate(fitting);
             pages.push(rows);
             if shrunk {
                 break;
