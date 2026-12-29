@@ -106,12 +106,14 @@ impl FormField {
             .count()
     }
 
-    /// The value of the display variant: the value, or the labels of the ticked choices joined by a comma when the value is empty.
+    /// The value of the display variant: the value, or the labels of the first [`MOST_CHOICES`] ticked choices joined by a comma when the value
+    /// is empty (the separator comes from the words source later).
     pub fn display_value(&self) -> String {
         if self.value.is_empty() {
             self.choices
                 .iter()
                 .filter(|c| c.checked)
+                .take(MOST_CHOICES)
                 .map(|c| c.label.as_str())
                 .collect::<Vec<_>>()
                 .join(", ")
