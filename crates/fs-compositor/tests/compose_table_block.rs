@@ -1,0 +1,191 @@
+//! A table block (`table`) shows its records as the slots `columns` (one node per `cells` bind, labelled by field name) and `rows` (one
+//! node per record with the list slot `cells` of displayed values); a `list` block over the same source keeps its item children.
+//!
+//! Pattern: Example-based rows over the pure function `compose`.
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+mod compose_support;
+
+use compose_support::Case;
+use fs_compositor::compose::{BlockSupport, compose};
+use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
+use fs_core_engine_contract::{
+    BlockName, EngineCapabilities, FrameFormat, MaxSize, Node, SlotName, SlotValue,
+};
+
+const BLOCKS: [&str; 5] = ["app-window", "list", "table", "item", "text"];
+
+const RECORDS: &str = r#"
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000a001"
+title = "Buy bread"
+due = "monday"
+progress = 40
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000a002"
+title = "Call Ben"
+due = "friday"
+progress = 100
+
+[[record]]
+id = "urn:uuid:0190a000-0000-7000-8000-00000000a003"
+title = "Water plants"
+progress = 0
+"#;
+
+const DESCRIPTION: &str = r#"
+schema = 4
+kind = "frontend"
+id = "table-record"
+extends = "net.freesynergy.Tasks"
+title = "table-title"
+
+[[source]]
+elem = "source:1"
+n = 1
+contract = "tasks@>=0.0.1, <0.2.0"
+type = "Task"
+scope = "all"
+
+[[page]]
+elem = "page:main"
+page = "main"
+frame = "app-window"
+navigation = "single"
+
+[[page.place]]
+elem = "block:grid"
+at = "grid"
+block = "table"
+source = 1
+title = "table-title"
+
+[[page.place.bind]]
+elem = "bind:grid/1"
+slot = "cells"
+nth = 0
+field = "title"
+role = "display"
+
+[[page.place.bind]]
+elem = "bind:grid/2"
+slot = "cells"
+nth = 1
+field = "due"
+role = "display"
+
+[[page.place.bind]]
+elem = "bind:grid/3"
+slot = "cells"
+nth = 2
+field = "progress"
+role = "display"
+
+[[page.place]]
+elem = "block:list"
+at = "list"
+block = "list"
+source = 1
+
+[[page.place.bind]]
+elem = "bind:list/1"
+slot = "label"
+nth = 0
+field = "title"
+role = "display"
+
+[[message]]
+elem = "message:table-title"
+key = "table-title"
+lang = "en"
+text = "Tasks"
+"#;
+
+fn case() -> Case {
+    let mut case = Case::tasks();
+    let known = KnownBlocks::from_names(BLOCKS).unwrap();
+    case.description = read_description(DESCRIPTION, &known, ReadLimits::default()).unwrap();
+    case.supported = BlockSupport::from_capabilities(&EngineCapabilities {
+        blocks: BLOCKS
+            .iter()
+            .map(|b| BlockName::parse(b).unwrap())
+            .collect(),
+        max_size: MaxSize {
+            width: 4096,
+            height: 4096,
+        },
+        formats: vec![FrameFormat::Png],
+    });
+    case.forms = compose_support::forms(RECORDS);
+    case.size = compose_support::size(400, 400);
+    case
+}
+
+fn find<'a>(node: &'a Node, block: &str) -> Option<&'a Node> {
+    if node.block.as_str() == block {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find(child, block))
+}
+
+fn slot_of<'a>(node: &'a Node, name: &str) -> Option<&'a SlotValue> {
+    let name = SlotName::parse(name).unwrap();
+    node.slots
+        .iter()
+        .find(|slot| slot.name == name)
+        .map(|slot| &slot.value)
+}
+
+fn list_of<'a>(node: &'a Node, name: &str) -> &'a [Node] {
+    match slot_of(node, name) {
+        Some(SlotValue::List(items)) => items,
+        other => panic!("slot {name}: {other:?}"),
+    }
+}
+
+fn label(node: &Node) -> String {
+    match slot_of(node, "label") {
+        Some(SlotValue::Text(text)) => text.as_str().to_owned(),
+        other => panic!("label: {other:?}"),
+    }
+}
+
+#[test]
+fn a_table_shows_columns_and_rows() {
+    let composed = compose(&case().input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert!(table.children.is_empty(), "{:?}", table.children);
+    assert!(slot_of(table, "count").is_none(), "no paging slot");
+    assert!(slot_of(table, "offset").is_none(), "no paging slot");
+    let columns: Vec<String> = list_of(table, "columns").iter().map(label).collect();
+    assert_eq!(columns, ["title", "due", "progress"]);
+    let rows = list_of(table, "rows");
+    assert_eq!(rows.len(), 3);
+    let shown: Vec<Vec<String>> = rows
+        .iter()
+        .map(|row| list_of(row, "cells").iter().map(label).collect())
+        .collect();
+    assert_eq!(shown[0], ["Buy bread", "monday", "40"]);
+    assert_eq!(shown[1], ["Call Ben", "friday", "100"]);
+    assert_eq!(shown[2], ["Water plants", "", "0"]);
+}
+
+#[test]
+fn a_table_has_the_caption_of_its_title() {
+    let composed = compose(&case().input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let Some(SlotValue::Text(caption)) = slot_of(table, "caption") else {
+        panic!("no caption: {:?}", table.slots);
+    };
+    assert_eq!(caption.as_str(), "Tasks");
+}
+
+#[test]
+fn a_list_block_over_the_same_source_is_unchanged() {
+    let composed = compose(&case().input()).unwrap();
+    let list = find(&composed.scene().root, "list").expect("the list node");
+    assert_eq!(list.children.len(), 3);
+    assert!(slot_of(list, "rows").is_none(), "no rows slot on a list");
+}

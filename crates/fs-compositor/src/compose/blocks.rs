@@ -114,6 +114,10 @@ impl Build<'_> {
             node = self.record_list(node, block, records, area)?;
             return Ok(self.route_of(node, None, command));
         }
+        if self.settings.table_blocks.contains(&block.block) {
+            node = self.table_block(node, block, records, area)?;
+            return Ok(self.route_of(node, None, command));
+        }
         if block.block.as_str() == TILE_GRID {
             node = self.tile_grid(place, node, block, records, area, command.as_ref())?;
             return Ok(self.route_of(node, None, command));

@@ -1,0 +1,80 @@
+//! A block that shows its records as a table: the text slot `caption` (the block's `title` message), the list slot `columns` (one item
+//! node per bind of the slot `cells` in `nth` order, at most the field cap, with the text slot `label` = the field name) and the list slot
+//! `rows` (one item node per record, at most the item cap, each with the list slot `cells` of one node per column holding the text slot
+//! `label` = the displayed value). No item children and no paging slots.
+//!
+//! Pattern: Builder (records to the column and row lists of one node).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_engine_contract::{BlockName, Node, SlotValue};
+
+use super::build::{Build, slot, text};
+use super::layout::Rect;
+use super::record_block::{field_path, value_text};
+use super::records::Record;
+use super::refusal::ComposeRefusal;
+use super::settings::ComposeSettings;
+use crate::description::BlockPlace;
+
+/// The slot of a bind that makes a column.
+const CELLS_SLOT: &str = "cells";
+
+impl Build<'_> {
+    /// Sets the slots `caption`, `columns` and `rows` of `node` from `records`.
+    pub(super) fn table_block(
+        &mut self,
+        mut node: Node,
+        block: &BlockPlace,
+        records: &[Record],
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
+        if let Some(shown) = block.title.as_ref().and_then(|key| self.message(key)) {
+            node = node.with_slot(slot("caption")?, SlotValue::Text(text(shown, "caption")?));
+        }
+        let mut paths: Vec<(u32, &str)> = block
+            .binds
+            .iter()
+            .filter(|bind| bind.slot.as_str() == CELLS_SLOT)
+            .filter_map(|bind| field_path(bind).map(|path| (bind.nth, path)))
+            .collect();
+        paths.sort_by_key(|(nth, _)| *nth);
+        paths.truncate(self.settings.max_fields);
+        let item_block = self.settings.item_block.clone();
+        let item_block = self.named(&item_block)?;
+        let mut columns = Vec::new();
+        for (_, path) in &paths {
+            columns.push(
+                Node::new(self.id(), item_block.clone(), area.geometry()?)
+                    .with_slot(slot("label")?, SlotValue::Text(text(path, "label")?)),
+            );
+        }
+        let mut rows = Vec::new();
+        for record in records.iter().take(self.settings.max_items) {
+            let mut cells = Vec::new();
+            for (_, path) in &paths {
+                let value = value_text(record.fields.get(*path));
+                cells.push(
+                    Node::new(self.id(), item_block.clone(), area.geometry()?)
+                        .with_slot(slot("label")?, SlotValue::Text(text(&value, path)?)),
+                );
+            }
+            rows.push(
+                Node::new(self.id(), item_block.clone(), area.geometry()?)
+                    .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells)),
+            );
+        }
+        Ok(node
+            .with_slot(slot("columns")?, SlotValue::List(columns))
+            .with_slot(slot("rows")?, SlotValue::List(rows)))
+    }
+}
+
+impl ComposeSettings {
+    /// With the blocks that show their records as a table (slots `caption`, `columns`, `rows`) instead of item children. Default: `table`.
+    #[must_use]
+    pub fn with_table_blocks(mut self, blocks: Vec<BlockName>) -> Self {
+        self.table_blocks = blocks;
+        self
+    }
+}

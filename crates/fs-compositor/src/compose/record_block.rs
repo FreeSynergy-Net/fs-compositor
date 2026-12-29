@@ -34,7 +34,7 @@ pub(super) fn shown(
 }
 
 /// The displayed value of a field as text: a secret and a missing field are empty.
-fn value_text(field: Option<&Field>) -> String {
+pub(super) fn value_text(field: Option<&Field>) -> String {
     match field {
         Some(Field::Text(value)) => value.clone(),
         Some(Field::Number(number)) => number.to_string(),

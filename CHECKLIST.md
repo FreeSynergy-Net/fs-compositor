@@ -68,3 +68,5 @@ These cards belong to the crate on a later branch; it lands after `fs-core-modul
 - [ ] Localised labels of the `fields` items: a label key on binds (format change of the bind row), until then the field name is the label.
 - [ ] Checklist tick: `disabled` follows the block today (false when the block binds a command, else true with the reason); a per-record rule (done/disabled from the record) comes with the task module's end word (CUT view 2).
 - [ ] Tile grid: the number of tiles per row follows the block width today; a minimum gap and a scroll by rows are later.
+- [ ] Table blocks: localised header labels for the `columns` (a label key on the bind, as for the `fields` items)
+- [ ] Table rows: selection and press (route of a row to its record and command) are not part of the first slice

@@ -49,6 +49,7 @@ pub struct ComposeSettings {
     pub(crate) records: usize,
     pub(crate) single_record_blocks: Vec<BlockName>,
     pub(crate) record_list_blocks: Vec<BlockName>,
+    pub(crate) table_blocks: Vec<BlockName>,
     pub(crate) flag_slots: Vec<SlotName>,
     pub(crate) shared_texts: SharedTexts,
 }
@@ -106,6 +107,7 @@ impl ComposeSettings {
             .collect(),
             records: 256,
             single_record_blocks: vec![BlockName::parse("detail-page").expect("a valid name")],
+            table_blocks: vec![BlockName::parse("table").expect("a valid name")],
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
             record_list_blocks: vec![BlockName::parse("checklist").expect("a valid name")],
             shared_texts: SharedTexts::new(),
