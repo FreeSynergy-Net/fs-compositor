@@ -1,7 +1,8 @@
 //! The state of a column drag for the engine: while a head is dragged, the table node carries `drag-column` (the place of the dragged head
 //! among the column nodes), `drag-x` (the pointer, relative to the left edge of the table) and `drop-index` (the place the column would get among
 //! the columns if it were dropped now). The columns themselves stay where they are; the engine draws the title under the pointer, the drop
-//! marker and the preview from the column nodes and these three numbers.
+//! marker and the preview from the column nodes and these three numbers. While a border is dragged, the table node carries `resize-column` and
+//! `resize-width` (the width the column has now), so the engine can show the state while the pointer is down.
 //!
 //! Pattern: Value object (the three numbers) worked out from the widths of the drawn heads.
 //!
@@ -35,6 +36,28 @@ pub(super) fn drag_slots(
     heads: (&[Option<&str>], &[i32], &[u32]),
     origin: i32,
 ) -> Result<Node, ComposeRefusal> {
+    let (ids, lefts, widths) = heads;
+    if let Some(HeadGesture::Resize {
+        place: held_place,
+        field,
+        ..
+    }) = held
+    {
+        // a border drag: the column and the width it has now, so the engine can show the state while the pointer is down
+        let Some(column) = ids.iter().position(|id| *id == Some(field.as_str())) else {
+            return Ok(node);
+        };
+        if held_place != place {
+            return Ok(node);
+        }
+        let width = widths.get(column).copied().unwrap_or(0);
+        return Ok(node
+            .with_slot(
+                slot("resize-column")?,
+                SlotValue::Number(i64::try_from(column).unwrap_or(i64::MAX)),
+            )
+            .with_slot(slot("resize-width")?, SlotValue::Number(i64::from(width))));
+    }
     let Some(HeadGesture::Reorder {
         place: held_place,
         field,
@@ -43,7 +66,6 @@ pub(super) fn drag_slots(
     else {
         return Ok(node);
     };
-    let (ids, lefts, widths) = heads;
     let Some(column) = ids.iter().position(|id| *id == Some(field.as_str())) else {
         return Ok(node);
     };

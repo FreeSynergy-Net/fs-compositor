@@ -166,3 +166,21 @@ fn a_dragged_head_gives_the_engine_the_column_the_pointer_and_the_drop_place() {
 fn named_or_plain() -> Case {
     table_support::named_case()
 }
+
+#[test]
+fn a_dragged_border_gives_the_engine_the_column_and_its_width_now() {
+    let mut case = named_or_plain();
+    case.menu.head = Some(fs_core_compositor::compose::HeadGesture::Resize {
+        place: ElementId::parse(PLACE).unwrap(),
+        field: "due".to_owned(),
+        left: 0,
+        right: 100,
+        grab: 2,
+    });
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert_eq!(number(table, "resize-column"), 1, "the second column");
+    let width = i64::from(list_of(table, "columns")[1].geometry.width());
+    assert_eq!(number(table, "resize-width"), width, "the width it has now");
+    assert!(slot_of(table, "drag-column").is_none(), "no column drag");
+}
