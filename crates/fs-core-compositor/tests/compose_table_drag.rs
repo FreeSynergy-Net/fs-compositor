@@ -94,3 +94,47 @@ fn the_ghost_gets_the_raw_pointer_and_the_grab_at_every_position() {
         assert_eq!(number(table, "drag-grab"), i64::from(grab));
     }
 }
+
+/// The table of a narrow window scrolled sideways by `scrolled` pixels, a column drag of `due` held with the pointer at `x` and `grab`.
+fn scrolled_drag(scrolled: u32, x: i32, grab: i32) -> fs_core_compositor::compose::Composed {
+    let mut case = named_or_plain();
+    case.size = compose_support::size(100, 400);
+    case.menu
+        .scroll_x
+        .insert(ElementId::parse(PLACE).unwrap(), scrolled);
+    case.menu.head = Some(fs_core_compositor::compose::HeadGesture::Reorder {
+        place: ElementId::parse(PLACE).unwrap(),
+        field: "due".to_owned(),
+        at: fs_core_engine::Point { x, y: 50 },
+        grab,
+    });
+    compose(&case.input()).unwrap()
+}
+
+#[test]
+fn the_ghost_state_does_not_depend_on_the_sideways_scroll_of_the_table() {
+    for scrolled in [0, 25, 90] {
+        let composed = scrolled_drag(scrolled, 70, 12);
+        let table = find(&composed.scene().root, "table").expect("the table node");
+        let origin = i64::from(table.geometry.x());
+        assert_eq!(
+            number(table, "drag-x"),
+            70 - origin,
+            "scroll {scrolled}: the raw pointer in the window"
+        );
+        assert_eq!(number(table, "drag-grab"), 12, "scroll {scrolled}");
+        // the heads stand left of where they would without the scroll, and a press on one is measured from its drawn left edge
+        let heads = list_of(table, "columns");
+        let drawn_left = heads[1].geometry.x();
+        let point = fs_core_engine::Point {
+            x: drawn_left + 5,
+            y: heads[1].geometry.y() + 1,
+        };
+        let hit = composed.head_hit(point).expect("the second head");
+        assert_eq!(
+            hit.left, drawn_left,
+            "scroll {scrolled}: the grab is counted from the drawn edge"
+        );
+        assert_eq!(hit.field, "due");
+    }
+}
