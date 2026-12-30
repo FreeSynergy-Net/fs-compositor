@@ -16,6 +16,7 @@ mod decide;
 mod fit;
 mod input;
 mod limits;
+mod names;
 mod place;
 mod ports;
 mod present;
@@ -37,5 +38,6 @@ pub use limits::{
     CompositorLimits, QUIET_TIME_CODE_FLOOR, RING_CODE_CEILING, SUBJECTS_CODE_CEILING,
     WINDOWS_CODE_CEILING,
 };
+pub use names::CompositorNames;
 pub use ports::{Clock, DescriptionSource, Door, Moment, NonceSource, Resolved, Views};
 pub use redraw::Redrawn;
