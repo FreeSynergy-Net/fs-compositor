@@ -3,7 +3,7 @@
 //! Pattern: Table of cases – each row names one rule of the steps and proves it on the small grid of the parent rows.
 
 use super::{grid, labels};
-use crate::grid_layout::{apply, best_fit, hide, move_by, show};
+use crate::grid_layout::{apply, best_fit, best_fit_all, hide, move_by, reset, show};
 use fs_object_grid_layout::{ColumnWidth, GridLayout};
 
 #[test]
@@ -66,4 +66,27 @@ fn a_step_over_a_hidden_column_still_shows_a_change() {
         labels(&apply(&shown, &g)),
         ["Version", "Notes", "Name", "Size"]
     );
+}
+
+#[test]
+fn reset_is_the_empty_layout_with_an_empty_text() {
+    let g = grid();
+    let changed = hide(&GridLayout::default(), &g, "version");
+    assert_ne!(changed, reset());
+    assert_eq!(reset().to_text(), "");
+    assert_eq!(apply(&reset(), &g), g);
+}
+
+#[test]
+fn best_fit_of_all_columns_sets_every_measured_one_inside_its_bounds() {
+    let g = grid();
+    let got = best_fit_all(
+        &GridLayout::default(),
+        &g,
+        &[("name", 120), ("size", 5), ("nope", 90)],
+    );
+    let seen = apply(&got, &g);
+    assert_eq!(seen.columns[0].width, ColumnWidth::Fixed(120));
+    assert_eq!(seen.columns[3].width, ColumnWidth::Fixed(40));
+    assert_eq!(seen.columns[1].width, ColumnWidth::Auto);
 }

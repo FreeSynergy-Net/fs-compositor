@@ -112,6 +112,22 @@ pub fn best_fit(layout: &GridLayout, grid: &Grid, id: &str, measured: u32) -> Gr
     widen(layout, grid, id, ColumnWidth::Fixed(width))
 }
 
+/// The layout of a person after "reset the layout": the empty layout (no entry), so every column stands as the description gives it. Its text is
+/// the empty text: the host deletes the stored record of the layout when it gets an empty text (no other outcome is needed).
+#[must_use]
+pub fn reset() -> GridLayout {
+    GridLayout::default()
+}
+
+/// The layout with every drawn column of `grid` at best fit: `measured` holds the widest cell the engine measured per column id; a column without a
+/// measure is left as it was (see [`best_fit`] for the bounds).
+#[must_use]
+pub fn best_fit_all(layout: &GridLayout, grid: &Grid, measured: &[(&str, u32)]) -> GridLayout {
+    measured.iter().fold(full(layout, grid), |acc, (id, px)| {
+        best_fit(&acc, grid, id, *px)
+    })
+}
+
 /// The layout with the column `id` of `grid` given this room. A room of zero is no room: it is `Auto` (the layout text refuses a zero width).
 #[must_use]
 pub fn widen(layout: &GridLayout, grid: &Grid, id: &str, width: ColumnWidth) -> GridLayout {

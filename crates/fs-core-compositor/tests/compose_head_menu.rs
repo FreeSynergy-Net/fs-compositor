@@ -66,8 +66,8 @@ fn the_menu_is_a_check_per_field_a_divider_and_the_sorts_and_the_last_column_sta
     case.menu.head_menu = Some(menu_at(20, 60));
     let composed = compose(&case.input()).unwrap();
     let lines = entries(&composed);
-    // three fields, a divider, two sorts
-    assert_eq!(lines.len(), 6, "{} lines", lines.len());
+    // three fields, a divider, two sorts, a divider, best fit, reset
+    assert_eq!(lines.len(), 9, "{} lines", lines.len());
     assert_eq!(
         label(lines[0]),
         "title",
