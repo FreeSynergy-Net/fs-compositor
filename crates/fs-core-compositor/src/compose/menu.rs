@@ -44,6 +44,42 @@ pub struct MenuState {
     /// The divider the pointer holds right now (the index of the divider in the composed window): set by a press on a divider, kept while
     /// the pointer moves, gone with the release.
     pub drag: Option<usize>,
+    /// The layout of a grid as this window changed it (a column resized, moved, hidden or added), by place; it wins over the layout the host
+    /// handed in, until the host's layout carries the same change.
+    pub grid: std::collections::BTreeMap<ElementId, fs_object_grid_layout::GridLayout>,
+    /// What the pointer holds on a column head right now.
+    pub head: Option<HeadGesture>,
+}
+
+/// What the pointer holds on a column head: a press that may still become a sort, a border that is dragged to resize the column, or the head
+/// itself dragged to move the column.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HeadGesture {
+    /// Pressed, not moved yet: a release here sorts by the column.
+    Click {
+        /// The table.
+        place: ElementId,
+        /// The field of the column.
+        field: String,
+        /// Where the pointer went down.
+        start: fs_core_engine::Point,
+    },
+    /// The right border of the column is dragged: the column is as wide as the pointer is far from `left`.
+    Resize {
+        /// The table.
+        place: ElementId,
+        /// The field of the column.
+        field: String,
+        /// The left edge of the column.
+        left: i32,
+    },
+    /// The head is dragged: a release drops the column where the pointer is.
+    Reorder {
+        /// The table.
+        place: ElementId,
+        /// The field of the column.
+        field: String,
+    },
 }
 
 /// The column a table is sorted by: the field of the column and the order. A press on the head of the sorted column turns the order round; a press on

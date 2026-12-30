@@ -55,9 +55,11 @@ pub(crate) struct Build<'a> {
     /// The nodes of a list that does not fit, with the place that scrolls.
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
     /// The heads of the columns of the tables, with the place and the field a press sorts by.
-    pub(crate) heads: HashMap<NodeId, super::routes::Head>,
+    pub(crate) heads: HashMap<NodeId, super::pointer::Head>,
     /// The dividers between panes that a pointer can move.
-    pub(crate) dividers: Vec<super::routes::Divider>,
+    pub(crate) dividers: Vec<super::pointer::Divider>,
+    /// The tables the person can change the columns of.
+    pub(crate) tables: HashMap<ElementId, super::columns::TableFacts>,
     /// What compose left out, for the result.
     pub(crate) notes: Vec<super::note::ComposeNote>,
 }

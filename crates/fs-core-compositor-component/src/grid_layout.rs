@@ -17,7 +17,7 @@ fn position(layout: &GridLayout, id: &str) -> Option<usize> {
 /// The layout with an entry for EVERY named column of `grid`, in the order the person sees them now (the entries of the layout first, the new
 /// columns after, as [`apply`] orders them); entries of columns the grid no longer has are dropped. An action changes this full layout, so one
 /// action never moves another column.
-fn full(layout: &GridLayout, grid: &Grid) -> GridLayout {
+pub fn full(layout: &GridLayout, grid: &Grid) -> GridLayout {
     let mut columns: Vec<ColumnSetting> = Vec::new();
     for entry in &layout.columns {
         let known = grid

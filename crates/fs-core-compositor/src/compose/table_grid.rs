@@ -7,7 +7,7 @@
 
 use fs_core_compositor_component::grid::{Grid, GridColumn, GridRow, SortOrder};
 use fs_core_compositor_component::grid_layout::apply;
-use fs_object_grid_layout::{ColumnSetting, GridLayout, column_id_fine};
+use fs_object_grid_layout::{ColumnSetting, GridKey, GridLayout, column_id_fine};
 
 use super::build::Build;
 use super::grid_layouts::grid_key;
@@ -20,19 +20,29 @@ use crate::description::BlockPlace;
 const GRID_SETTING: &str = "grid";
 
 impl Build<'_> {
-    /// The layout the person set for the grid the block names (its setting `grid`): none when the block names no grid, the key does not fit, the
-    /// person set none, or the text cannot be read (a note says so, and the grid keeps the layout of its program).
-    pub(super) fn grid_layout_of(&mut self, block: &BlockPlace) -> Option<GridLayout> {
+    /// The key of the grid the block names (its setting `grid`); none when the block names no grid or the key does not fit.
+    pub(super) fn grid_key_of(&self, block: &BlockPlace) -> Option<GridKey> {
         let name = block
             .set
             .iter()
             .find(|setting| setting.name.as_str() == GRID_SETTING)?;
-        let key = grid_key(self.description, name.value.as_str())?;
+        grid_key(self.description, name.value.as_str())
+    }
+
+    /// The layout of the grid the block names: the one this window changed (by a drag), else the one the person set (`grid` setting and the
+    /// layout the host handed in). None when the block names no grid, the person set none, or the text cannot be read (a note says so, and the
+    /// grid keeps the layout of its program).
+    pub(super) fn grid_layout_of(&mut self, block: &BlockPlace) -> Option<GridLayout> {
+        let key = self.grid_key_of(block)?;
+        let element = self.current.as_ref().map(|(element, _)| element.clone());
+        if let Some(changed) = element.as_ref().and_then(|e| self.menu.grid.get(e)) {
+            return Some(changed.clone());
+        }
         let found = self.settings.grid_layouts.find(&key)?;
         if let Ok(layout) = found {
             return Some(layout);
         }
-        if let Some((element, _)) = self.current.clone() {
+        if let Some(element) = element {
             let note = ComposeNote::new(NoteCode::LayoutUnreadable, element);
             if !self.notes.contains(&note) {
                 self.notes.push(note);
@@ -135,15 +145,27 @@ impl Build<'_> {
         grid
     }
 
-    /// The grid as the person sees it: the layout applied; a field the person has not added (no entry in the layout) stays hidden.
+    /// Notes that the table at the current place can have its columns changed by the person: its key, the grid before the layout and the layout
+    /// that made it. A block that names no grid cannot.
+    pub(super) fn note_table(&mut self, block: &BlockPlace, grid: Grid, layout: GridLayout) {
+        let (Some(key), Some((element, _))) = (self.grid_key_of(block), self.current.clone())
+        else {
+            return;
+        };
+        self.tables
+            .insert(element, super::columns::TableFacts { key, grid, layout });
+    }
+
+    /// The grid as the person sees it: the layout applied; a field the person has not added (no entry in the layout) stays hidden. The layout
+    /// that made the grid (the hidden fields included) comes with it.
     pub(super) fn person_layout(
         &mut self,
         layout: Option<&GridLayout>,
         grid: Grid,
         extras: &[String],
-    ) -> Grid {
+    ) -> (Grid, GridLayout) {
         let Some(layout) = layout else {
-            return grid;
+            return (grid, GridLayout::default());
         };
         let mut effective = layout.clone();
         for extra in extras {
@@ -161,7 +183,7 @@ impl Build<'_> {
                 column.label = self.field_label(&id);
             }
         }
-        seen
+        (seen, effective)
     }
 }
 

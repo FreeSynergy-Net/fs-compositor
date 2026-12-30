@@ -14,10 +14,10 @@ use fs_object_grid_layout::ColumnWidth;
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
+use super::pointer::Head;
 use super::record_block::field_path;
 use super::records::Record;
 use super::refusal::ComposeRefusal;
-use super::routes::Head;
 use super::settings::ComposeSettings;
 use super::settings_caps::CELLS_CODE_CEILING;
 use crate::description::BlockPlace;
@@ -65,17 +65,12 @@ impl Build<'_> {
             .len()
             .min(rows_allowed(self.settings.max_items, fields.len()));
         let grid = self.table_grid(&fields, bound.len(), records, &order[..shown]);
-        let grid = self.person_layout(layout.as_ref(), grid, &extras);
+        let before = grid.clone();
+        let (grid, effective) = self.person_layout(layout.as_ref(), grid, &extras);
+        self.note_table(block, before, effective);
         let columns = self.head_nodes(&grid.columns, &item_block, area)?;
         let mut rows = Vec::new();
         for grid_row in &grid.rows {
-            let mut cells = Vec::new();
-            for value in &grid_row.cells {
-                cells.push(
-                    Node::new(self.id(), item_block.clone(), area.geometry()?)
-                        .with_slot(slot("label")?, SlotValue::Text(text(value, "cell")?)),
-                );
-            }
             // each row has its own place below the header row, as a list item has, so that an engine can hit-test it
             let offset = self
                 .settings
@@ -86,6 +81,19 @@ impl Build<'_> {
                 height: self.settings.item_height,
                 ..area
             };
+            // a cell stands under the head of its column: the same left edge and width, the height of the row
+            let mut cells = Vec::new();
+            for (value, head) in grid_row.cells.iter().zip(&columns) {
+                let cell = Rect {
+                    x: head.geometry.x(),
+                    width: head.geometry.width(),
+                    ..place
+                };
+                cells.push(
+                    Node::new(self.id(), item_block.clone(), cell.geometry()?)
+                        .with_slot(slot("label")?, SlotValue::Text(text(value, "cell")?)),
+                );
+            }
             let mut row = Node::new(self.id(), item_block.clone(), place.geometry()?)
                 .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells));
             // a row that shows a record is an item like a list item: a press on it selects the record (the engine reports the row node)

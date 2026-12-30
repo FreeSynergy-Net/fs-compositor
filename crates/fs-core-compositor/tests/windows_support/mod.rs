@@ -41,7 +41,7 @@ pub type TestCompositor = Compositor<TestPorts>;
 pub type TestView = StampedView<TestPorts>;
 
 /// The blocks the fake engine says it can draw in these tests (the frames, the container words and the item block).
-pub const DRAWN_BLOCKS: [&str; 13] = [
+pub const DRAWN_BLOCKS: [&str; 14] = [
     "menu-bar",
     "menu-entry",
     "workbench",
@@ -55,6 +55,7 @@ pub const DRAWN_BLOCKS: [&str; 13] = [
     "list",
     "form-field",
     "text",
+    "table",
 ];
 
 /// The fakes a test may want to steer or read after the compositor is built.

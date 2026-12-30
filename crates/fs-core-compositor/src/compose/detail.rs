@@ -141,8 +141,8 @@ impl Build<'_> {
         if side_width == 0 {
             return;
         }
-        self.dividers.push(super::routes::Divider {
-            kind: super::routes::DividerKind::Side {
+        self.dividers.push(super::pointer::Divider {
+            kind: super::pointer::DividerKind::Side {
                 origin: area.x,
                 most: area.width / 2,
             },

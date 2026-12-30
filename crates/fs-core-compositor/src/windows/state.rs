@@ -8,9 +8,11 @@
 
 use fs_core_compositor_contract::{EngineRefusal, WindowRef};
 use fs_core_value::Reference;
+use fs_object_grid_layout::GridKey;
 
 use super::actor::Actor;
 use super::compositor::{Ports, StampedView};
+use super::decide::HeadStep;
 use super::present::Commit;
 use crate::compose::{Resized, SortChoice};
 use crate::description::ElementId;
@@ -179,5 +181,44 @@ impl<P: Ports> StampedView<P> {
         };
         let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    /// One step of the pointer on a column head: what it holds now, the layout it made (the window is drawn with it, and the host is told on the
+    /// release) and the sort a click made. Returns the key and the text of the layout when the host is to be told.
+    pub(super) fn set_head(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        step: HeadStep,
+    ) -> Result<Option<(GridKey, String)>, EngineRefusal> {
+        let (state, surface, marked, told) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            let before = (owned.menu.grid.clone(), owned.menu.sort.clone());
+            owned.menu.head = step.gesture;
+            let mut told = None;
+            if let Some(change) = step.change {
+                if step.emit {
+                    told = Some((change.key.clone(), change.layout.to_text()));
+                }
+                owned.menu.grid.insert(change.place, change.layout);
+            }
+            if let Some((place, choice)) = step.sort {
+                owned.menu.sort.insert(place, choice);
+            }
+            if before == (owned.menu.grid.clone(), owned.menu.sort.clone()) {
+                return Ok(told);
+            }
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+                told,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)?;
+        Ok(told)
     }
 }

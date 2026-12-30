@@ -129,6 +129,14 @@ pub enum InputOutcome {
     HandedOff(ActionRequest),
     /// The input belonged to the trusted layer; the compositor took it.
     Trusted(CompositorEvent),
+    /// The person changed the columns of a grid (resized, moved) and let go: the key of the grid and the text of the whole layout, for the host to
+    /// write to the record of the person (`GridLayout::to_text`); the window is already drawn with it.
+    GridLayoutChanged {
+        /// The key of the grid.
+        key: fs_object_grid_layout::GridKey,
+        /// The text of the whole layout now.
+        text: String,
+    },
     /// Nothing happened (the input hit nothing, or a node without a command, or a gesture that is not a press).
     Ignored,
 }

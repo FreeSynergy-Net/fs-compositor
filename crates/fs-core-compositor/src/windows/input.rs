@@ -74,6 +74,7 @@ impl<P: Ports> StampedView<P> {
             let scroll_now = owned.menu.scroll.clone();
             let sort_now = owned.menu.sort.clone();
             let drag_now = owned.menu.drag;
+            let head_now = owned.menu.head.clone();
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -90,6 +91,7 @@ impl<P: Ports> StampedView<P> {
                 selection: selection_now.as_ref(),
                 sort: &sort_now,
                 drag: drag_now,
+                head: head_now.as_ref(),
                 window,
             };
             let pointer = pointer_next(&drawn.composed, &raw.gesture, &local);
@@ -163,6 +165,11 @@ impl<P: Ports> StampedView<P> {
                 self.set_scroll(subject, actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
             }
+            Next::Head(step) => Ok(self
+                .set_head(subject, actor, window, *step)?
+                .map_or(InputOutcome::Ignored, |(key, text)| {
+                    InputOutcome::GridLayoutChanged { key, text }
+                })),
             Next::Resize(resized, drag) => {
                 self.set_resize(subject, actor, window, resized, drag)?;
                 Ok(InputOutcome::Ignored)

@@ -11,8 +11,8 @@
 
 use super::build::Build;
 use super::layout::Rect;
+use super::pointer::{Divider, DividerKind};
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
-use super::routes::{Divider, DividerKind};
 use crate::description::{ElementId, FramePlace, Setting};
 
 fn find<'a>(set: &'a [Setting], name: &str) -> Option<&'a str> {
