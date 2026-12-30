@@ -18,6 +18,7 @@ fn the_catalog_has_exactly_the_first_light_and_the_case_blocks() {
             "board-card",
             "board-column",
             "checklist",
+            "code-editor",
             "detail-page",
             "empty-state",
             "form-field",
