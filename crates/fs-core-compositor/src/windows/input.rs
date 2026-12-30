@@ -77,6 +77,7 @@ impl<P: Ports> StampedView<P> {
             let sort_now = owned.menu.sort.clone();
             let drag_now = owned.menu.drag;
             let head_now = owned.menu.head.clone();
+            let head_menu_now = owned.menu.head_menu.is_some();
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -94,12 +95,15 @@ impl<P: Ports> StampedView<P> {
                 sort: &sort_now,
                 drag: drag_now,
                 head: head_now.as_ref(),
+                head_menu: head_menu_now,
                 window,
             };
             let pointer = pointer_next(&drawn.composed, &raw.gesture, &local);
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
                 || matches!(&raw.gesture, Gesture::Key { key, .. } if key.as_str() == "escape");
-            if menu_open && closes {
+            if head_menu_now && closes {
+                Next::HeadMenu(None)
+            } else if menu_open && closes {
                 Next::Open(Vec::new())
             } else {
                 match route_input(drawn.composed.scene(), raw) {
@@ -176,6 +180,17 @@ impl<P: Ports> StampedView<P> {
             Next::Scroll(place, first) => {
                 self.set_scroll(subject, actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
+            }
+            Next::HeadMenu(menu) => {
+                self.set_head_menu(subject, actor, window, menu)?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::HeadLine(step) => {
+                let told = self.set_head(subject, actor, window, *step)?;
+                self.set_head_menu(subject, actor, window, None)?;
+                Ok(told.map_or(InputOutcome::Ignored, |(key, text)| {
+                    InputOutcome::GridLayoutChanged { key, text }
+                }))
             }
             Next::Fit(ask) => Ok(self
                 .fit_column(subject, actor, window, &ask)?

@@ -56,6 +56,8 @@ pub(crate) struct Build<'a> {
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
     /// The heads of the columns of the tables, with the place and the field a press sorts by.
     pub(crate) heads: HashMap<NodeId, super::pointer::Head>,
+    /// The lines of the open head menu.
+    pub(crate) head_lines: Vec<super::head_menu::HeadLine>,
     /// The dividers between panes that a pointer can move.
     pub(crate) dividers: Vec<super::pointer::Divider>,
     /// The tables the person can change the columns of.

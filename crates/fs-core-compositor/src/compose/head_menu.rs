@@ -1,0 +1,161 @@
+//! The menu of a column head (a right click on it): the lines "hide this column", "sort ascending", "sort descending" and one line "add
+//! column <field>" for every field of the table that is not drawn. The window keeps which head the menu stands at ([`HeadMenu`]); compose
+//! draws its lines as menu entries at the pointer and notes, privately, what a press on each line does ([`HeadAction`]) and where it is.
+//!
+//! Pattern: Command (a line is one action over a column) built by a Builder walk over the table facts.
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_engine::{MENU_ENTRY, Node, Point, SlotValue};
+
+use super::build::{Build, slot, text};
+use super::layout::Rect;
+use super::menu::SortChoice;
+use super::refusal::ComposeRefusal;
+use super::routes::Composed;
+use crate::description::ElementId;
+
+/// The head a menu stands at: the table, the field of the column and where the pointer was.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeadMenu {
+    /// The table.
+    pub place: ElementId,
+    /// The field of the column.
+    pub field: String,
+    /// Where the menu opens (the pointer).
+    pub at: Point,
+}
+
+/// What a press on a line of the head menu does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HeadAction {
+    /// The column is hidden.
+    Hide(ElementId, String),
+    /// The column of a field that was not drawn is added.
+    Show(ElementId, String),
+    /// The table is sorted by the column.
+    Sort(ElementId, SortChoice),
+}
+
+/// One line of the head menu as the window drew it: what a press does and where the line is (left, top, width, height).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct HeadLine {
+    pub(crate) action: HeadAction,
+    pub(crate) rect: (i32, i32, u32, u32),
+}
+
+impl Build<'_> {
+    /// The lines of the head menu as menu entry nodes, one row each below the pointer; none when no menu is open or its table is gone (a
+    /// layout changed under it).
+    pub(crate) fn head_menu_nodes(&mut self) -> Result<Vec<Node>, ComposeRefusal> {
+        let Some(menu) = self.menu.head_menu.clone() else {
+            return Ok(Vec::new());
+        };
+        let Some(facts) = self.tables.get(&menu.place) else {
+            return Ok(Vec::new());
+        };
+        let shown: Vec<&str> = self
+            .heads
+            .values()
+            .filter(|head| head.place == menu.place)
+            .map(|head| head.field.as_str())
+            .collect();
+        let mut lines: Vec<(String, HeadAction)> = vec![
+            (
+                self.head_word("head-menu-hide"),
+                HeadAction::Hide(menu.place.clone(), menu.field.clone()),
+            ),
+            (
+                self.head_word("head-menu-sort-ascending"),
+                HeadAction::Sort(
+                    menu.place.clone(),
+                    SortChoice {
+                        field: menu.field.clone(),
+                        descending: false,
+                    },
+                ),
+            ),
+            (
+                self.head_word("head-menu-sort-descending"),
+                HeadAction::Sort(
+                    menu.place.clone(),
+                    SortChoice {
+                        field: menu.field.clone(),
+                        descending: true,
+                    },
+                ),
+            ),
+        ];
+        let add = self.head_word("head-menu-add");
+        for id in facts
+            .grid
+            .columns
+            .iter()
+            .filter_map(fs_core_compositor_component::grid::GridColumn::layout_id)
+            .filter(|id| !shown.contains(id))
+            .take(self.settings.max_fields)
+        {
+            lines.push((
+                format!("{add} {id}"),
+                HeadAction::Show(menu.place.clone(), id.to_owned()),
+            ));
+        }
+        let block = fs_core_engine::BlockName::parse(MENU_ENTRY).expect("a valid block name");
+        let block = self.named(&block)?;
+        let mut nodes = Vec::new();
+        for (index, (label, action)) in lines.into_iter().enumerate() {
+            let rows = u32::try_from(index).unwrap_or(u32::MAX);
+            let at = Rect {
+                x: menu.at.x,
+                y: menu.at.y.saturating_add(
+                    i32::try_from(self.settings.menu_height.saturating_mul(rows))
+                        .unwrap_or(i32::MAX),
+                ),
+                width: self.settings.menu_panel_width,
+                height: self.settings.menu_height,
+            };
+            let node = Node::new(self.id(), block.clone(), at.geometry()?)
+                .with_slot(slot("label")?, SlotValue::Text(text(&label, "label")?));
+            self.menu_nodes.insert(node.id);
+            self.head_lines.push(HeadLine {
+                action,
+                rect: (at.x, at.y, at.width, at.height),
+            });
+            nodes.push(node);
+        }
+        Ok(nodes)
+    }
+
+    /// The text of a line word: the shared text, else the key itself (never blank).
+    fn head_word(&self, key: &str) -> String {
+        crate::description::Name::parse(key)
+            .and_then(|name| {
+                self.settings
+                    .shared_texts
+                    .lookup(&name, &self.settings.language)
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| key.to_owned())
+    }
+}
+
+impl Composed {
+    /// The line of the open head menu under the point, if any.
+    #[must_use]
+    pub fn head_line_at(&self, point: Point) -> Option<HeadAction> {
+        self.head_lines.iter().find_map(|line| {
+            let (x, y, width, height) = line.rect;
+            let inside = point.x >= x
+                && point.y >= y
+                && i64::from(point.x) < i64::from(x) + i64::from(width)
+                && i64::from(point.y) < i64::from(y) + i64::from(height);
+            inside.then(|| line.action.clone())
+        })
+    }
+
+    /// Whether a head menu is drawn.
+    #[must_use]
+    pub fn head_menu_open(&self) -> bool {
+        !self.head_lines.is_empty()
+    }
+}

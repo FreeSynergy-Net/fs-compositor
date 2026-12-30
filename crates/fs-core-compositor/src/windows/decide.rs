@@ -11,7 +11,8 @@ use fs_core_engine::{BlockName, Gesture, Node, NodeId, Point, Scene};
 use fs_core_value::Reference;
 
 use super::action::{ActionRequest, ActionTarget};
-use crate::compose::{Composed, HeadGesture, LayoutChange, Resized, SortChoice};
+use super::head::{HeadStep, head_move, head_release, step};
+use crate::compose::{Composed, HeadGesture, Resized, SortChoice};
 use crate::description::ElementId;
 
 /// What one input comes to, decided under the lock and done after it.
@@ -25,6 +26,10 @@ pub(super) enum Next {
     Deselect,
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
+    /// The head menu opens (or closes: none); only the window state changes.
+    HeadMenu(Option<crate::compose::HeadMenu>),
+    /// A line of the head menu was pressed: what it made, and the menu closes.
+    HeadLine(Box<super::head::HeadStep>),
     /// A column is fitted to its widest text (the engine measures).
     Fit(Box<super::fit::FitAsk>),
     /// A table scrolls sideways: its place and how many pixels it is moved left.
@@ -39,20 +44,6 @@ pub(super) enum Next {
     Hand(Box<ActionRequest>, bool, Option<Reference>),
 }
 
-/// What one step of the pointer on a column head comes to.
-pub(super) struct HeadStep {
-    /// What the pointer holds on a head from now on (none after the release).
-    pub(super) gesture: Option<HeadGesture>,
-    /// The layout the step made (a column resized or moved).
-    pub(super) change: Option<LayoutChange>,
-    /// Whether the host is told the new layout (the release), not only the window drawn with it (the moves).
-    pub(super) emit: bool,
-    /// The sort a click on a head made.
-    pub(super) sort: Option<(ElementId, SortChoice)>,
-    /// The pointer lost the window (the focus went) while it held a head or a divider: what the drag changed is given back, nothing is told.
-    pub(super) abort: bool,
-}
-
 /// The window-local facts an input is decided with.
 pub(super) struct Local<'a> {
     pub(super) open: &'a [ElementId],
@@ -61,6 +52,8 @@ pub(super) struct Local<'a> {
     pub(super) sort: &'a std::collections::BTreeMap<ElementId, SortChoice>,
     pub(super) drag: Option<usize>,
     pub(super) head: Option<&'a HeadGesture>,
+    /// The head menu is open.
+    pub(super) head_menu: bool,
     pub(super) window: WindowRef,
 }
 
@@ -140,19 +133,6 @@ pub(super) fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -
     }
 }
 
-/// The part of a drag that moves a head before a release counts as a click: a few pixels.
-const CLICK_SLOP: i32 = 4;
-
-fn step(gesture: Option<HeadGesture>) -> Next {
-    Next::Head(Box::new(HeadStep {
-        gesture,
-        change: None,
-        emit: false,
-        sort: None,
-        abort: false,
-    }))
-}
-
 /// What a pointer gesture comes to over the composed window by its position alone: a press on a divider takes hold of it, the moves and the
 /// release that follow drag it; a press on a column head takes hold of the head (a release without a move sorts, a drag of its border resizes the
 /// column, a drag of the head moves it). None when the gesture is none of these (the node the engine found decides). The compositor does this
@@ -164,6 +144,15 @@ pub(super) fn pointer_next(
 ) -> Option<Next> {
     if let Some(next) = super::fit::fit_next(composed, gesture) {
         return Some(next);
+    }
+    match gesture {
+        Gesture::ContextRequest(point) => {
+            return Some(super::head_menu::context_next(composed, *point));
+        }
+        Gesture::Press(point) if local.head_menu => {
+            return Some(super::head_menu::press_next(composed, *point));
+        }
+        _ => {}
     }
     let grab = |index: usize, point: Point, release: bool| {
         Next::Resize(composed.resized(index, point), (!release).then_some(index))
@@ -219,58 +208,6 @@ pub(super) fn pointer_next(
             .map(|held| head_release(composed, held, *point, local)),
         _ => None,
     }
-}
-
-/// The pointer moved while it holds a head.
-fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -> Next {
-    match held {
-        HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
-            Next::Head(Box::new(HeadStep {
-                gesture: Some(held.clone()),
-                change: composed.resized_layout(place, field, pixels),
-                emit: false,
-                sort: None,
-                abort: false,
-            }))
-        }
-        HeadGesture::Click {
-            place,
-            field,
-            start,
-        } if (point.x - start.x).abs() >= CLICK_SLOP || (point.y - start.y).abs() >= CLICK_SLOP => {
-            step(Some(HeadGesture::Reorder {
-                place: place.clone(),
-                field: field.clone(),
-            }))
-        }
-        _ => step(Some(held.clone())),
-    }
-}
-
-/// The pointer went up while it holds a head: a click sorts, a resize and a move end and tell the host the new layout.
-fn head_release(composed: &Composed, held: &HeadGesture, point: Point, local: &Local<'_>) -> Next {
-    let mut done = HeadStep {
-        gesture: None,
-        change: None,
-        emit: true,
-        sort: None,
-        abort: false,
-    };
-    match held {
-        HeadGesture::Click { place, field, .. } => {
-            let choice = SortChoice::after_press(local.sort.get(place), field);
-            done.sort = Some((place.clone(), choice));
-        }
-        HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
-            done.change = composed.resized_layout(place, field, pixels);
-        }
-        HeadGesture::Reorder { place, field } => {
-            done.change = composed.reordered_layout(place, field, point);
-        }
-    }
-    Next::Head(Box::new(done))
 }
 
 /// A key nobody typed with: a window shortcut when a menu line has it, else Tab and Shift+Tab move the focus.

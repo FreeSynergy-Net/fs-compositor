@@ -149,11 +149,13 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         items: HashMap::new(),
         scrolls: HashMap::new(),
         heads: HashMap::new(),
+        head_lines: Vec::new(),
         dividers: Vec::new(),
         tables: HashMap::new(),
         notes: Vec::new(),
     };
-    let root = build.page(page.frame.word(), page.navigation, &page.places, area)?;
+    let mut root = build.page(page.frame.word(), page.navigation, &page.places, area)?;
+    root.children.extend(build.head_menu_nodes()?);
     let scene = Scene::new(settings.look.clone(), root, trusted);
     scene.check().map_err(|refusal| {
         refuse(
@@ -174,6 +176,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
             items: build.items,
             scrolls: build.scrolls,
             heads: build.heads,
+            head_lines: build.head_lines,
             dividers: build.dividers,
             tables: build.tables,
             notes: build.notes,

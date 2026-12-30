@@ -12,7 +12,7 @@ use fs_object_grid_layout::GridKey;
 
 use super::actor::Actor;
 use super::compositor::{Ports, StampedView};
-use super::decide::HeadStep;
+use super::head::HeadStep;
 use super::present::Commit;
 use crate::compose::{HeadGesture, Resized, SortChoice};
 use crate::description::ElementId;

@@ -14,6 +14,8 @@ mod compositor;
 mod connection;
 mod decide;
 mod fit;
+mod head;
+mod head_menu;
 mod input;
 mod limits;
 mod names;

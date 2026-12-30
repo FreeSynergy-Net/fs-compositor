@@ -12,7 +12,8 @@ use fs_object_grid_layout::GridKey;
 use super::actor::Actor;
 use super::compositor::{Ports, StampedView};
 use super::connection::Drawer;
-use super::decide::{HeadStep, Next};
+use super::decide::Next;
+use super::head::HeadStep;
 use crate::compose::Composed;
 use crate::description::ElementId;
 

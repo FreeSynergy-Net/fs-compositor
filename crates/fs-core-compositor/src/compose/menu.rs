@@ -53,6 +53,9 @@ pub struct MenuState {
     pub head: Option<HeadGesture>,
     /// The layout of the table a resize drag started on, as the window had it before the drag (none: the host's), so that a drag that ends without
     /// a release (the focus is lost) can give it back.
+    pub head_menu: Option<super::head_menu::HeadMenu>,
+    /// The layout of the table a resize drag started on, as the window had it before the drag (none: the host's), so that a drag that ends without
+    /// a release (the focus is lost) can give it back.
     pub held_layout: Option<(ElementId, Option<fs_object_grid_layout::GridLayout>)>,
 }
 

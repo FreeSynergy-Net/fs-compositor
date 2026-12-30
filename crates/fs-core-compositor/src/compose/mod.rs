@@ -17,6 +17,7 @@ mod detail;
 mod face;
 mod flow_frame;
 mod grid_layouts;
+mod head_menu;
 mod keys;
 pub(crate) use keys::{gesture_name, typing_takes};
 mod columns;
@@ -49,6 +50,7 @@ mod tile_grid;
 
 pub use columns::{HeadHit, LayoutChange};
 pub use face::ProgramIdentity;
+pub use head_menu::{HeadAction, HeadMenu};
 pub use live::{LiveTexts, view_names};
 pub use menu::{HeadGesture, MenuState, SortChoice};
 pub use note::{ComposeNote, NoteCode};
