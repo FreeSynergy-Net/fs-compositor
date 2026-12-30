@@ -12,11 +12,11 @@ use fs_core_compositor_component::grid_head_menu::{HeadMenuEntry, HeadMenuWords,
 use fs_core_engine::{MENU_ENTRY, Node, NodeState, Point, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
-use super::copy_cells::CopyScope;
 use super::layout::Rect;
 use super::menu::SortChoice;
 use super::refusal::ComposeRefusal;
 use crate::description::ElementId;
+use fs_core_compositor_component::grid_copy_menu::CopyKind;
 
 /// The head a menu stands at: the table, the field of the column and where the pointer was.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub enum HeadAction {
     /// Every drawn column of the table becomes as wide as its widest text.
     BestFit(ElementId),
     /// The text of the cell, its row or its column goes to the clipboard (a person's press only).
-    Copy(ElementId, String, String, CopyScope),
+    Copy(ElementId, String, String, CopyKind),
     /// The check of the last drawn column: pressing it changes nothing and the menu stays as it is.
     Locked,
     /// The layout of the person for the table is given up: every column stands as the description gives it.

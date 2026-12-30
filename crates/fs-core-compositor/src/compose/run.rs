@@ -109,6 +109,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         description: input.description,
         supported: input.supported,
         settings,
+        person: input.actor == ActorKind::Starter,
         records: &by_source,
         partial: read.partial,
         labels: &labels,

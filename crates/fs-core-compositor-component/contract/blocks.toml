@@ -83,6 +83,8 @@ accepts = [
   { slot = "drag-x", kind = "value" },
   { slot = "drag-grab", kind = "value" },
   { slot = "drop-index", kind = "value" },
+  # The copy entry of the place of a right click (a head = the column, a row = the row, a cell = the cell), added by the compositor to the menu of that place: an entry node carries its words `label` (a text object, translatable), the text `entry` (`copy-column`, `copy-row` or `copy-cell`) and, when the list is cut, the text `note` ("shown lines only": the copy holds only the lines the grid shows now). Copy only, never paste; the text is made from the composed values only (a tab between cells, a newline per row, secret cells never, one checker for the cells); no entry for an AI or machine seat. The clipboard write is an engine port, not a slot. DECLARED, FILLED BY NOBODY YET: the compositor draws the cell menu as root-level menu-entry nodes at the pointer (like the head menu) and does not put this slot on the grid node; the slot is reserved for a program-bound menu. Optional; an engine that does not know it ignores it.
+  { slot = "copy-entries", kind = "records", repeat = 3 },
   # While a head is dragged, the gap the column would fill (the columns open it between the two under the dragged one): `gap-x` is its left edge relative to the grid node (logical pixels, the left edges of the other columns counted without the dragged one), `gap-width` the width of the dragged column. The place is decided by the MIDDLE of the dragged column (the pointer minus where the head was grabbed), so a column leads the pointer in the direction it moves and the drop place is never one column off.
   { slot = "gap-x", kind = "value" },
   { slot = "gap-width", kind = "value" },

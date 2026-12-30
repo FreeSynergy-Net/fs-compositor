@@ -33,7 +33,7 @@ pub(super) enum Next {
     /// The line "best fit" of the head menu: every drawn column of the table is fitted (the engine measures), and the menu closes.
     FitAll(ElementId),
     /// A copy line of the menu of a cell was pressed: the table, the row, the field and what is copied; the menu closes.
-    Copy(ElementId, String, String, crate::compose::CopyScope),
+    Copy(ElementId, String, String, crate::compose::CopyKind),
     /// A column is fitted to its widest text (the engine measures).
     Fit(Box<super::fit::FitAsk>),
     /// A table scrolls sideways: its place and how many pixels it is moved left.

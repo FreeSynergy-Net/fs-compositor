@@ -14,17 +14,7 @@ use super::columns::TableFacts;
 use super::records::Record;
 use super::routes::Composed;
 use crate::description::ElementId;
-
-/// What a copy takes from a table.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CopyScope {
-    /// The one cell under the pointer.
-    Cell,
-    /// Every cell of its row, the columns in the order drawn.
-    Row,
-    /// Every cell of its column, the rows in the order drawn.
-    Column,
-}
+use fs_core_compositor_component::grid_copy_menu::CopyKind;
 
 /// The cell a pointer is on: the table, the key of the row and the field of the column.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,7 +55,7 @@ impl Composed {
         place: &ElementId,
         row: &str,
         field: &str,
-        scope: CopyScope,
+        scope: CopyKind,
     ) -> Option<String> {
         self.tables.get(place)?.copy_text(row, field, scope)
     }
@@ -73,7 +63,7 @@ impl Composed {
 
 impl TableFacts {
     /// The text of a copy of the cell of row `row` and field `field`, its whole row or its whole column (see [`Composed::copy_text`]).
-    pub(crate) fn copy_text(&self, row: &str, field: &str, scope: CopyScope) -> Option<String> {
+    pub(crate) fn copy_text(&self, row: &str, field: &str, scope: CopyKind) -> Option<String> {
         let seen = grid_layout::apply(&self.layout, &self.grid);
         let at = seen
             .columns
@@ -91,11 +81,11 @@ impl TableFacts {
                 .flatten()
         };
         let rows: Vec<Vec<Option<String>>> = match scope {
-            CopyScope::Cell => {
+            CopyKind::Cell => {
                 let found = seen.rows.iter().find(|r| r.key == row)?;
                 vec![vec![cell(&found.cells, at)]]
             }
-            CopyScope::Row => {
+            CopyKind::Row => {
                 let found = seen.rows.iter().find(|r| r.key == row)?;
                 vec![
                     (0..seen.columns.len())
@@ -103,7 +93,7 @@ impl TableFacts {
                         .collect(),
                 ]
             }
-            CopyScope::Column => {
+            CopyKind::Column => {
                 // the title of the column is the first line, so a pasted column says what it holds
                 let title = seen.columns.get(at).map(|column| column.label.clone());
                 std::iter::once(vec![title])
@@ -115,7 +105,7 @@ impl TableFacts {
         // a column copy with every cell left out (a secret column) is only its title: nothing to copy
         let empty = !rows
             .iter()
-            .skip(usize::from(scope == CopyScope::Column))
+            .skip(usize::from(scope == CopyKind::Column))
             .flatten()
             .any(Option::is_some);
         (!text.is_empty() && !empty).then_some(text)

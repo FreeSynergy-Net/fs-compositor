@@ -28,6 +28,8 @@ pub(crate) struct Build<'a> {
     pub(crate) description: &'a Description,
     pub(crate) supported: &'a BlockSupport,
     pub(crate) settings: &'a ComposeSettings,
+    /// A person acts in the window (an AI or machine seat gets no copy entries).
+    pub(crate) person: bool,
     /// The records by source, at index source number - 1.
     pub(crate) records: &'a [Vec<Record>],
     /// The host says some data is hidden from the records (the places `partial` show).

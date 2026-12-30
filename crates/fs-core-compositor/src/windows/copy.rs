@@ -12,7 +12,7 @@ use fs_core_engine::ClipText;
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
 use super::connection::Drawer;
-use crate::compose::CopyScope;
+use crate::compose::CopyKind;
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -29,7 +29,7 @@ impl<P: Ports> StampedView<P> {
         subject: &fs_core_compositor_contract::ActorRef,
         actor: &Actor,
         window: WindowRef,
-        (place, row, field, scope): (&ElementId, &str, &str, CopyScope),
+        (place, row, field, scope): (&ElementId, &str, &str, CopyKind),
     ) -> Result<Option<String>, EngineRefusal> {
         if actor.kind() != ActorKind::Starter {
             return Err(refuse(EngineCode::ActorMismatch));

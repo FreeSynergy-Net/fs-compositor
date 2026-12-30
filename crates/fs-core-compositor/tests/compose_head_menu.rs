@@ -167,3 +167,18 @@ fn the_copy_menu_of_a_cut_table_says_that_only_the_shown_lines_are_copied() {
         "three records, two composed"
     );
 }
+
+#[test]
+fn a_machine_seat_gets_no_copy_menu_and_a_person_gets_the_three_lines() {
+    let lines = |ai: bool| {
+        let mut case = menu_case();
+        case.ai = ai;
+        let mut menu = menu_at(10, 10);
+        menu.row = Some("0".to_owned());
+        case.menu.head_menu = Some(menu);
+        let composed = compose(&case.input()).unwrap();
+        entries(&composed).len()
+    };
+    assert_eq!(lines(false), 3);
+    assert_eq!(lines(true), 0);
+}

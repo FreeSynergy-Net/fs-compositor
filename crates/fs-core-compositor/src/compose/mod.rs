@@ -54,8 +54,9 @@ mod table_scroll;
 mod tile_grid;
 
 pub use columns::{HeadHit, LayoutChange};
-pub use copy_cells::{CellHit, CopyScope};
+pub use copy_cells::CellHit;
 pub use face::ProgramIdentity;
+pub use fs_core_compositor_component::grid_copy_menu::CopyKind;
 pub use head_menu::{HeadAction, HeadMenu};
 pub use live::{LiveTexts, view_names};
 pub use menu::{HeadGesture, MenuState, SortChoice};
