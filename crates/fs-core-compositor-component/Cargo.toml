@@ -1,0 +1,13 @@
+[package]
+name = "fs-core-compositor-component"
+description = "FreeSynergy component: the engine-free description of the building blocks a frontend names (first light: empty-state, form-field, select, table, detail-page, grid); no toolkit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "1"

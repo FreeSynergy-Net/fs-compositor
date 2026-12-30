@@ -1,0 +1,25 @@
+[package]
+name = "fs-core-compositor-object-link"
+description = "The sources port of the FreeSynergy display over the object host: the records of the forms of a module are read through the door-verified call of the window's person, read only and bounded (the host, the door and the runtime are behind two small ports)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[dependencies]
+# The port this crate implements.
+fs-core-compositor-sources = { path = "../fs-core-compositor-sources", version = "0.1.0" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+# The records go to the compositor as TOML pages; the writer is a real TOML writer, never text pasted together.
+toml = { version = "1", default-features = false, features = ["std", "display", "serde"] }
+
+[dev-dependencies]
+fs-core-code = { version = "0.4.0", registry = "freesynergy" }
+# The tests read a page back (parse); the crate itself only writes.
+toml = { version = "1", default-features = false, features = ["std", "parse", "display", "serde"] }

@@ -1,0 +1,34 @@
+[package]
+name = "fs-core-compositor"
+description = "The FreeSynergy compositor: plan, records, window, compose, actions. First part: the typed model and the one reader of a frontend description (read only)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[dependencies]
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-core-code = { version = "0.4.0", registry = "freesynergy" }
+# The entry contract the window table implements.
+fs-core-compositor-contract = { path = "../fs-core-compositor-contract", version = "0.1.0" }
+# Typed names only (BlockName, SlotName) of the ONE engine contract; no draw port is used here.
+fs-core-engine = { version = "0.1.0", registry = "freesynergy" }
+# The grid and its layout (a person's columns); no toolkit, data only.
+fs-core-compositor-component = { path = "../fs-core-compositor-component", version = "0.1.0" }
+# The sources port: window ids, forms and the one read entry.
+fs-core-compositor-sources = { path = "../fs-core-compositor-sources", version = "0.1.0" }
+# The ONE table of the keys the trusted layer and the consent prompt keep (owned by the door): a menu shortcut that names one is refused.
+fs-core-door-keys = { version = "0.1.0", registry = "freesynergy" }
+# The ONE reader of the shortcut notation (aria-keyshortcuts text plus Primary).
+fs-object-shortcut = { version = "0.1.0", registry = "freesynergy" }
+# The one TOML parser of the reader; parse only (its `Value` tree needs the `serde` feature of the parser crate; no serde code of our own).
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+
+[dev-dependencies]
+# The recording draw engine (a fake of the engine draw contract).
+fs-core-engine-kit = { version = "0.1.0", registry = "freesynergy" }
+# The fakes of the ports (the kit depends on this crate for `Description`; a cycle through dev-dependencies only).
+fs-core-compositor-kit = { path = "../fs-core-compositor-kit", version = "0.1.0" }

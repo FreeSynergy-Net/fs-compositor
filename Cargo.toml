@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/fs-compositor-component",
-    "crates/fs-compositor-contract",
-    "crates/fs-compositor-sources",
-    "crates/fs-compositor-object-link",
-    "crates/fs-compositor-kit",
-    "crates/fs-compositor",
+    "crates/fs-core-compositor-component",
+    "crates/fs-core-compositor-contract",
+    "crates/fs-core-compositor-sources",
+    "crates/fs-core-compositor-object-link",
+    "crates/fs-core-compositor-kit",
+    "crates/fs-core-compositor",
 ]
 
 [workspace.package]
@@ -14,7 +14,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
-repository = "https://github.com/FreeSynergy-Net/fs-compositor"
+repository = "https://github.com/FreeSynergy-Net/fs-core-compositor"
 # The floor of the whole release line (data/msrv.toml of fs-tool-release).
 rust-version = "1.95"
 # ADR 0041: keep debug output small
