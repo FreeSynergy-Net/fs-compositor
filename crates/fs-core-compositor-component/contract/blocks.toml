@@ -65,7 +65,7 @@ variants = ["display"]
 # number `rank` (its place among the sorted columns, shown only when more than one is sorted) and the number `width` (fixed logical pixels) or the number `share` (a weight of the room the fixed columns leave over; `width` wins), and the text `id` (the stable name of the column in a person's layout).
 # A row node carries `cells`, an optional `mark` (text), an optional `glyph` (a picture by name) and the flags `selected` and `current` (under the keyboard). The grid
 # node itself may carry the displayed numbers `count` (rows of the whole list) and `offset` (index of the first row given): then a position line such as `3-5/12` is
-# drawn. The flags `headless` (no head row) and `cells-hold` (the cells hold elements of their own) on the grid node are the variants of the same names. The mark of a sorted head is a glyph, never a colour alone.
+# drawn. The flags `headless` (no head row) and `cells-hold` (the cells hold elements of their own) on the grid node are the variants of the same names. The mark of a sorted head is a text mark (`^` or `v` by default, the slots `sort-mark-ascending` and `sort-mark-descending`), never a colour alone.
 mark = "drawn"
 accepts = [
   { slot = "columns", kind = "grouping", required = true },
@@ -83,6 +83,9 @@ accepts = [
   { slot = "drag-x", kind = "value" },
   { slot = "drag-grab", kind = "value" },
   { slot = "drop-index", kind = "value" },
+  # The two marks of a sorted head, as text objects (so a person or a style may change them): `sort-mark-ascending` (default `^`, thin, pointing up) and `sort-mark-descending` (default `v`, thin, pointing down). The part `sort` draws the mark as TEXT in the head cell like the title text: no icon asset and no picture. A text that is empty, over four characters or holds a control character is ignored (the default stays). The compositor puts the two checked texts on the grid node while a column is sorted. Optional; an engine that does not know them draws the defaults.
+  { slot = "sort-mark-ascending", kind = "value" },
+  { slot = "sort-mark-descending", kind = "value" },
   # While a head is dragged, the gap the column would fill (the columns open it between the two under the dragged one): `gap-x` is its left edge relative to the grid node (logical pixels, the left edges of the other columns counted without the dragged one), `gap-width` the width of the dragged column. The place is decided by the MIDDLE of the dragged column (the pointer minus where the head was grabbed), so a column leads the pointer in the direction it moves and the drop place is never one column off.
   { slot = "gap-x", kind = "value" },
   { slot = "gap-width", kind = "value" },

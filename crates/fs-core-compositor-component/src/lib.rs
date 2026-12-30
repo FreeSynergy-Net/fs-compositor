@@ -26,6 +26,7 @@ pub mod grid_copy;
 pub mod grid_field;
 pub mod grid_head_menu;
 pub mod grid_layout;
+pub mod grid_sort_mark;
 mod name;
 pub mod partial_notice;
 pub mod select;

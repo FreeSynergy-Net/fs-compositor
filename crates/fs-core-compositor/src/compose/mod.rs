@@ -51,6 +51,7 @@ mod table_block;
 mod table_drag;
 mod table_grid;
 mod table_scroll;
+mod table_sort_marks;
 mod tile_grid;
 
 pub use columns::{HeadHit, LayoutChange};

@@ -108,7 +108,8 @@ pub(super) fn drag_slots(
 }
 
 impl super::build::Build<'_> {
-    /// The drag slots of the table node `node` (see [`drag_slots`]): `grid_columns` are the columns as drawn and `heads` their nodes.
+    /// The drag slots of the table node `node` (see [`drag_slots`]) and, while a column is sorted, the text marks of a sorted head (`sort_mark_slots`):
+    /// `grid_columns` are the columns as drawn and `heads` their nodes.
     pub(super) fn with_drag_slots(
         &self,
         node: Node,
@@ -116,6 +117,7 @@ impl super::build::Build<'_> {
         heads: &[Node],
         area: super::layout::Rect,
     ) -> Result<Node, ComposeRefusal> {
+        let node = super::table_sort_marks::sort_mark_slots(node, grid_columns)?;
         let Some((place, _)) = self.current.as_ref() else {
             return Ok(node);
         };

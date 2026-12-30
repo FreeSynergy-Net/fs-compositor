@@ -226,3 +226,19 @@ fn numbers_texts_and_empty_cells_have_one_total_order_and_a_sort_never_panics() 
         "the other way round; the empty cell stays last"
     );
 }
+
+#[test]
+fn a_sorted_table_carries_the_two_text_marks_and_an_unsorted_one_does_not() {
+    let text = |case: &Case, name: &str| {
+        let composed = compose(&case.input()).unwrap();
+        let table = find(&composed.scene().root, "table").expect("the table node");
+        match slot_of(table, name) {
+            Some(SlotValue::Text(shown)) => Some(shown.as_str().to_owned()),
+            _ => None,
+        }
+    };
+    let sorted = sorted_by("title", false);
+    assert_eq!(text(&sorted, "sort-mark-ascending").as_deref(), Some("^"));
+    assert_eq!(text(&sorted, "sort-mark-descending").as_deref(), Some("v"));
+    assert_eq!(text(&case(), "sort-mark-ascending"), None);
+}
