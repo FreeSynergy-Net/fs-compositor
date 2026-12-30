@@ -86,32 +86,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         .get(input.page)
         .ok_or_else(|| refuse(ComposeCode::PageUnknown, "page", &input.page.to_string()))?;
     let read = read_records(input.forms, settings.records)?;
-    let by_source: Vec<Vec<Record>> = input
-        .description
-        .sources
-        .iter()
-        .map(|source| {
-            let form = source_form(source);
-            read.forms
-                .iter()
-                .find(|(name, _)| Some(name) == form.as_ref())
-                .map(|(_, records)| records.clone())
-                .unwrap_or_default()
-        })
-        .collect();
-    let labels: Vec<std::collections::BTreeMap<String, String>> = input
-        .description
-        .sources
-        .iter()
-        .map(|source| {
-            let form = source_form(source);
-            read.labels
-                .iter()
-                .find(|(name, _)| Some(name) == form.as_ref())
-                .map(|(_, labels)| labels.clone())
-                .unwrap_or_default()
-        })
-        .collect();
+    let (by_source, labels) = per_source(input, &read);
     let shortcuts = super::keys::shortcut_table(input.description, settings)?;
     let (width, height) = (input.size.width(), input.size.height());
     if height <= settings.frame_height {
@@ -181,4 +156,41 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
             notes: build.notes,
         },
     ))
+}
+
+/// The records and the field labels of each source of the description, in the order of the sources (a source whose form was not read has none).
+fn per_source(
+    input: &ComposeInput<'_>,
+    read: &super::records::Read,
+) -> (
+    Vec<Vec<Record>>,
+    Vec<std::collections::BTreeMap<String, String>>,
+) {
+    let by_source: Vec<Vec<Record>> = input
+        .description
+        .sources
+        .iter()
+        .map(|source| {
+            let form = source_form(source);
+            read.forms
+                .iter()
+                .find(|(name, _)| Some(name) == form.as_ref())
+                .map(|(_, records)| records.clone())
+                .unwrap_or_default()
+        })
+        .collect();
+    let labels: Vec<std::collections::BTreeMap<String, String>> = input
+        .description
+        .sources
+        .iter()
+        .map(|source| {
+            let form = source_form(source);
+            read.labels
+                .iter()
+                .find(|(name, _)| Some(name) == form.as_ref())
+                .map(|(_, labels)| labels.clone())
+                .unwrap_or_default()
+        })
+        .collect();
+    (by_source, labels)
 }
