@@ -87,18 +87,24 @@ fn the_heads_move_left_by_the_offset_and_never_past_the_end() {
 
 #[test]
 fn the_rows_that_do_not_fit_scroll_like_a_list() {
+    // the height of the table area depends on the chrome of the page: find a window height that shows some rows but not all
     let mut short = case();
-    short.size = compose_support::size(400, 100);
+    let place = ElementId::parse(PLACE).unwrap();
+    let height = (100..400)
+        .step_by(8)
+        .find(|height| {
+            short.size = compose_support::size(400, *height);
+            let composed = compose(&short.input()).unwrap();
+            let table = find(&composed.scene().root, "table").expect("the table node");
+            (1..3).contains(&list_of(table, "rows").len())
+        })
+        .expect("a height that shows some rows");
+    short.size = compose_support::size(400, height);
     let composed = compose(&short.input()).unwrap();
     let table = find(&composed.scene().root, "table").expect("the table node");
-    let shown = list_of(table, "rows").len();
-    assert!(shown < 3, "{shown} rows fit");
     assert_eq!(number(table, "count"), 3);
     assert_eq!(number(table, "offset"), 0);
-    short
-        .menu
-        .scroll
-        .insert(ElementId::parse(PLACE).unwrap(), 1);
+    short.menu.scroll.insert(place, 1);
     let composed = compose(&short.input()).unwrap();
     let table = find(&composed.scene().root, "table").expect("the table node");
     assert_eq!(number(table, "offset"), 1);

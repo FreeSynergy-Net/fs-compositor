@@ -211,6 +211,7 @@ fn numbers_texts_and_empty_cells_have_one_total_order_and_a_sort_never_panics() 
     }
     let mut case = sorted_by("title", false);
     case.forms = compose_support::forms(&records);
+    case.size = compose_support::size(400, 800);
     assert_eq!(
         first_cells(&case),
         ["2", "7", "10", "1a", "A", "b", ""],

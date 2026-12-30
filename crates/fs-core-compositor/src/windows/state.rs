@@ -222,11 +222,10 @@ impl<P: Ports> StampedView<P> {
             let mut table = self.compositor.lock();
             let owned = table.own(subject, window)?;
             let before = (owned.menu.grid.clone(), owned.menu.sort.clone());
-            if let Some(HeadGesture::Resize { place, .. }) = &step.gesture {
-                if owned.menu.held_layout.is_none() {
-                    owned.menu.held_layout =
-                        Some((place.clone(), owned.menu.grid.get(place).cloned()));
-                }
+            if let Some(HeadGesture::Resize { place, .. }) = &step.gesture
+                && owned.menu.held_layout.is_none()
+            {
+                owned.menu.held_layout = Some((place.clone(), owned.menu.grid.get(place).cloned()));
             }
             if step.abort {
                 if let Some((place, was)) = owned.menu.held_layout.take() {
