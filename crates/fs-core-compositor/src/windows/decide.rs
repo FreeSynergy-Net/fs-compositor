@@ -142,6 +142,11 @@ pub(super) fn pointer_next(
     gesture: &Gesture,
     local: &Local<'_>,
 ) -> Option<Next> {
+    if matches!(gesture, Gesture::DoubleClick(_)) && (local.head.is_some() || local.drag.is_some())
+    {
+        // a double click while a head or a divider is held is no fit: the drag goes on (nothing is cleared)
+        return Some(Next::Nothing);
+    }
     if let Some(next) = super::fit::fit_next(composed, gesture) {
         return Some(next);
     }
@@ -158,7 +163,8 @@ pub(super) fn pointer_next(
         Next::Resize(composed.resized(index, point), (!release).then_some(index))
     };
     if matches!(gesture, Gesture::FocusOut) && (local.head.is_some() || local.drag.is_some()) {
-        // the pointer was lost mid-drag: the drag ends here, and what it changed but never told the host is given back
+        // the pointer was lost mid-drag: the drag ends here. A column the drag changed but never told the host is given back; a divider
+        // stays where the pointer left it (the place of a divider is view state of this window that nobody is told of)
         return Some(if local.drag.is_some() {
             Next::Resize(None, None)
         } else {

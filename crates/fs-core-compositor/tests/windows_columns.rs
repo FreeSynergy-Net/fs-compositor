@@ -257,3 +257,28 @@ fn a_click_on_the_border_band_without_a_move_changes_nothing() {
     view.input(window, raw(Gesture::Move(to), to)).unwrap();
     assert_eq!(drawn(&fake).0[0].2, width + 40, "the grab offset is kept");
 }
+
+#[test]
+fn a_double_click_while_a_border_is_held_is_no_fit_and_the_drag_goes_on() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let (left, width) = (heads[0].1, heads[0].2);
+    let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
+    fake.draw.answer_fit_width(Some(77));
+    view.input(window, raw(Gesture::Press(border), border))
+        .unwrap();
+    let held = view
+        .input(window, raw(Gesture::DoubleClick(border), border))
+        .unwrap();
+    assert_eq!(
+        held,
+        InputOutcome::Ignored,
+        "no fit while the border is held"
+    );
+    let to = point(left + 148, &fake);
+    view.input(window, raw(Gesture::Move(to), to)).unwrap();
+    assert_eq!(drawn(&fake).0[0].2, 150, "the drag was not cleared");
+}

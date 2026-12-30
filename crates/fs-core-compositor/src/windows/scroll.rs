@@ -12,7 +12,9 @@ use crate::compose::Composed;
 use crate::description::ElementId;
 
 /// A scroll step over a node of a list that does not fit: `vertical` > 0 moves down (the first shown item grows by that many, never past
-/// the last page), < 0 moves up (never before the first item).
+/// the last page), < 0 moves up (never before the first item). A table wider than its area takes a `horizontal` step first (40 px a step, never
+/// past the end, negative steps move back); when one gesture carries both steps, the sideways step wins on such a table and the vertical step
+/// is dropped (the wheel and a pad report one axis at a time, so this is the rare case), on any other node the vertical step counts.
 pub(super) fn scroll_next(
     composed: &Composed,
     node: NodeId,

@@ -123,6 +123,18 @@ pub fn case() -> Case {
     case
 }
 
+/// The same case with the table naming its grid (`tasks`), so that its columns can be changed.
+pub fn named_case() -> Case {
+    let mut case = case();
+    let described = DESCRIPTION.replace(
+        "block = \"table\"\nsource = 1\n",
+        "block = \"table\"\nsource = 1\nset = { grid = \"tasks\" }\n",
+    );
+    let known = KnownBlocks::from_names(BLOCKS).unwrap();
+    case.description = read_description(&described, &known, ReadLimits::default()).unwrap();
+    case
+}
+
 pub fn find<'a>(node: &'a Node, block: &str) -> Option<&'a Node> {
     if node.block.as_str() == block {
         return Some(node);

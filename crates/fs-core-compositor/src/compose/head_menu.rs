@@ -54,18 +54,15 @@ impl Build<'_> {
         area: Rect,
     ) -> Result<Node, ComposeRefusal> {
         let mut root = self.page(frame, navigation, places, area)?;
-        root.children.extend(self.head_menu_nodes()?);
+        root.children.extend(self.head_menu_nodes(area)?);
         Ok(root)
     }
 
-    /// The lines of the head menu as menu entry nodes, one row each below the pointer; none when no menu is open or its table is gone (a
-    /// layout changed under it).
-    pub(crate) fn head_menu_nodes(&mut self) -> Result<Vec<Node>, ComposeRefusal> {
-        let Some(menu) = self.menu.head_menu.clone() else {
-            return Ok(Vec::new());
-        };
+    /// The lines of the head menu: hide (not offered for the last column that is shown: the table would have none to bring it back from),
+    /// the two sorts, and one "add column" line for every field of the table that is not drawn, worded with the label of its column.
+    fn head_menu_lines(&self, menu: &HeadMenu) -> Vec<(String, HeadAction)> {
         let Some(facts) = self.tables.get(&menu.place) else {
-            return Ok(Vec::new());
+            return Vec::new();
         };
         let shown: Vec<&str> = self
             .heads
@@ -73,54 +70,69 @@ impl Build<'_> {
             .filter(|head| head.place == menu.place)
             .map(|head| head.field.as_str())
             .collect();
-        let mut lines: Vec<(String, HeadAction)> = vec![
-            (
+        let sort = |descending: bool| {
+            HeadAction::Sort(
+                menu.place.clone(),
+                SortChoice {
+                    field: menu.field.clone(),
+                    descending,
+                },
+            )
+        };
+        let mut lines: Vec<(String, HeadAction)> = Vec::new();
+        if shown.len() > 1 {
+            lines.push((
                 self.head_word("head-menu-hide"),
                 HeadAction::Hide(menu.place.clone(), menu.field.clone()),
-            ),
-            (
-                self.head_word("head-menu-sort-ascending"),
-                HeadAction::Sort(
-                    menu.place.clone(),
-                    SortChoice {
-                        field: menu.field.clone(),
-                        descending: false,
-                    },
-                ),
-            ),
-            (
-                self.head_word("head-menu-sort-descending"),
-                HeadAction::Sort(
-                    menu.place.clone(),
-                    SortChoice {
-                        field: menu.field.clone(),
-                        descending: true,
-                    },
-                ),
-            ),
-        ];
+            ));
+        }
+        lines.push((self.head_word("head-menu-sort-ascending"), sort(false)));
+        lines.push((self.head_word("head-menu-sort-descending"), sort(true)));
         let add = self.head_word("head-menu-add");
-        for id in facts
+        for (id, label) in facts
             .grid
             .columns
             .iter()
-            .filter_map(fs_core_compositor_component::grid::GridColumn::layout_id)
-            .filter(|id| !shown.contains(id))
+            .filter_map(|column| column.layout_id().map(|id| (id, column.label.as_str())))
+            .filter(|(id, _)| !shown.contains(id))
             .take(self.settings.max_fields)
         {
             lines.push((
-                format!("{add} {id}"),
+                format!("{add} {label}"),
                 HeadAction::Show(menu.place.clone(), id.to_owned()),
             ));
         }
+        lines
+    }
+
+    /// The lines of the head menu as menu entry nodes, one row each below the pointer (moved up and left so that the menu stays inside `area`);
+    /// none when no menu is open or its table is gone (a layout changed under it).
+    pub(crate) fn head_menu_nodes(&mut self, area: Rect) -> Result<Vec<Node>, ComposeRefusal> {
+        let Some(menu) = self.menu.head_menu.clone() else {
+            return Ok(Vec::new());
+        };
+        let lines = self.head_menu_lines(&menu);
+        let height = self.settings.menu_height;
+        let (width, rows) = (
+            self.settings.menu_panel_width,
+            u32::try_from(lines.len()).unwrap_or(u32::MAX),
+        );
+        let clamp = |at: i32, start: i32, room: u32, need: u32| {
+            let last = i64::from(start) + i64::from(room) - i64::from(need);
+            i32::try_from(i64::from(at).min(last).max(i64::from(start))).unwrap_or(start)
+        };
+        let origin = Point {
+            x: clamp(menu.at.x, area.x, area.width, width),
+            y: clamp(menu.at.y, area.y, area.height, height.saturating_mul(rows)),
+        };
         let block = fs_core_engine::BlockName::parse(MENU_ENTRY).expect("a valid block name");
         let block = self.named(&block)?;
         let mut nodes = Vec::new();
         for (index, (label, action)) in lines.into_iter().enumerate() {
             let rows = u32::try_from(index).unwrap_or(u32::MAX);
             let at = Rect {
-                x: menu.at.x,
-                y: menu.at.y.saturating_add(
+                x: origin.x,
+                y: origin.y.saturating_add(
                     i32::try_from(self.settings.menu_height.saturating_mul(rows))
                         .unwrap_or(i32::MAX),
                 ),
