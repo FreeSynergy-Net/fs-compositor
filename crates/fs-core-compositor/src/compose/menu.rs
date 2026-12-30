@@ -92,6 +92,8 @@ pub enum HeadGesture {
         place: ElementId,
         /// The field of the column.
         field: String,
+        /// Where the pointer is now (the column title follows it, and the drop place is worked out from it).
+        at: fs_core_engine::Point,
     },
 }
 

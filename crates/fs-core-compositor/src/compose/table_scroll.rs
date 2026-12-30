@@ -6,7 +6,14 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_compositor_component::grid::GridColumn;
-use fs_object_grid_layout::{ColumnWidth, MIN_PX};
+use fs_core_engine::{Node, SlotValue};
+
+use super::build::slot;
+use super::refusal::ComposeRefusal;
+use fs_object_grid_layout::ColumnWidth;
+
+/// The least width of a column when the settings say nothing: the title text of a head, its sort arrow and the padding of both sides.
+pub(super) const MIN_COLUMN_DEFAULT: u32 = 96;
 
 /// How far a table is scrolled sideways and how far it can be: the pixels the heads and cells are moved left, and the most it can move.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,7 +49,7 @@ impl Sideways {
 /// The width of each column of a table `total` wide: a fixed column keeps its pixels (never more than is left), the other columns share what is left
 /// by weight (a share by its number, a column that takes what its words need counts as one), and the last column takes the remainder of the
 /// division. The head cell of a column has exactly this width, so a press lands on the column that is drawn there.
-pub(super) fn column_widths(columns: &[GridColumn], total: u32) -> Vec<u32> {
+pub(super) fn column_widths(columns: &[GridColumn], total: u32, least: u32) -> Vec<u32> {
     let mut left = total;
     let mut weights: Vec<u64> = Vec::with_capacity(columns.len());
     let mut fixed: Vec<Option<u32>> = Vec::with_capacity(columns.len());
@@ -74,10 +81,39 @@ pub(super) fn column_widths(columns: &[GridColumn], total: u32) -> Vec<u32> {
             None if at == last => total.saturating_sub(used),
             None => u32::try_from(u64::from(left) * weight / sum.max(1)).unwrap_or(0),
         };
-        // no column is narrower than the least a column may be: the sum may then pass the table, and the table scrolls sideways
-        let width = width.max(MIN_PX);
+        // no column is narrower than the least a column may be (a setting): the sum may then pass the table, and the table scrolls sideways
+        let width = width.max(least);
         used = used.saturating_add(width);
         out.push(width);
     }
     out
+}
+
+/// The slots of a table that scrolls: `count` and `offset` for rows that do not fit (the number of rows and the first one shown), `scroll-x`,
+/// `width-total` and `width-visible` for columns wider than the table.
+pub(super) fn scroll_slots(
+    mut node: Node,
+    sideways: &Sideways,
+    rows: Option<(usize, usize)>,
+) -> Result<Node, ComposeRefusal> {
+    if let Some((count, first)) = rows {
+        node = node
+            .with_slot(slot("count")?, SlotValue::Number(number(count)))
+            .with_slot(slot("offset")?, SlotValue::Number(number(first)));
+    }
+    if sideways.scrolls() {
+        for (name, value) in [
+            ("scroll-x", sideways.offset),
+            ("width-total", sideways.total),
+            ("width-visible", sideways.visible),
+        ] {
+            node = node.with_slot(slot(name)?, SlotValue::Number(i64::from(value)));
+        }
+    }
+    Ok(node)
+}
+
+/// A count as the number a slot holds.
+fn number(count: usize) -> i64 {
+    i64::try_from(count).unwrap_or(i64::MAX)
 }

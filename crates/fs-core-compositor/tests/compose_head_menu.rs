@@ -13,6 +13,14 @@ use fs_core_compositor::description::ElementId;
 use fs_core_engine::Point;
 use table_support::{label, named_case};
 
+/// The label of a node, empty when it has none (the blocks of this case are the table blocks: a menu line is drawn as the fallback block).
+fn label_of(node: &fs_core_engine::Node) -> String {
+    match table_support::slot_of(node, "label") {
+        Some(fs_core_engine::SlotValue::Text(text)) => text.as_str().to_owned(),
+        _ => String::new(),
+    }
+}
+
 fn menu_at(x: i32, y: i32) -> HeadMenu {
     HeadMenu {
         place: ElementId::parse("block:grid").unwrap(),
@@ -27,7 +35,7 @@ fn entries(composed: &fs_core_compositor::compose::Composed) -> Vec<&fs_core_eng
         .root
         .children
         .iter()
-        .filter(|node| node.block.as_str() == "menu-entry")
+        .filter(|node| label_of(node).starts_with("head-menu"))
         .collect()
 }
 

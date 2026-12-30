@@ -20,6 +20,8 @@ pub(crate) struct TableFacts {
     pub(crate) layout: fs_object_grid_layout::GridLayout,
     /// The node of the table in the scene.
     pub(crate) node: fs_core_engine::NodeId,
+    /// The least width of a column in this window (a setting).
+    pub(crate) least: u32,
 }
 
 /// A column head that a pointer is on.
@@ -121,7 +123,7 @@ impl Composed {
             &facts.layout,
             &facts.grid,
             field,
-            fs_object_grid_layout::ColumnWidth::fixed_clamped(pixels),
+            fs_object_grid_layout::ColumnWidth::fixed_clamped(pixels.max(facts.least)),
         );
         Some(LayoutChange {
             place: place.clone(),

@@ -114,3 +114,55 @@ fn the_rows_that_do_not_fit_scroll_like_a_list() {
         "the first row shown is the second record"
     );
 }
+
+#[test]
+fn the_least_column_width_is_a_setting() {
+    let mut wide = named_or_plain();
+    wide.settings =
+        fs_core_compositor::compose::ComposeSettings::standard().with_min_column_width(150);
+    let composed = compose(&wide.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    for head in list_of(table, "columns") {
+        assert!(
+            head.geometry.width() >= 150,
+            "a head is {} wide",
+            head.geometry.width()
+        );
+    }
+    assert!(
+        slot_of(table, "width-total").is_some(),
+        "3 x 150 pass the table"
+    );
+}
+
+#[test]
+fn a_dragged_head_gives_the_engine_the_column_the_pointer_and_the_drop_place() {
+    let mut case = named_or_plain();
+    let place = ElementId::parse(PLACE).unwrap();
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert!(slot_of(table, "drag-column").is_none(), "no drag, no slots");
+    case.menu.head = Some(fs_core_compositor::compose::HeadGesture::Reorder {
+        place,
+        field: "title".to_owned(),
+        at: fs_core_engine::Point { x: 390, y: 50 },
+    });
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert_eq!(
+        number(table, "drag-column"),
+        0,
+        "the first column is dragged"
+    );
+    assert_eq!(
+        number(table, "drop-index"),
+        2,
+        "right of the middle of both others: last"
+    );
+    let left = i64::from(list_of(table, "columns")[0].geometry.x());
+    assert_eq!(number(table, "drag-x"), 390 - left);
+}
+
+fn named_or_plain() -> Case {
+    table_support::named_case()
+}

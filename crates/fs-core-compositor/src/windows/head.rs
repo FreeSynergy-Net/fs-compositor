@@ -69,8 +69,14 @@ pub(super) fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -
             step(Some(HeadGesture::Reorder {
                 place: place.clone(),
                 field: field.clone(),
+                at: point,
             }))
         }
+        HeadGesture::Reorder { place, field, .. } => step(Some(HeadGesture::Reorder {
+            place: place.clone(),
+            field: field.clone(),
+            at: point,
+        })),
         _ => step(Some(held.clone())),
     }
 }
@@ -106,7 +112,7 @@ pub(super) fn head_release(
                 done.change = composed.resized_layout(place, field, pixels);
             }
         }
-        HeadGesture::Reorder { place, field } => {
+        HeadGesture::Reorder { place, field, .. } => {
             done.change = composed.reordered_layout(place, field, point);
         }
     }

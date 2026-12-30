@@ -20,7 +20,7 @@ use super::refusal::ComposeRefusal;
 use super::routes::Scroll;
 use super::settings::ComposeSettings;
 use super::settings_caps::CELLS_CODE_CEILING;
-use super::table_scroll::{Sideways, column_widths};
+use super::table_scroll::{Sideways, column_widths, scroll_slots};
 use crate::description::BlockPlace;
 
 /// The slot of a bind that makes a column.
@@ -69,7 +69,7 @@ impl Build<'_> {
         let before = grid.clone();
         let (grid, effective) = self.person_layout(layout.as_ref(), grid, &extras);
         self.note_table(block, before, effective, node.id);
-        let widths = column_widths(&grid.columns, area.width);
+        let widths = column_widths(&grid.columns, area.width, self.settings.min_column_width);
         let place_key = self.current.as_ref().map(|(element, _)| element.clone());
         let asked = place_key
             .as_ref()
@@ -108,6 +108,7 @@ impl Build<'_> {
                 self.scrolls.insert(head.id, scroll.clone());
             }
         }
+        node = self.with_drag_slots(node, &grid.columns, &columns, area)?;
         node = scroll_slots(
             node,
             &sideways,
@@ -232,41 +233,20 @@ impl Build<'_> {
 }
 
 impl ComposeSettings {
+    /// The least width of a column in pixels (the heads and the border drag keep to it); default 96: the title text of a head, its sort arrow and
+    /// the padding. The stored layout value has its own floor (`fs_object_grid_layout::MIN_PX`); this one is what the window shows.
+    #[must_use]
+    pub fn with_min_column_width(mut self, pixels: u32) -> Self {
+        self.min_column_width = pixels.max(fs_object_grid_layout::MIN_PX);
+        self
+    }
+
     /// With the blocks that show their records as a table (slots `caption`, `columns`, `rows`) instead of item children. Default: `table`.
     #[must_use]
     pub fn with_table_blocks(mut self, blocks: Vec<BlockName>) -> Self {
         self.table_blocks = blocks;
         self
     }
-}
-
-/// The slots of a table that scrolls: `count` and `offset` for rows that do not fit (the number of rows and the first one shown), `scroll-x`,
-/// `width-total` and `width-visible` for columns wider than the table.
-fn scroll_slots(
-    mut node: Node,
-    sideways: &Sideways,
-    rows: Option<(usize, usize)>,
-) -> Result<Node, ComposeRefusal> {
-    if let Some((count, first)) = rows {
-        node = node
-            .with_slot(slot("count")?, SlotValue::Number(number(count)))
-            .with_slot(slot("offset")?, SlotValue::Number(number(first)));
-    }
-    if sideways.scrolls() {
-        for (name, value) in [
-            ("scroll-x", sideways.offset),
-            ("width-total", sideways.total),
-            ("width-visible", sideways.visible),
-        ] {
-            node = node.with_slot(slot(name)?, SlotValue::Number(i64::from(value)));
-        }
-    }
-    Ok(node)
-}
-
-/// A count as the number a slot holds.
-fn number(count: usize) -> i64 {
-    i64::try_from(count).unwrap_or(i64::MAX)
 }
 
 /// The rows a table may show: at most the item cap, and never more cells (rows times columns) than the code ceiling; rows are cut first.

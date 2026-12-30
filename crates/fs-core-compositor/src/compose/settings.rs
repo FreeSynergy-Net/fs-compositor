@@ -50,6 +50,7 @@ pub struct ComposeSettings {
     pub(crate) single_record_blocks: Vec<BlockName>,
     pub(crate) record_list_blocks: Vec<BlockName>,
     pub(crate) table_blocks: Vec<BlockName>,
+    pub(crate) min_column_width: u32,
     pub(crate) flag_slots: Vec<SlotName>,
     pub(crate) shared_texts: SharedTexts,
     pub(crate) grid_layouts: super::grid_layouts::GridLayouts,
@@ -109,6 +110,7 @@ impl ComposeSettings {
             records: 256,
             single_record_blocks: vec![BlockName::parse("detail-page").expect("a valid name")],
             table_blocks: vec![BlockName::parse("table").expect("a valid name")],
+            min_column_width: super::table_scroll::MIN_COLUMN_DEFAULT,
             flag_slots: vec![SlotName::parse("problem").expect("a valid name")],
             record_list_blocks: vec![BlockName::parse("checklist").expect("a valid name")],
             shared_texts: SharedTexts::new(),
@@ -280,14 +282,6 @@ impl ComposeSettings {
     #[must_use]
     pub fn with_flag_slots(mut self, slots: Vec<SlotName>) -> Self {
         self.flag_slots = slots;
-        self
-    }
-
-    /// With the shared texts the host hands in (the shared pack of the shell texts): the label of a standard line is looked up there when
-    /// the messages of the description lack its key. Default: none, so the label of such a line stays empty.
-    #[must_use]
-    pub fn with_shared_texts(mut self, texts: SharedTexts) -> Self {
-        self.shared_texts = texts;
         self
     }
 
