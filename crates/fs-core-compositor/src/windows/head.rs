@@ -71,7 +71,7 @@ pub(super) fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -
                 place: place.clone(),
                 field: field.clone(),
                 at: point,
-                grab: start.x - left,
+                grab: start.x.saturating_sub(left),
             }))
         }
         HeadGesture::Reorder {
