@@ -1,5 +1,5 @@
 //! The state of a column drag for the engine: while a head is dragged, the table node carries `drag-column` (the place of the dragged head
-//! among the column nodes), `drag-x` (the pointer, relative to the left edge of the table) and `drop-index` (the place the column would get among
+//! among the column nodes), `drag-x` (the pointer, raw, relative to the left edge of the table), `drag-grab` (how far inside the head the pointer was when it went down: the ghost stands at `drag-x` minus `drag-grab`) and `drop-index` (the place the column would get among
 //! the columns if it were dropped now). The columns themselves stay where they are; the engine draws the title under the pointer, the drop
 //! marker and the preview from the column nodes and these three numbers. While a border is dragged, the table node carries `resize-column` and
 //! `resize-width` (the width the column has now), so the engine can show the state while the pointer is down.
@@ -93,8 +93,10 @@ pub(super) fn drag_slots(
         .with_slot(slot("drag-column")?, number(column))
         .with_slot(
             slot("drag-x")?,
+            // the raw pointer relative to the table: never clamped and never moved to the gap
             SlotValue::Number(i64::from(at.x) - i64::from(origin)),
         )
+        .with_slot(slot("drag-grab")?, SlotValue::Number(i64::from(*grab)))
         .with_slot(slot("drop-index")?, number(drop))
         .with_slot(slot("gap-x")?, SlotValue::Number(gap_x))
         .with_slot(slot("gap-width")?, SlotValue::Number(own)))

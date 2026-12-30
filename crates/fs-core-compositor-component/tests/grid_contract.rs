@@ -55,6 +55,7 @@ fn the_slots_of_the_grid_stay_with_their_kind_and_need() {
         ("head-menu-entries", SlotKind::Records, false),
         ("drag-column", SlotKind::Value, false),
         ("drag-x", SlotKind::Value, false),
+        ("drag-grab", SlotKind::Value, false),
         ("resize-column", SlotKind::Value, false),
         ("resize-width", SlotKind::Value, false),
         ("drop-index", SlotKind::Value, false),
