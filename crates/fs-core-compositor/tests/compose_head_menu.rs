@@ -101,3 +101,35 @@ fn the_menu_is_a_check_per_field_a_divider_and_the_sorts_and_the_last_column_sta
         "and it can be added"
     );
 }
+
+/// Whether a menu entry carries the flag slot `name`.
+fn flagged(node: &fs_core_engine::Node, name: &str) -> bool {
+    node.slots.iter().any(|slot| {
+        slot.name.as_str() == name && slot.value == fs_core_engine::SlotValue::Flag(true)
+    })
+}
+
+#[test]
+fn only_the_check_entries_carry_the_flag_stays_open_and_none_is_locked_while_columns_are_drawn() {
+    let mut case = menu_case();
+    case.menu.head_menu = Some(menu_at(10, 10));
+    let composed = compose(&case.input()).unwrap();
+    let lines: Vec<_> = entries(&composed)
+        .into_iter()
+        .filter(|node| node.slots.iter().any(|slot| slot.name.as_str() == "label"))
+        .collect();
+    let open = lines
+        .iter()
+        .filter(|node| flagged(node, "stays-open"))
+        .count();
+    assert!(open >= 2, "the checks stay open: {open}");
+    assert!(
+        open < lines.len(),
+        "the sorts, best fit and reset close the menu: {open} of {}",
+        lines.len()
+    );
+    assert!(
+        lines.iter().all(|node| !flagged(node, "locked")),
+        "more than one column is drawn, so no check is locked"
+    );
+}

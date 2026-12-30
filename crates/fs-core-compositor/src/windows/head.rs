@@ -8,7 +8,7 @@
 use fs_core_engine::Point;
 
 use super::decide::{Local, Next};
-use crate::compose::{Composed, HeadGesture, LayoutChange, SortChoice};
+use crate::compose::{Composed, HeadGesture, LayoutChange, MenuState, SortChoice};
 use crate::description::ElementId;
 
 /// What one step of the pointer on a column head comes to.
@@ -129,4 +129,15 @@ pub(super) fn head_release(
 /// The width of a column whose left edge is `left` when the pointer is at `x` and was `grab` pixels left of the right edge when it went down.
 fn width_at(left: i32, grab: i32, x: i32) -> u32 {
     u32::try_from(x.saturating_add(grab).saturating_sub(left).max(0)).unwrap_or(0)
+}
+
+/// The picture of a step on a head: the layouts, the sorts and what the pointer holds (a move of a held head moves the ghost).
+type HeadPicture = (
+    std::collections::BTreeMap<ElementId, fs_object_grid_layout::GridLayout>,
+    std::collections::BTreeMap<ElementId, SortChoice>,
+    Option<HeadGesture>,
+);
+
+pub(super) fn head_picture(menu: &MenuState) -> HeadPicture {
+    (menu.grid.clone(), menu.sort.clone(), menu.head.clone())
 }

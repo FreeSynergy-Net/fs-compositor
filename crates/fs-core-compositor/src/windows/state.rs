@@ -12,7 +12,7 @@ use fs_object_grid_layout::GridKey;
 
 use super::actor::Actor;
 use super::compositor::{Ports, StampedView};
-use super::head::HeadStep;
+use super::head::{HeadStep, head_picture};
 use super::present::Commit;
 use crate::compose::{HeadGesture, Resized, SortChoice};
 use crate::description::ElementId;
@@ -221,7 +221,7 @@ impl<P: Ports> StampedView<P> {
         let (state, surface, marked, told) = {
             let mut table = self.compositor.lock();
             let owned = table.own(subject, window)?;
-            let before = (owned.menu.grid.clone(), owned.menu.sort.clone());
+            let before = head_picture(&owned.menu);
             if let Some(HeadGesture::Resize { place, .. }) = &step.gesture
                 && owned.menu.held_layout.is_none()
             {
@@ -248,7 +248,7 @@ impl<P: Ports> StampedView<P> {
             if let Some((place, choice)) = step.sort {
                 owned.menu.sort.insert(place, choice);
             }
-            if before == (owned.menu.grid.clone(), owned.menu.sort.clone()) {
+            if before == head_picture(&owned.menu) {
                 return Ok(told);
             }
             (

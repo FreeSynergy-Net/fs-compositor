@@ -15,7 +15,6 @@ use super::build::{Build, slot, text};
 use super::layout::Rect;
 use super::menu::SortChoice;
 use super::refusal::ComposeRefusal;
-use super::routes::Composed;
 use crate::description::ElementId;
 
 /// The head a menu stands at: the table, the field of the column and where the pointer was.
@@ -40,6 +39,8 @@ pub enum HeadAction {
     Sort(ElementId, SortChoice),
     /// Every drawn column of the table becomes as wide as its widest text.
     BestFit(ElementId),
+    /// The check of the last drawn column: pressing it changes nothing and the menu stays as it is.
+    Locked,
     /// The layout of the person for the table is given up: every column stands as the description gives it.
     Reset(ElementId),
 }
@@ -50,12 +51,17 @@ struct MenuLine {
     action: Option<HeadAction>,
     on: bool,
     divider: bool,
+    /// A press leaves the menu open: what the entry of the component says (`HeadMenuEntry::stays_open`), the one rule.
+    stays_open: bool,
+    /// The last drawn column: its check cannot be taken away.
+    locked: bool,
 }
 
-/// One line of the head menu as the window drew it: what a press does and where the line is (left, top, width, height).
+/// One line of the head menu as the window drew it: what a press does, whether the menu stays open after it, and where the line is (left, top, width, height).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct HeadLine {
     pub(crate) action: HeadAction,
+    pub(crate) stays_open: bool,
     pub(crate) rect: (i32, i32, u32, u32),
 }
 
@@ -136,6 +142,7 @@ impl Build<'_> {
 
     /// One line of the head menu for one entry of the component's builder.
     fn head_menu_line(&self, menu: &HeadMenu, entry: HeadMenuEntry) -> MenuLine {
+        let stays_open = entry.stays_open();
         match entry {
             HeadMenuEntry::Check {
                 id,
@@ -148,35 +155,45 @@ impl Build<'_> {
                 } else if !locked {
                     Some(HeadAction::Hide(menu.place.clone(), id))
                 } else {
-                    None
+                    Some(HeadAction::Locked)
                 },
                 label,
                 on: checked,
                 divider: false,
+                stays_open,
+                locked,
             },
             HeadMenuEntry::More { count } => MenuLine {
                 label: format!("{} {count}", self.head_word("head-menu-more")),
                 action: None,
                 on: false,
                 divider: false,
+                stays_open,
+                locked: false,
             },
             HeadMenuEntry::BestFit { label } => MenuLine {
                 label,
                 action: Some(HeadAction::BestFit(menu.place.clone())),
                 on: false,
                 divider: false,
+                stays_open,
+                locked: false,
             },
             HeadMenuEntry::ResetLayout { label } => MenuLine {
                 label,
                 action: Some(HeadAction::Reset(menu.place.clone())),
                 on: false,
                 divider: false,
+                stays_open,
+                locked: false,
             },
             HeadMenuEntry::Divider => MenuLine {
                 label: String::new(),
                 action: None,
                 on: false,
                 divider: true,
+                stays_open,
+                locked: false,
             },
             HeadMenuEntry::Sort {
                 order,
@@ -193,6 +210,8 @@ impl Build<'_> {
                 )),
                 on: selected,
                 divider: false,
+                stays_open,
+                locked: false,
             },
         }
     }
@@ -240,15 +259,22 @@ impl Build<'_> {
                 if line.on {
                     state = state.with(StateFlag::Selected);
                 }
-                if line.action.is_none() {
+                if line.action.is_none() || line.locked {
                     state = state.with(StateFlag::Disabled);
                 }
                 node = node.with_state(state);
+                if line.stays_open {
+                    node = node.with_slot(slot("stays-open")?, SlotValue::Flag(true));
+                }
+                if line.locked {
+                    node = node.with_slot(slot("locked")?, SlotValue::Flag(true));
+                }
             }
             self.menu_nodes.insert(node.id);
             if let Some(action) = line.action {
                 self.head_lines.push(HeadLine {
                     action,
+                    stays_open: line.stays_open,
                     rect: (at.x, at.y, at.width, at.height),
                 });
             }
@@ -267,26 +293,5 @@ impl Build<'_> {
                     .map(str::to_owned)
             })
             .unwrap_or_else(|| super::head_words::default_word(key).to_owned())
-    }
-}
-
-impl Composed {
-    /// The line of the open head menu under the point, if any.
-    #[must_use]
-    pub fn head_line_at(&self, point: Point) -> Option<HeadAction> {
-        self.head_lines.iter().find_map(|line| {
-            let (x, y, width, height) = line.rect;
-            let inside = point.x >= x
-                && point.y >= y
-                && i64::from(point.x) < i64::from(x) + i64::from(width)
-                && i64::from(point.y) < i64::from(y) + i64::from(height);
-            inside.then(|| line.action.clone())
-        })
-    }
-
-    /// Whether a head menu is drawn.
-    #[must_use]
-    pub fn head_menu_open(&self) -> bool {
-        !self.head_lines.is_empty()
     }
 }

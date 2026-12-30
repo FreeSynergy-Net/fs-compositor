@@ -91,10 +91,10 @@ fn a_press_elsewhere_only_closes_the_menu() {
 
 /// The place of the line with these words in the open menu.
 fn line_at(fake: &Fakes, label: &str) -> Point {
-    lines(fake)
-        .into_iter()
+    let all = lines(fake);
+    all.iter()
         .find(|(text, _)| text == label)
-        .unwrap_or_else(|| panic!("no line {label:?} in the head menu"))
+        .unwrap_or_else(|| panic!("no line {label:?} in the head menu: {all:?}"))
         .1
 }
 

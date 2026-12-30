@@ -28,9 +28,10 @@ pub(super) fn context_next(composed: &Composed, point: Point) -> Next {
 }
 
 /// What a press comes to while the head menu is open: the action of the line under it, or the close of the menu (the press is consumed). A
-/// check line (show or hide a column) leaves the menu open, so several columns can be changed in one go; every other line closes it.
+/// line whose entry says so (`stays_open`: the checks) leaves the menu open, so several columns can be changed in one go; the window has no
+/// rule of its own.
 pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
-    let Some(action) = composed.head_line_at(point) else {
+    let Some((action, stays_open)) = composed.head_line_at(point) else {
         return Next::HeadMenu(None);
     };
     let mut step = HeadStep {
@@ -40,17 +41,15 @@ pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
         sort: None,
         abort: false,
     };
-    let mut stays_open = false;
     match action {
         HeadAction::Hide(place, field) => {
             step.change = composed.hidden_layout(&place, &field, true);
-            stays_open = true;
         }
         HeadAction::Show(place, field) => {
             step.change = composed.hidden_layout(&place, &field, false);
-            stays_open = true;
         }
         HeadAction::Sort(place, choice) => step.sort = Some((place, choice)),
+        HeadAction::Locked => return Next::Nothing,
         HeadAction::BestFit(place) => return Next::FitAll(place),
         HeadAction::Reset(place) => step.change = composed.reset_layout(&place),
     }
