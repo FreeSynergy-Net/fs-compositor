@@ -53,8 +53,6 @@ struct MenuLine {
     divider: bool,
     /// A press leaves the menu open: what the entry of the component says (`HeadMenuEntry::stays_open`), the one rule.
     stays_open: bool,
-    /// The last drawn column: its check cannot be taken away.
-    locked: bool,
 }
 
 /// One line of the head menu as the window drew it: what a press does, whether the menu stays open after it, and where the line is (left, top, width, height).
@@ -161,7 +159,6 @@ impl Build<'_> {
                 on: checked,
                 divider: false,
                 stays_open,
-                locked,
             },
             HeadMenuEntry::More { count } => MenuLine {
                 label: format!("{} {count}", self.head_word("head-menu-more")),
@@ -169,7 +166,6 @@ impl Build<'_> {
                 on: false,
                 divider: false,
                 stays_open,
-                locked: false,
             },
             HeadMenuEntry::BestFit { label } => MenuLine {
                 label,
@@ -177,7 +173,6 @@ impl Build<'_> {
                 on: false,
                 divider: false,
                 stays_open,
-                locked: false,
             },
             HeadMenuEntry::ResetLayout { label } => MenuLine {
                 label,
@@ -185,7 +180,6 @@ impl Build<'_> {
                 on: false,
                 divider: false,
                 stays_open,
-                locked: false,
             },
             HeadMenuEntry::Divider => MenuLine {
                 label: String::new(),
@@ -193,7 +187,6 @@ impl Build<'_> {
                 on: false,
                 divider: true,
                 stays_open,
-                locked: false,
             },
             HeadMenuEntry::Sort {
                 order,
@@ -211,7 +204,6 @@ impl Build<'_> {
                 on: selected,
                 divider: false,
                 stays_open,
-                locked: false,
             },
         }
     }
@@ -250,6 +242,7 @@ impl Build<'_> {
                 width,
                 height,
             };
+            let locked = matches!(line.action, Some(HeadAction::Locked));
             let mut node = Node::new(self.id(), block.clone(), at.geometry()?);
             if line.divider {
                 node = node.with_slot(slot("separator")?, SlotValue::Flag(true));
@@ -259,14 +252,14 @@ impl Build<'_> {
                 if line.on {
                     state = state.with(StateFlag::Selected);
                 }
-                if line.action.is_none() || line.locked {
+                if line.action.is_none() || locked {
                     state = state.with(StateFlag::Disabled);
                 }
                 node = node.with_state(state);
                 if line.stays_open {
                     node = node.with_slot(slot("stays-open")?, SlotValue::Flag(true));
                 }
-                if line.locked {
+                if locked {
                     node = node.with_slot(slot("locked")?, SlotValue::Flag(true));
                 }
             }
