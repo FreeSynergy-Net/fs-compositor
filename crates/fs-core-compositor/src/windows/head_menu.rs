@@ -1,4 +1,4 @@
-//! The menu of a column head: a right click opens it at the pointer, a press on one of its lines does that line (hide, add, sort) and closes
+//! The menu of a column head: a right click opens it at the pointer, a press on one of its lines does that line (hide, add, sort, best fit, reset); a check line leaves it open, the others close
 //! it, every other press, the escape key and a lost focus only close it. What a line does is decided here from the composed window; the
 //! window keeps only which head the menu stands at.
 //!
@@ -27,7 +27,8 @@ pub(super) fn context_next(composed: &Composed, point: Point) -> Next {
     }
 }
 
-/// What a press comes to while the head menu is open: the action of the line under it, or the close of the menu (the press is consumed).
+/// What a press comes to while the head menu is open: the action of the line under it, or the close of the menu (the press is consumed). A
+/// check line (show or hide a column) leaves the menu open, so several columns can be changed in one go; every other line closes it.
 pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
     let Some(action) = composed.head_line_at(point) else {
         return Next::HeadMenu(None);
@@ -39,16 +40,21 @@ pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
         sort: None,
         abort: false,
     };
+    let mut stays_open = false;
     match action {
         HeadAction::Hide(place, field) => {
             step.change = composed.hidden_layout(&place, &field, true);
+            stays_open = true;
         }
         HeadAction::Show(place, field) => {
             step.change = composed.hidden_layout(&place, &field, false);
+            stays_open = true;
         }
         HeadAction::Sort(place, choice) => step.sort = Some((place, choice)),
+        HeadAction::BestFit(place) => return Next::FitAll(place),
+        HeadAction::Reset(place) => step.change = composed.reset_layout(&place),
     }
-    Next::HeadLine(Box::new(step))
+    Next::HeadLine(Box::new(step), stays_open)
 }
 
 impl<P: Ports> StampedView<P> {

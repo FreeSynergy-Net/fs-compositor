@@ -92,4 +92,51 @@ impl<P: Ports> StampedView<P> {
             },
         )
     }
+
+    /// Every drawn column of the table `place` becomes as wide as the engine measures its widest text (the columns the engine cannot measure
+    /// keep their width); the host is told the layout like at the end of a resize.
+    pub(super) fn fit_all_columns(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: &ElementId,
+    ) -> Result<Option<(GridKey, String)>, EngineRefusal> {
+        let (target, columns) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            let Some(drawn) = owned.drawn.as_ref() else {
+                return Ok(None);
+            };
+            (drawn.target, drawn.composed.drawn_columns(place))
+        };
+        // the engine measures outside the lock
+        let measured: Vec<(String, u32)> = columns
+            .into_iter()
+            .filter_map(|(field, index, node)| {
+                let pixels = self.compositor.shared.draw.fit_width(target, node, index)?;
+                Some((field, pixels))
+            })
+            .collect();
+        let change = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            owned
+                .drawn
+                .as_ref()
+                .and_then(|drawn| drawn.composed.best_fit_all_layout(place, &measured))
+        };
+        self.set_head(
+            subject,
+            actor,
+            window,
+            HeadStep {
+                gesture: None,
+                change,
+                emit: true,
+                sort: None,
+                abort: false,
+            },
+        )
+    }
 }

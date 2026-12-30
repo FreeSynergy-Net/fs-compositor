@@ -185,8 +185,17 @@ impl<P: Ports> StampedView<P> {
                 self.set_head_menu(subject, actor, window, menu)?;
                 Ok(InputOutcome::Ignored)
             }
-            Next::HeadLine(step) => {
+            Next::HeadLine(step, stays_open) => {
                 let told = self.set_head(subject, actor, window, *step)?;
+                if !stays_open {
+                    self.set_head_menu(subject, actor, window, None)?;
+                }
+                Ok(told.map_or(InputOutcome::Ignored, |(key, text)| {
+                    InputOutcome::GridLayoutChanged { key, text }
+                }))
+            }
+            Next::FitAll(place) => {
+                let told = self.fit_all_columns(subject, actor, window, &place)?;
                 self.set_head_menu(subject, actor, window, None)?;
                 Ok(told.map_or(InputOutcome::Ignored, |(key, text)| {
                     InputOutcome::GridLayoutChanged { key, text }

@@ -38,6 +38,10 @@ pub enum HeadAction {
     Show(ElementId, String),
     /// The table is sorted by the column.
     Sort(ElementId, SortChoice),
+    /// Every drawn column of the table becomes as wide as its widest text.
+    BestFit(ElementId),
+    /// The layout of the person for the table is given up: every column stands as the description gives it.
+    Reset(ElementId),
 }
 
 /// One line of the head menu before it is a node: its words, what a press does (none: nothing), whether it is checked or selected, and whether it is a divider.
@@ -156,11 +160,15 @@ impl Build<'_> {
                 on: false,
                 divider: false,
             },
-            // best fit and reset: the lines are drawn, the actions (every column measured by the engine; the stored layout deleted with
-            // `grid_layout::reset`, whose text is empty) are the next step of the compositor
-            HeadMenuEntry::BestFit { label } | HeadMenuEntry::ResetLayout { label } => MenuLine {
+            HeadMenuEntry::BestFit { label } => MenuLine {
                 label,
-                action: None,
+                action: Some(HeadAction::BestFit(menu.place.clone())),
+                on: false,
+                divider: false,
+            },
+            HeadMenuEntry::ResetLayout { label } => MenuLine {
+                label,
+                action: Some(HeadAction::Reset(menu.place.clone())),
                 on: false,
                 divider: false,
             },
@@ -258,7 +266,7 @@ impl Build<'_> {
                     .lookup(&name, &self.settings.language)
                     .map(str::to_owned)
             })
-            .unwrap_or_else(|| key.to_owned())
+            .unwrap_or_else(|| super::head_words::default_word(key).to_owned())
     }
 }
 

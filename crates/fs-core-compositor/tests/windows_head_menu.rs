@@ -1,5 +1,6 @@
 //! The menu of a column head through the window table and the fakes of the ports: a right click on a head opens the menu at the pointer, a
-//! press on "hide" hides the column and tells the host the layout, any other press only closes the menu.
+//! press on a check line hides the column, tells the host the layout and leaves the menu open (several columns in one go), best fit and reset
+//! act on the whole table and close it, any other press only closes it.
 //!
 //! Pattern: Example-based rows over the window table (the pointer positions are the engine's raw input).
 //!
@@ -63,7 +64,10 @@ fn a_right_click_on_a_head_opens_the_menu_and_hide_removes_the_column() {
         matches!(outcome, InputOutcome::GridLayoutChanged { .. }),
         "{outcome:?}"
     );
-    assert!(lines(&fake).is_empty(), "the menu closed");
+    assert!(
+        !lines(&fake).is_empty(),
+        "a check line leaves the menu open"
+    );
     assert_eq!(drawn(&fake).0.len(), heads.len() - 1, "one column less");
 }
 
@@ -83,4 +87,101 @@ fn a_press_elsewhere_only_closes_the_menu() {
     assert_eq!(outcome, InputOutcome::Ignored);
     assert!(lines(&fake).is_empty(), "the menu closed");
     assert_eq!(drawn(&fake).0.len(), heads.len(), "no column changed");
+}
+
+/// The place of the line with these words in the open menu.
+fn line_at(fake: &Fakes, label: &str) -> Point {
+    lines(fake)
+        .into_iter()
+        .find(|(text, _)| text == label)
+        .unwrap_or_else(|| panic!("no line {label:?} in the head menu"))
+        .1
+}
+
+#[test]
+fn several_checks_in_a_row_keep_the_menu_open_and_the_last_column_stays() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let on_head = point(heads[0].1 + 10, &fake);
+    view.input(window, raw(Gesture::ContextRequest(on_head), on_head))
+        .unwrap();
+    for (index, head) in heads.iter().enumerate().skip(1) {
+        let at = line_at(&fake, &head.0);
+        let outcome = view.input(window, raw(Gesture::Press(at), at)).unwrap();
+        assert!(
+            matches!(outcome, InputOutcome::GridLayoutChanged { .. }),
+            "{outcome:?}"
+        );
+        assert!(!lines(&fake).is_empty(), "the menu stays open");
+        assert_eq!(drawn(&fake).0.len(), heads.len() - index, "one column less");
+    }
+    // the last drawn column is locked: its line does nothing and the menu stays
+    let at = line_at(&fake, &heads[0].0);
+    let outcome = view.input(window, raw(Gesture::Press(at), at)).unwrap();
+    assert_eq!(
+        outcome,
+        InputOutcome::Ignored,
+        "the last column cannot be unchecked"
+    );
+    assert_eq!(drawn(&fake).0.len(), 1, "one column is always drawn");
+    // a checked-off column comes back with its line, the menu still open
+    let again = line_at(&fake, &heads[1].0);
+    view.input(window, raw(Gesture::Press(again), again))
+        .unwrap();
+    assert_eq!(drawn(&fake).0.len(), 2);
+    assert!(!lines(&fake).is_empty());
+}
+
+#[test]
+fn best_fit_makes_every_drawn_column_as_wide_as_measured_and_closes_the_menu() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let on_head = point(heads[0].1 + 10, &fake);
+    view.input(window, raw(Gesture::ContextRequest(on_head), on_head))
+        .unwrap();
+    fake.draw.answer_fit_width(Some(222));
+    let at = line_at(&fake, "Best fit");
+    let outcome = view.input(window, raw(Gesture::Press(at), at)).unwrap();
+    assert!(
+        matches!(outcome, InputOutcome::GridLayoutChanged { .. }),
+        "{outcome:?}"
+    );
+    assert!(lines(&fake).is_empty(), "the menu closed");
+    for (label, _, width) in drawn(&fake).0 {
+        assert_eq!(width, 222, "{label} is as wide as measured");
+    }
+}
+
+#[test]
+fn reset_tells_the_host_the_empty_layout_and_closes_the_menu() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let on_head = point(heads[0].1 + 10, &fake);
+    view.input(window, raw(Gesture::ContextRequest(on_head), on_head))
+        .unwrap();
+    let hide = line_at(&fake, &heads[1].0);
+    view.input(window, raw(Gesture::Press(hide), hide)).unwrap();
+    assert_eq!(drawn(&fake).0.len(), heads.len() - 1);
+    let at = line_at(&fake, "Reset layout");
+    let outcome = view.input(window, raw(Gesture::Press(at), at)).unwrap();
+    match outcome {
+        InputOutcome::GridLayoutChanged { text, .. } => {
+            assert!(
+                text.is_empty(),
+                "the empty text: the host deletes the layout"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(lines(&fake).is_empty(), "the menu closed");
+    assert_eq!(drawn(&fake).0.len(), heads.len(), "every column is back");
 }

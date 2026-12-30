@@ -28,8 +28,10 @@ pub(super) enum Next {
     Scroll(ElementId, usize),
     /// The head menu opens (or closes: none); only the window state changes.
     HeadMenu(Option<crate::compose::HeadMenu>),
-    /// A line of the head menu was pressed: what it made, and the menu closes.
-    HeadLine(Box<super::head::HeadStep>),
+    /// A line of the head menu was pressed: what it made, and whether the menu stays open (a check line: several columns in one go).
+    HeadLine(Box<super::head::HeadStep>, bool),
+    /// The line "best fit" of the head menu: every drawn column of the table is fitted (the engine measures), and the menu closes.
+    FitAll(ElementId),
     /// A column is fitted to its widest text (the engine measures).
     Fit(Box<super::fit::FitAsk>),
     /// A table scrolls sideways: its place and how many pixels it is moved left.
