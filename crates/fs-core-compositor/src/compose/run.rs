@@ -154,8 +154,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         tables: HashMap::new(),
         notes: Vec::new(),
     };
-    let mut root = build.page(page.frame.word(), page.navigation, &page.places, area)?;
-    root.children.extend(build.head_menu_nodes()?);
+    let root = build.page_with_head_menu(page.frame.word(), page.navigation, &page.places, area)?;
     let scene = Scene::new(settings.look.clone(), root, trusted);
     scene.check().map_err(|refusal| {
         refuse(

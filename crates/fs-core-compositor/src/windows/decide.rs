@@ -193,6 +193,8 @@ pub(super) fn pointer_next(
                     place: hit.place,
                     field: hit.field,
                     left: hit.left,
+                    right: hit.right,
+                    grab: hit.right - point.x,
                 }
             } else {
                 HeadGesture::Click {

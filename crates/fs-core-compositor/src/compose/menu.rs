@@ -72,7 +72,8 @@ pub enum HeadGesture {
         /// Where the pointer went down.
         start: fs_core_engine::Point,
     },
-    /// The right border of the column is dragged: the column is as wide as the pointer is far from `left`.
+    /// The right border of the column is dragged: the column is as wide as the pointer plus the grab offset is far from `left`, so a press
+    /// that does not move changes nothing.
     Resize {
         /// The table.
         place: ElementId,
@@ -80,6 +81,10 @@ pub enum HeadGesture {
         field: String,
         /// The left edge of the column.
         left: i32,
+        /// The right edge of the column when the pointer went down.
+        right: i32,
+        /// How far the pointer was left of the right edge when it went down (the grab offset).
+        grab: i32,
     },
     /// The head is dragged: a release drops the column where the pointer is.
     Reorder {

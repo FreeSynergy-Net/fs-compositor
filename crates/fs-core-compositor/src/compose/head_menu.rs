@@ -45,6 +45,19 @@ pub(crate) struct HeadLine {
 }
 
 impl Build<'_> {
+    /// The page, and the lines of the open head menu as the last children of its root.
+    pub(crate) fn page_with_head_menu(
+        &mut self,
+        frame: &str,
+        navigation: crate::description::Navigation,
+        places: &[crate::description::Place],
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
+        let mut root = self.page(frame, navigation, places, area)?;
+        root.children.extend(self.head_menu_nodes()?);
+        Ok(root)
+    }
+
     /// The lines of the head menu as menu entry nodes, one row each below the pointer; none when no menu is open or its table is gone (a
     /// layout changed under it).
     pub(crate) fn head_menu_nodes(&mut self) -> Result<Vec<Node>, ComposeRefusal> {

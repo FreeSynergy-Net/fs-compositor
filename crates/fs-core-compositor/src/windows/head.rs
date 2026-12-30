@@ -41,11 +41,21 @@ pub(super) fn step(gesture: Option<HeadGesture>) -> Next {
 /// The pointer moved while it holds a head.
 pub(super) fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -> Next {
     match held {
-        HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
+        HeadGesture::Resize {
+            place,
+            field,
+            left,
+            right,
+            grab,
+        } => {
+            let pixels = width_at(*left, *grab, point.x);
+            // a press that did not move keeps the layout it found
+            let change = (pixels != width_at(*left, *grab, *right - *grab))
+                .then(|| composed.resized_layout(place, field, pixels))
+                .flatten();
             Next::Head(Box::new(HeadStep {
                 gesture: Some(held.clone()),
-                change: composed.resized_layout(place, field, pixels),
+                change,
                 emit: false,
                 sort: None,
                 abort: false,
@@ -84,13 +94,26 @@ pub(super) fn head_release(
             let choice = SortChoice::after_press(local.sort.get(place), field);
             done.sort = Some((place.clone(), choice));
         }
-        HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
-            done.change = composed.resized_layout(place, field, pixels);
+        HeadGesture::Resize {
+            place,
+            field,
+            left,
+            right,
+            grab,
+        } => {
+            let pixels = width_at(*left, *grab, point.x);
+            if pixels != width_at(*left, *grab, *right - *grab) {
+                done.change = composed.resized_layout(place, field, pixels);
+            }
         }
         HeadGesture::Reorder { place, field } => {
             done.change = composed.reordered_layout(place, field, point);
         }
     }
     Next::Head(Box::new(done))
+}
+
+/// The width of a column whose left edge is `left` when the pointer is at `x` and was `grab` pixels left of the right edge when it went down.
+fn width_at(left: i32, grab: i32, x: i32) -> u32 {
+    u32::try_from(x.saturating_add(grab).saturating_sub(left).max(0)).unwrap_or(0)
 }

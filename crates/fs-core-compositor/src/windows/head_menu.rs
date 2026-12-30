@@ -41,10 +41,10 @@ pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
     };
     match action {
         HeadAction::Hide(place, field) => {
-            step.change = composed.hidden_layout(&place, &field, true)
+            step.change = composed.hidden_layout(&place, &field, true);
         }
         HeadAction::Show(place, field) => {
-            step.change = composed.hidden_layout(&place, &field, false)
+            step.change = composed.hidden_layout(&place, &field, false);
         }
         HeadAction::Sort(place, choice) => step.sort = Some((place, choice)),
     }

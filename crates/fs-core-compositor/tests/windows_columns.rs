@@ -70,7 +70,7 @@ fn a_drag_of_the_border_resizes_the_column_and_tells_the_host_on_the_release() {
     let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
     view.input(window, raw(Gesture::Press(border), border))
         .unwrap();
-    let to = point(left + 250, &fake);
+    let to = point(left + 248, &fake); // the pointer went down 2 px left of the border: 248 + 2 = 250 wide
     let moved = view.input(window, raw(Gesture::Move(to), to)).unwrap();
     assert_eq!(
         moved,
@@ -80,7 +80,7 @@ fn a_drag_of_the_border_resizes_the_column_and_tells_the_host_on_the_release() {
     assert_eq!(
         drawn(&fake).0[0].2,
         250,
-        "the column is as wide as the pointer is far"
+        "the column is as wide as the pointer plus the grab offset is far"
     );
     let up = view.input(window, raw(Gesture::Release(to), to)).unwrap();
     let InputOutcome::GridLayoutChanged { key, text } = up else {
@@ -149,7 +149,7 @@ fn a_layout_the_host_refused_is_forgotten_and_the_window_is_drawn_as_before() {
     let (heads, _) = drawn(&fake);
     let (left, width) = (heads[0].1, heads[0].2);
     let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
-    let to = point(left + 250, &fake);
+    let to = point(left + 248, &fake); // the pointer went down 2 px left of the border: 248 + 2 = 250 wide
     view.input(window, raw(Gesture::Press(border), border))
         .unwrap();
     view.input(window, raw(Gesture::Move(to), to)).unwrap();
@@ -173,7 +173,7 @@ fn a_drag_that_ends_without_a_release_gives_back_what_the_host_was_never_told() 
     let (heads, _) = drawn(&fake);
     let (left, width) = (heads[0].1, heads[0].2);
     let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
-    let to = point(left + 250, &fake);
+    let to = point(left + 248, &fake); // the pointer went down 2 px left of the border: 248 + 2 = 250 wide
     view.input(window, raw(Gesture::Press(border), border))
         .unwrap();
     view.input(window, raw(Gesture::Move(to), to)).unwrap();
@@ -227,4 +227,33 @@ fn a_double_click_on_a_border_fits_the_column_to_what_the_engine_measures() {
         view.input(window, double(middle)).unwrap(),
         InputOutcome::Ignored
     );
+}
+
+#[test]
+fn a_click_on_the_border_band_without_a_move_changes_nothing() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let (left, width) = (heads[0].1, heads[0].2);
+    // the last pixels of the head are the border band: a press there and a release at once is a click, not a resize
+    let border = point(left + i32::try_from(width).unwrap() - 3, &fake);
+    view.input(window, raw(Gesture::Press(border), border))
+        .unwrap();
+    let outcome = view
+        .input(window, raw(Gesture::Release(border), border))
+        .unwrap();
+    assert_eq!(
+        outcome,
+        InputOutcome::Ignored,
+        "the host is told nothing: no width was set"
+    );
+    assert_eq!(drawn(&fake).0[0].2, width, "the column keeps its width");
+    // a drag from the same place moves the border by what the pointer moved, not to where the pointer is
+    view.input(window, raw(Gesture::Press(border), border))
+        .unwrap();
+    let to = point(border.x + 40, &fake);
+    view.input(window, raw(Gesture::Move(to), to)).unwrap();
+    assert_eq!(drawn(&fake).0[0].2, width + 40, "the grab offset is kept");
 }

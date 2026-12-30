@@ -31,6 +31,8 @@ pub struct HeadHit {
     pub field: String,
     /// The left edge of the head cell.
     pub left: i32,
+    /// The right edge of the head cell.
+    pub right: i32,
     /// The place of the head among the column nodes of the table, and the table node (what the engine is asked to measure).
     pub index: u32,
     /// The node of the table in the scene.
@@ -84,10 +86,20 @@ impl Composed {
             place: head.place.clone(),
             field: head.field.clone(),
             left,
+            right: i32::try_from(i64::from(left) + i64::from(width)).unwrap_or(i32::MAX),
             index: head.index,
             table: self.tables.get(&head.place)?.node,
             border,
         })
+    }
+
+    /// The place of the column `field` of the table `place` among the column nodes as drawn; none when it is not drawn.
+    #[must_use]
+    pub fn column_at(&self, place: &ElementId, field: &str) -> Option<u32> {
+        self.heads
+            .values()
+            .find(|head| &head.place == place && head.field == field)
+            .map(|head| head.index)
     }
 
     /// The layout when the column `field` of the table `place` is `pixels` wide (kept between the least and the most a column may be); none when
