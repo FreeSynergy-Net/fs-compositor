@@ -102,6 +102,8 @@ fn case() -> Case {
             height: 4096,
         },
         formats: vec![FrameFormat::Png],
+        looks: Vec::new(),
+        profile: fs_core_engine::EngineProfile::default(),
     });
     case.forms = compose_support::forms(&records(5));
     case.size = compose_support::size(400, 800);

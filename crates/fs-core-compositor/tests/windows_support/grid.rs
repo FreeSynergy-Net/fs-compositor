@@ -9,9 +9,9 @@ use fs_core_compositor::windows::CompositorLimits;
 use fs_core_compositor_sources::{Admitted, FormData, ModuleName, Need};
 use fs_core_engine::{Gesture, Node, Point, RawInput, SlotName, SlotValue};
 
-use super::compose_support;
-use super::table_support::{DESCRIPTION, RECORDS};
-use super::windows_support::{Fakes, fakes_described, frontend, read_text};
+use crate::compose_support;
+use crate::table_support::{DESCRIPTION, RECORDS};
+use crate::windows_support::{Fakes, fakes_described, frontend, read_text};
 
 pub fn setup() -> Fakes {
     let described = DESCRIPTION.replace(

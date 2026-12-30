@@ -10,12 +10,13 @@ mod compose_support;
 mod table_support;
 mod windows_support;
 
-use fs_core_compositor::windows::{CompositorLimits, InputOutcome};
+use fs_core_compositor::windows::InputOutcome;
 use fs_core_compositor_contract::Engine;
-use fs_core_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine::{Gesture, Node, Point, RawInput, SlotName, SlotValue};
-use table_support::{DESCRIPTION, RECORDS};
-use windows_support::grid::{drawn, point, raw, setup};
+use fs_core_engine::{Gesture, Point, RawInput};
+use table_support::DESCRIPTION;
+#[path = "windows_support/grid.rs"]
+mod grid;
+use grid::{drawn, point, raw, setup};
 use windows_support::{person, request};
 
 /// The compose case of the same table (no window table), to ask the composed window what a menu line would do.

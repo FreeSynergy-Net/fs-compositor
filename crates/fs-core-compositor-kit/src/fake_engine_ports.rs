@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, ActionTarget, Actor};
 use fs_core_compositor_contract::EngineRefusal;
 use fs_core_engine::{
-    BlockName, CheckedScene, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame,
-    NodeId, SceneEvent, SceneRefusal, TrustedEvent,
+    BlockName, CheckedScene, ConnectionAudience, Cursor, DrawTarget, EngineCapabilities,
+    EngineDraw, Frame, NodeId, SceneEvent, SceneRefusal, SetText, TrustedEvent,
 };
 use fs_core_value::PersonRef;
 
@@ -114,6 +114,19 @@ impl<E: EngineDraw> EngineDraw for RecordingDraw<E> {
         audience: ConnectionAudience,
     ) -> Result<Vec<TrustedEvent>, SceneRefusal> {
         self.inner.deliver_trusted(target, audience)
+    }
+
+    fn set_text(
+        &self,
+        target: DrawTarget,
+        node: NodeId,
+        text: SetText,
+    ) -> Result<(), SceneRefusal> {
+        self.inner.set_text(target, node, text)
+    }
+
+    fn set_cursor(&self, target: DrawTarget, cursor: Cursor) {
+        self.inner.set_cursor(target, cursor);
     }
 
     fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
