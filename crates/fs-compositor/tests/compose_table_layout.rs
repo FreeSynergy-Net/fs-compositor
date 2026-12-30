@@ -11,11 +11,16 @@ mod table_support;
 use compose_support::Case;
 use fs_compositor::compose::{ComposeSettings, NoteCode, compose};
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
+use fs_compositor_component::grid_layout::GridKey;
 use fs_core_engine::{NodeState, SlotValue, StateFlag};
 use table_support::{BLOCKS, DESCRIPTION, case, find, label, list_of};
 
 /// The key of the grid `tasks` of the description of the table case: program, frontend, grid.
 const KEY: &str = "tasks/table-record/tasks";
+
+fn key(text: &str) -> GridKey {
+    GridKey::parse(text).unwrap()
+}
 
 fn named_grid() -> Case {
     let mut case = case();
@@ -42,7 +47,8 @@ fn columns_and_rows(case: &Case) -> (Vec<String>, Vec<Vec<String>>) {
 #[test]
 fn a_layout_hides_and_moves_the_columns_and_the_cells_follow() {
     let mut case = named_grid();
-    case.settings = ComposeSettings::standard().with_grid_layout(KEY, "progress\ndue hidden\n");
+    case.settings =
+        ComposeSettings::standard().with_grid_layout(&key(KEY), "progress\ndue hidden\n");
     let (columns, rows) = columns_and_rows(&case);
     assert_eq!(
         columns,
@@ -56,7 +62,7 @@ fn a_layout_hides_and_moves_the_columns_and_the_cells_follow() {
 #[test]
 fn the_selected_row_is_still_the_row_of_its_record_after_the_layout() {
     let mut case = named_grid();
-    case.settings = ComposeSettings::standard().with_grid_layout(KEY, "progress\n");
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "progress\n");
     case.menu.selection = Some(
         fs_core_value::Reference::parse("urn:uuid:0190a000-0000-7000-8000-00000000a002").unwrap(),
     );
@@ -78,7 +84,7 @@ fn without_a_layout_or_a_grid_name_the_table_is_as_the_program_made_it() {
     let (columns, _) = columns_and_rows(&named_grid());
     assert_eq!(columns, program, "no layout set");
     let mut unnamed = case();
-    unnamed.settings = ComposeSettings::standard().with_grid_layout(KEY, "progress hidden\n");
+    unnamed.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "progress hidden\n");
     let (columns, _) = columns_and_rows(&unnamed);
     assert_eq!(
         columns, program,
@@ -86,7 +92,7 @@ fn without_a_layout_or_a_grid_name_the_table_is_as_the_program_made_it() {
     );
     let mut other = named_grid();
     other.settings = ComposeSettings::standard()
-        .with_grid_layout("tasks/another-frontend/tasks", "progress hidden\n");
+        .with_grid_layout(&key("tasks/another-frontend/tasks"), "progress hidden\n");
     let (columns, _) = columns_and_rows(&other);
     assert_eq!(columns, program, "a layout of another frontend is not used");
 }
@@ -94,7 +100,7 @@ fn without_a_layout_or_a_grid_name_the_table_is_as_the_program_made_it() {
 #[test]
 fn a_layout_that_cannot_be_read_leaves_the_grid_and_says_so() {
     let mut case = named_grid();
-    case.settings = ComposeSettings::standard().with_grid_layout(KEY, "Progress hidden\n");
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "Progress hidden\n");
     let (columns, _) = columns_and_rows(&case);
     assert_eq!(columns, ["title", "due", "progress"]);
     let composed = compose(&case.input()).unwrap();
@@ -111,7 +117,7 @@ fn a_layout_that_cannot_be_read_leaves_the_grid_and_says_so() {
 fn a_layout_may_hide_every_column_and_the_rows_stay() {
     let mut case = named_grid();
     case.settings = ComposeSettings::standard()
-        .with_grid_layout(KEY, "title hidden\ndue hidden\nprogress hidden\n");
+        .with_grid_layout(&key(KEY), "title hidden\ndue hidden\nprogress hidden\n");
     let (columns, rows) = columns_and_rows(&case);
     assert!(columns.is_empty(), "no column is left: {columns:?}");
     assert_eq!(rows.len(), 3, "the rows stay");
@@ -120,18 +126,17 @@ fn a_layout_may_hide_every_column_and_the_rows_stay() {
 
 #[test]
 fn a_host_cannot_hand_in_unbounded_layouts() {
-    let mut settings = ComposeSettings::standard().with_grid_layout("", "title hidden\n");
-    settings = settings.with_grid_layout(&"k".repeat(129), "title hidden\n");
+    let mut settings = ComposeSettings::standard();
     for number in 0..80 {
-        settings = settings.with_grid_layout(&format!("p/f/g{number}"), "title\n");
+        settings = settings.with_grid_layout(&key(&format!("p/f/g{number}")), "title\n");
     }
-    settings = settings.with_grid_layout("p/f/g0", "due\n");
+    settings = settings.with_grid_layout(&key("p/f/g0"), "due\n");
     let mut case = named_grid();
-    case.settings = settings.with_grid_layout(KEY, "progress hidden\n");
+    case.settings = settings.with_grid_layout(&key(KEY), "progress hidden\n");
     let (columns, _) = columns_and_rows(&case);
     assert_eq!(
         columns,
         ["title", "due", "progress"],
-        "the 65th key is left out, so is the empty and the long one"
+        "the 65th key is left out, so the layout of the grid is not used"
     );
 }

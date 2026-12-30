@@ -135,7 +135,9 @@ impl Build<'_> {
         else {
             return grid;
         };
-        let key = grid_key(self.description, name.value.as_str());
+        let Some(key) = grid_key(self.description, name.value.as_str()) else {
+            return grid;
+        };
         match self.settings.grid_layouts.find(&key) {
             None => grid,
             Some(Ok(layout)) => layout.apply(&grid),
