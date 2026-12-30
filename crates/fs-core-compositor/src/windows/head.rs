@@ -77,7 +77,7 @@ pub(super) fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -
             field: field.clone(),
             at: point,
         })),
-        _ => step(Some(held.clone())),
+        HeadGesture::Click { .. } => step(Some(held.clone())),
     }
 }
 

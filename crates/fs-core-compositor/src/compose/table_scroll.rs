@@ -49,7 +49,7 @@ impl Sideways {
 /// The width of each column of a table `total` wide: a fixed column keeps its pixels (never more than is left), the other columns share what is left
 /// by weight (a share by its number, a column that takes what its words need counts as one), and the last column takes the remainder of the
 /// division. The head cell of a column has exactly this width, so a press lands on the column that is drawn there.
-pub(super) fn column_widths(columns: &[GridColumn], total: u32, least: u32) -> Vec<u32> {
+pub(super) fn column_widths(columns: &[GridColumn], total: u32, narrowest: u32) -> Vec<u32> {
     let mut left = total;
     let mut weights: Vec<u64> = Vec::with_capacity(columns.len());
     let mut fixed: Vec<Option<u32>> = Vec::with_capacity(columns.len());
@@ -82,7 +82,7 @@ pub(super) fn column_widths(columns: &[GridColumn], total: u32, least: u32) -> V
             None => u32::try_from(u64::from(left) * weight / sum.max(1)).unwrap_or(0),
         };
         // no column is narrower than the least a column may be (a setting): the sum may then pass the table, and the table scrolls sideways
-        let width = width.max(least);
+        let width = width.max(narrowest);
         used = used.saturating_add(width);
         out.push(width);
     }
