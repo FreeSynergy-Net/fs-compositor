@@ -6,6 +6,8 @@
 //! under the keyboard). A list that is a page of a longer one says how many rows there are and where this page starts, so the drawer can
 //! show a position line. As in the table, a short row is filled with empty cells and a long row is cut at the columns.
 
+use fs_object_grid_layout::{ColumnWidth, column_id_fine};
+
 /// The name of the block.
 pub const BLOCK: &str = "grid";
 
@@ -38,18 +40,6 @@ impl SortOrder {
             _ => None,
         }
     }
-}
-
-/// How much room a column takes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ColumnWidth {
-    /// What the words of the column need (the default).
-    #[default]
-    Auto,
-    /// Exactly this many logical pixels (a whole number, as the `side-width` of the workbench).
-    Fixed(u16),
-    /// A weight of the room the fixed columns leave over.
-    Share(u16),
 }
 
 /// One column of the grid.
@@ -85,19 +75,12 @@ impl GridRow {
     }
 }
 
-/// The longest id of a column in a layout.
-pub const COLUMN_ID_MOST: usize = 32;
-
 impl GridColumn {
-    /// The id of the column when it is a checked id: 1 to [`COLUMN_ID_MOST`] characters of `a-z`, `0-9` and `-` (the id a layout text can hold). Any
+    /// The id of the column when it is a checked id: 1 to [`COLUMN_ID_MOST`](fs_object_grid_layout::COLUMN_ID_MOST) characters of `a-z`, `0-9` and `-` (the id a layout text can hold). Any
     /// other id is none: the column cannot be named by a layout and is left as it is, so a client string never forges a line of a stored layout.
     pub fn layout_id(&self) -> Option<&str> {
         let id = self.id.as_deref()?;
-        let fine = (1..=COLUMN_ID_MOST).contains(&id.len())
-            && id
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-        fine.then_some(id)
+        column_id_fine(id).then_some(id)
     }
 
     /// A plain column with these words.

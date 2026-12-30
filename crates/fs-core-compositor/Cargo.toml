@@ -17,6 +17,8 @@ fs-core-compositor-contract = { path = "../fs-core-compositor-contract", version
 # Typed names only (BlockName, SlotName) of the ONE engine contract; no draw port is used here.
 fs-core-engine = { version = "0.1.0", registry = "freesynergy" }
 # The grid and its layout (a person's columns); no toolkit, data only.
+# The stored shape of a layout and its key (the value crate below the settings module and this crate).
+fs-object-grid-layout = { version = "0.1.0", registry = "freesynergy" }
 fs-core-compositor-component = { path = "../fs-core-compositor-component", version = "0.1.0" }
 # The sources port: window ids, forms and the one read entry.
 fs-core-compositor-sources = { path = "../fs-core-compositor-sources", version = "0.1.0" }

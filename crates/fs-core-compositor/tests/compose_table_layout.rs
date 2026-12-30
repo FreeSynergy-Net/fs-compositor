@@ -11,12 +11,12 @@ mod table_support;
 use compose_support::Case;
 use fs_core_compositor::compose::{ComposeSettings, NoteCode, compose};
 use fs_core_compositor::description::{KnownBlocks, ReadLimits, read_description};
-use fs_core_compositor_component::grid_layout::GridKey;
 use fs_core_engine::{NodeState, SlotValue, StateFlag};
+use fs_object_grid_layout::GridKey;
 use table_support::{BLOCKS, DESCRIPTION, case, find, label, list_of};
 
 /// The key of the grid `tasks` of the description of the table case: program, frontend, grid.
-const KEY: &str = "tasks/table-record/tasks";
+const KEY: &str = "net.freesynergy.Tasks/table-record/tasks";
 
 fn key(text: &str) -> GridKey {
     GridKey::parse(text).unwrap()
@@ -91,8 +91,10 @@ fn without_a_layout_or_a_grid_name_the_table_is_as_the_program_made_it() {
         "the block names no grid: no layout applies"
     );
     let mut other = named_grid();
-    other.settings = ComposeSettings::standard()
-        .with_grid_layout(&key("tasks/another-frontend/tasks"), "progress hidden\n");
+    other.settings = ComposeSettings::standard().with_grid_layout(
+        &key("net.freesynergy.Tasks/another-frontend/tasks"),
+        "progress hidden\n",
+    );
     let (columns, _) = columns_and_rows(&other);
     assert_eq!(columns, program, "a layout of another frontend is not used");
 }

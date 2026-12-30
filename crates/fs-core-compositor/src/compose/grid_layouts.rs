@@ -1,5 +1,5 @@
-//! The layouts of the grids that a person set: the text of each, found by the `GridKey` (the one key of the component crate, the key of the
-//! record of the settings module). The host hands the texts in; a text that cannot be read is not used and the grid keeps the layout of its program.
+//! The layouts of the grids that a person set: the text of each, found by the `GridKey` (the one key of the value crate `fs-object-grid-layout`, the key of
+//! the record of the settings module). The host hands the texts in; a text that cannot be read is not used and the grid keeps the layout of its program.
 //!
 //! Pattern: Value object (texts by key) with a lookup that reads the text only when it is asked for.
 //!
@@ -7,9 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use fs_core_compositor_component::grid_layout::{
-    GridKey, GridLayout, LayoutProblem, TEXT_MOST, program_word,
-};
+use fs_object_grid_layout::{GridKey, GridLayout, LayoutProblem, TEXT_MOST};
 
 use super::settings::ComposeSettings;
 use crate::description::Description;
@@ -30,11 +28,10 @@ impl GridLayouts {
     }
 }
 
-/// The key of the grid `grid` of `description`: the ONE key of the component crate, from the program word of the kind the description extends,
-/// the id of the frontend and the grid; none when a part is no kebab word.
+/// The key of the grid `grid` of `description`: the kind id the description extends AS WRITTEN, the id of the frontend and the grid; none when a
+/// part does not fit the key.
 pub(crate) fn grid_key(description: &Description, grid: &str) -> Option<GridKey> {
-    let program = program_word(description.extends.as_str())?;
-    GridKey::new(&program, description.id.as_str(), grid).ok()
+    GridKey::new(description.extends.as_str(), description.id.as_str(), grid).ok()
 }
 
 impl ComposeSettings {

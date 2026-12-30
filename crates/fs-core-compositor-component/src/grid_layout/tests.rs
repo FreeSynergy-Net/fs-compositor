@@ -2,7 +2,36 @@
 //!
 //! Pattern: Table of cases – each row names one rule of the layout and proves it on a small grid.
 
-use super::*;
+use super::{apply, hide, move_to, show, widen};
+use crate::grid::{Grid, GridColumn, GridRow};
+use fs_object_grid_layout::{ColumnSetting, ColumnWidth, GridLayout, MOST_ENTRIES};
+
+/// The actions and `apply` as methods of the layout, to keep the rows short.
+trait Edit {
+    fn hide(&self, grid: &Grid, id: &str) -> GridLayout;
+    fn show(&self, grid: &Grid, id: &str) -> GridLayout;
+    fn move_to(&self, grid: &Grid, id: &str, to: usize) -> GridLayout;
+    fn widen(&self, grid: &Grid, id: &str, width: ColumnWidth) -> GridLayout;
+    fn apply(&self, grid: &Grid) -> Grid;
+}
+
+impl Edit for GridLayout {
+    fn hide(&self, grid: &Grid, id: &str) -> GridLayout {
+        hide(self, grid, id)
+    }
+    fn show(&self, grid: &Grid, id: &str) -> GridLayout {
+        show(self, grid, id)
+    }
+    fn move_to(&self, grid: &Grid, id: &str, to: usize) -> GridLayout {
+        move_to(self, grid, id, to)
+    }
+    fn widen(&self, grid: &Grid, id: &str, width: ColumnWidth) -> GridLayout {
+        widen(self, grid, id, width)
+    }
+    fn apply(&self, grid: &Grid) -> Grid {
+        apply(self, grid)
+    }
+}
 
 fn column(id: Option<&str>, label: &str) -> GridColumn {
     GridColumn {
@@ -168,25 +197,6 @@ fn the_text_form_round_trips() {
 }
 
 #[test]
-fn the_reader_refuses_what_it_does_not_know() {
-    use LayoutProblem::{BadId, BadWord, TooLong, TooMany, Twice};
-    assert_eq!(GridLayout::parse("Name"), Err(BadId));
-    assert_eq!(GridLayout::parse("a b"), Err(BadWord));
-    assert_eq!(GridLayout::parse("a width=-1"), Err(BadWord));
-    assert_eq!(GridLayout::parse("a width=70000"), Err(BadWord));
-    assert_eq!(GridLayout::parse("a\na hidden"), Err(Twice));
-    let many = (0..=MOST_ENTRIES).fold(String::new(), |mut all, n| {
-        all.push('c');
-        all.push_str(&n.to_string());
-        all.push('\n');
-        all
-    });
-    assert_eq!(GridLayout::parse(&many), Err(TooMany));
-    assert_eq!(GridLayout::parse(&"a".repeat(TEXT_MOST + 1)), Err(TooLong));
-    assert_eq!(GridLayout::parse(&"a".repeat(33)), Err(BadId));
-}
-
-#[test]
 fn an_unchecked_column_id_names_no_column_and_forges_no_line() {
     let mut g = grid();
     for bad in ["Version", "ver sion", "x\ny hidden", ""] {
@@ -224,22 +234,6 @@ fn back_to_auto_is_kept_and_a_zero_room_is_auto() {
         Some(ColumnWidth::Auto)
     );
     assert_eq!(GridLayout::parse(&zero.to_text()), Ok(zero));
-}
-
-#[test]
-fn a_repeated_word_a_width_with_a_share_and_a_zero_are_refused() {
-    for bad in [
-        "a hidden hidden",
-        "a width=5 width=6",
-        "a width=5 share=2",
-        "a share=2 width=auto",
-        "a width=0",
-        "a share=0",
-        "a width=",
-    ] {
-        assert_eq!(GridLayout::parse(bad), Err(LayoutProblem::BadWord), "{bad}");
-    }
-    assert!(GridLayout::parse("a hidden width=auto").is_ok());
 }
 
 #[test]

@@ -8,6 +8,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_compositor_component::grid::{Grid, GridColumn, GridRow};
+use fs_core_compositor_component::grid_layout::apply;
 use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
@@ -140,7 +141,7 @@ impl Build<'_> {
         };
         match self.settings.grid_layouts.find(&key) {
             None => grid,
-            Some(Ok(layout)) => layout.apply(&grid),
+            Some(Ok(layout)) => apply(&layout, &grid),
             Some(Err(_)) => {
                 if let Some((element, _)) = self.current.clone() {
                     let note = ComposeNote::new(NoteCode::LayoutUnreadable, element);

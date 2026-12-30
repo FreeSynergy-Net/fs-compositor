@@ -5,8 +5,9 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-const ALLOWED: [&str; 9] = [
+const ALLOWED: [&str; 10] = [
     "fs-core-compositor-component",
+    "fs-object-grid-layout",
     "fs-core-door-keys",
     "fs-object-shortcut",
     "fs-core-code",
