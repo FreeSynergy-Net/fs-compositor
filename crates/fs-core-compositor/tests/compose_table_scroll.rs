@@ -184,3 +184,45 @@ fn a_dragged_border_gives_the_engine_the_column_and_its_width_now() {
     assert_eq!(number(table, "resize-width"), width, "the width it has now");
     assert!(slot_of(table, "drag-column").is_none(), "no column drag");
 }
+
+/// The widths of the heads of the table when the person's layout is `layout`.
+fn head_widths(layout: &str) -> (Vec<u32>, fs_core_compositor::compose::Composed) {
+    let mut case = named_or_plain();
+    let key =
+        fs_object_grid_layout::GridKey::parse("net.freesynergy.Tasks/table-record/tasks").unwrap();
+    case.settings =
+        fs_core_compositor::compose::ComposeSettings::standard().with_grid_layout(&key, layout);
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let widths = list_of(table, "columns")
+        .iter()
+        .map(|head| head.geometry.width())
+        .collect();
+    (widths, composed)
+}
+
+#[test]
+fn a_resize_never_changes_the_other_columns_with_two_or_three_columns() {
+    let place = ElementId::parse(PLACE).unwrap();
+    // two columns (the third hidden), then all three: the layout of the person names no width at all (shares)
+    for (layout, columns) in [
+        ("title\ndue\nprogress hidden\n", 2),
+        ("title\ndue\nprogress\n", 3),
+    ] {
+        let (before, composed) = head_widths(layout);
+        assert_eq!(before.len(), columns);
+        let change = composed
+            .resized_layout(&place, "title", 150)
+            .expect("a layout");
+        let (after, _) = head_widths(&change.layout.to_text());
+        assert_eq!(
+            after[0], 150,
+            "the border follows the pointer ({columns} columns)"
+        );
+        assert_eq!(
+            &after[1..],
+            &before[1..],
+            "no other column changed ({columns} columns)"
+        );
+    }
+}
