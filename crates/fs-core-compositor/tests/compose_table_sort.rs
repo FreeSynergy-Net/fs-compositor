@@ -9,6 +9,7 @@ mod compose_support;
 mod table_support;
 
 use std::collections::BTreeMap;
+use std::fmt::Write;
 
 use compose_support::Case;
 use fs_core_compositor::compose::{SortChoice, compose};
@@ -202,9 +203,11 @@ fn numbers_texts_and_empty_cells_have_one_total_order_and_a_sort_never_panics() 
     let cells = ["1a", "10", "", "2", "b", "A", "7"];
     let mut records = String::new();
     for (at, cell) in cells.iter().enumerate() {
-        records.push_str(&format!(
+        write!(
+            records,
             "\n[[record]]\nid = \"urn:uuid:0190a000-0000-7000-8000-0000000b{at:04}\"\ntitle = \"{cell}\"\n"
-        ));
+        )
+        .unwrap();
     }
     let mut case = sorted_by("title", false);
     case.forms = compose_support::forms(&records);
