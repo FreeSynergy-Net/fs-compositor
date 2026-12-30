@@ -82,6 +82,9 @@ accepts = [
   { slot = "drag-column", kind = "value" },
   { slot = "drag-x", kind = "value" },
   { slot = "drop-index", kind = "value" },
+  # While the border of a column is dragged (both absent = no border drag): `resize-column` is the index of that column node, `resize-width` the width in logical pixels it has now. The engine draws a strong border line at the right edge of that column and a small readout of the width; the state `resizing` on the part `head` stays.
+  { slot = "resize-column", kind = "value" },
+  { slot = "resize-width", kind = "value" },
 ]
 reports = ["choice"]
 forms = ["rows@^1.0.0"]
