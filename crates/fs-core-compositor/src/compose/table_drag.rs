@@ -15,15 +15,21 @@ use super::menu::HeadGesture;
 use super::refusal::ComposeRefusal;
 use crate::description::ElementId;
 
-/// The drop place of a column dragged to `x`: the number of the other columns whose middle is left of the pointer. `lefts` and `widths` are the
-/// heads as drawn; `dragged` is the place of the dragged head among them.
-pub(super) fn drop_index(lefts: &[i32], widths: &[u32], dragged: usize, x: i32) -> usize {
+/// The drop place of a column whose middle is at `middle_doubled` / 2: the number of the other columns whose middle is left of it (both middles
+/// doubled, so an odd width loses no half pixel; the same rule as `Composed::reordered_layout`). `lefts` and `widths` are the heads as drawn;
+/// `dragged` is the place of the dragged head among them.
+pub(super) fn drop_index(
+    lefts: &[i32],
+    widths: &[u32],
+    dragged: usize,
+    middle_doubled: i64,
+) -> usize {
     lefts
         .iter()
         .zip(widths)
         .enumerate()
         .filter(|(at, _)| *at != dragged)
-        .filter(|(_, (left, width))| i64::from(**left) * 2 + i64::from(**width) < i64::from(x) * 2)
+        .filter(|(_, (left, width))| i64::from(**left) * 2 + i64::from(**width) < middle_doubled)
         .count()
 }
 
@@ -76,9 +82,8 @@ pub(super) fn drag_slots(
     let number = |value: usize| SlotValue::Number(i64::try_from(value).unwrap_or(i64::MAX));
     // the dragged column stands where the pointer minus the grab is; its middle decides where it would land
     let own = i64::from(widths.get(column).copied().unwrap_or(0));
-    let middle = i64::from(at.x) - i64::from(*grab) + own / 2;
-    let middle = i32::try_from(middle).unwrap_or(0);
-    let drop = drop_index(lefts, widths, column, middle);
+    let middle_doubled = (i64::from(at.x) - i64::from(*grab)) * 2 + own;
+    let drop = drop_index(lefts, widths, column, middle_doubled);
     // the gap: where the dragged column would stand among the others, and as wide as it is
     let first = lefts.first().copied().unwrap_or(origin);
     let before: i64 = widths
