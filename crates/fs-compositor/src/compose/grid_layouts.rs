@@ -7,7 +7,9 @@
 
 use std::collections::BTreeMap;
 
-use fs_compositor_component::grid_layout::{GridKey, GridLayout, LayoutProblem, program_word};
+use fs_compositor_component::grid_layout::{
+    GridKey, GridLayout, LayoutProblem, TEXT_MOST, program_word,
+};
 
 use super::settings::ComposeSettings;
 use crate::description::Description;
@@ -36,12 +38,14 @@ pub(crate) fn grid_key(description: &Description, grid: &str) -> Option<GridKey>
 }
 
 impl ComposeSettings {
-    /// With the layout text a person set for the grid `key`. A layout past the 64th key is left out; the text itself is read when the grid is
+    /// With the layout text a person set for the grid `key`. A layout past the 64th key and a text over the bound a layout text can have
+    /// (`TEXT_MOST`, 8 KiB) are left out; the text itself is read when the grid is
     /// composed.
     #[must_use]
     pub fn with_grid_layout(mut self, key: &GridKey, text: &str) -> Self {
         let known = self.grid_layouts.texts.contains_key(key);
-        if known || self.grid_layouts.texts.len() < MOST_LAYOUTS {
+        let room = known || self.grid_layouts.texts.len() < MOST_LAYOUTS;
+        if room && text.len() <= TEXT_MOST {
             self.grid_layouts.texts.insert(key.clone(), text.to_owned());
         }
         self

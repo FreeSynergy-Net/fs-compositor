@@ -140,3 +140,16 @@ fn a_host_cannot_hand_in_unbounded_layouts() {
         "the 65th key is left out, so the layout of the grid is not used"
     );
 }
+
+#[test]
+fn a_layout_text_over_the_bound_of_a_layout_text_is_left_out() {
+    let mut case = named_grid();
+    let long = format!("progress hidden\n{}", "#".repeat(9 * 1024));
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), &long);
+    let (columns, _) = columns_and_rows(&case);
+    assert_eq!(
+        columns,
+        ["title", "due", "progress"],
+        "the text is not kept, so the grid is as the program made it"
+    );
+}
