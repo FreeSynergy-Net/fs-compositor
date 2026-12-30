@@ -44,6 +44,7 @@ mod split_frame;
 mod standard;
 mod table_block;
 mod table_grid;
+mod table_scroll;
 mod tile_grid;
 
 pub use columns::{HeadHit, LayoutChange};

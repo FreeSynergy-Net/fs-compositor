@@ -25,6 +25,8 @@ pub(super) enum Next {
     Deselect,
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
+    /// A table scrolls sideways: its place and how many pixels it is moved left.
+    ScrollX(ElementId, u32),
     /// A table is sorted by a column: its place and the choice.
     Sort(ElementId, SortChoice),
     /// The pointer on a column head: what it holds now and what that made (a new layout, a sort).
@@ -101,31 +103,6 @@ fn hand(
         !local.open.is_empty(),
         select,
     )
-}
-
-/// A scroll step over a node of a list that does not fit: `vertical` > 0 moves down (the first shown item grows by that many, never past
-/// the last page), < 0 moves up (never before the first item).
-pub(super) fn scroll_next(
-    composed: &Composed,
-    node: NodeId,
-    vertical: i32,
-    now: &std::collections::BTreeMap<ElementId, usize>,
-) -> Next {
-    let Some(scroll) = composed.scroll(node) else {
-        return Next::Nothing;
-    };
-    let current = now
-        .get(&scroll.place)
-        .copied()
-        .unwrap_or(0)
-        .min(scroll.last_first);
-    let step = usize::try_from(vertical.unsigned_abs()).unwrap_or(usize::MAX);
-    let first = if vertical >= 0 {
-        current.saturating_add(step).min(scroll.last_first)
-    } else {
-        current.saturating_sub(step)
-    };
-    Next::Scroll(scroll.place.clone(), first)
 }
 
 /// What a press on `node` comes to: it opens or closes a line, closes an open menu (a press outside is consumed), gives or takes the

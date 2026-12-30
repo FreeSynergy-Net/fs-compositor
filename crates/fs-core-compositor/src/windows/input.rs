@@ -16,9 +16,10 @@ use super::action::ActionSink;
 use super::action::{ActionAnswer, CompositorEvent, InputOutcome};
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
-use super::decide::{Local, Next, block_of, key_next, pointer_next, press_next, scroll_next};
+use super::decide::{Local, Next, block_of, key_next, pointer_next, press_next};
 use super::ports::Clock;
 use super::present::Commit;
+use super::scroll::scroll_next;
 
 use fs_core_compositor_contract::Engine;
 
@@ -72,6 +73,7 @@ impl<P: Ports> StampedView<P> {
             let focus_now = owned.menu.focus.clone();
             let selection_now = owned.menu.selection.clone();
             let scroll_now = owned.menu.scroll.clone();
+            let scroll_x_now = owned.menu.scroll_x.clone();
             let sort_now = owned.menu.sort.clone();
             let drag_now = owned.menu.drag;
             let head_now = owned.menu.head.clone();
@@ -132,8 +134,18 @@ impl<P: Ports> StampedView<P> {
                         .map_or(Next::Nothing, |key| key_next(&drawn.composed, &key, &local)),
                     Routed::Client(SceneEvent {
                         node,
-                        gesture: Gesture::Scroll { vertical, .. },
-                    }) => scroll_next(&drawn.composed, node, vertical, &scroll_now),
+                        gesture:
+                            Gesture::Scroll {
+                                horizontal,
+                                vertical,
+                            },
+                    }) => scroll_next(
+                        &drawn.composed,
+                        node,
+                        (horizontal, vertical),
+                        &scroll_now,
+                        &scroll_x_now,
+                    ),
                     Routed::Client(_) => Next::Nothing,
                 }
             }
@@ -163,6 +175,10 @@ impl<P: Ports> StampedView<P> {
             }
             Next::Scroll(place, first) => {
                 self.set_scroll(subject, actor, window, place, first)?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::ScrollX(place, pixels) => {
+                self.set_scroll_x(subject, actor, window, place, pixels)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Head(step) => Ok(self

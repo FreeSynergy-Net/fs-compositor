@@ -34,6 +34,8 @@ pub(crate) struct Route {
 pub(crate) struct Scroll {
     pub(crate) place: ElementId,
     pub(crate) last_first: usize,
+    /// How far a table can be scrolled sideways, in pixels (0: not at all).
+    pub(crate) last_x: u32,
 }
 
 /// What compose collects next to the scene, privately: the maps from an opaque node to what it stands for.

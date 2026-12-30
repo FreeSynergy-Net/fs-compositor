@@ -72,6 +72,32 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
     }
 
+    /// The table at `place` is scrolled `pixels` to the left, and the window is drawn again; nothing happens when it is the same.
+    pub(super) fn set_scroll_x(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: ElementId,
+        pixels: u32,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.scroll_x.get(&place).copied().unwrap_or(0) == pixels {
+                return Ok(());
+            }
+            owned.menu.scroll_x.insert(place, pixels);
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     /// The list at `place` shows from the item `first`, and the window is drawn again; nothing happens when it is the same.
     pub(super) fn set_scroll(
         &self,

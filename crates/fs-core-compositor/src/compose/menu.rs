@@ -35,6 +35,8 @@ pub struct MenuState {
     pub selection: Option<fs_core_value::Reference>,
     /// The first item shown of each list that does not fit, by place (scrolled by the wheel).
     pub scroll: std::collections::BTreeMap<ElementId, usize>,
+    /// How far each table that is wider than its area is scrolled sideways, in pixels, by place (scrolled by the wheel).
+    pub scroll_x: std::collections::BTreeMap<ElementId, u32>,
     /// The column a table is sorted by, by place (set by a press on a column head).
     pub sort: std::collections::BTreeMap<ElementId, SortChoice>,
     /// The lengths (as shares) of the parts of each `split` frame the person moved a divider of, by place.

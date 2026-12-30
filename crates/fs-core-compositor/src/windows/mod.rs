@@ -20,6 +20,7 @@ mod ports;
 mod present;
 mod redraw;
 mod ring;
+mod scroll;
 mod state;
 mod table;
 mod words;

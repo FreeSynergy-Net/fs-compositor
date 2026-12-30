@@ -9,8 +9,7 @@
 
 use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
-use fs_core_compositor_component::grid::GridColumn;
-use fs_object_grid_layout::ColumnWidth;
+use fs_core_compositor_component::grid::{GridColumn, GridRow};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
@@ -18,8 +17,10 @@ use super::pointer::Head;
 use super::record_block::field_path;
 use super::records::Record;
 use super::refusal::ComposeRefusal;
+use super::routes::Scroll;
 use super::settings::ComposeSettings;
 use super::settings_caps::CELLS_CODE_CEILING;
+use super::table_scroll::{Sideways, column_widths};
 use crate::description::BlockPlace;
 
 /// The slot of a bind that makes a column.
@@ -68,9 +69,66 @@ impl Build<'_> {
         let before = grid.clone();
         let (grid, effective) = self.person_layout(layout.as_ref(), grid, &extras);
         self.note_table(block, before, effective);
-        let columns = self.head_nodes(&grid.columns, &item_block, area)?;
+        let widths = column_widths(&grid.columns, area.width);
+        let place_key = self.current.as_ref().map(|(element, _)| element.clone());
+        let asked = place_key
+            .as_ref()
+            .and_then(|element| self.menu.scroll_x.get(element))
+            .copied()
+            .unwrap_or(0);
+        let sideways = Sideways::of(&widths, area.width, asked);
+        let columns =
+            self.head_nodes(&grid.columns, &widths, sideways.offset, &item_block, area)?;
+        // the rows that do not fit below the heads are scrolled like the items of a list: the window keeps the first row shown
+        let fit = (area.height / self.settings.item_height).saturating_sub(1) as usize;
+        let last_first = grid.rows.len().saturating_sub(fit);
+        let first = place_key
+            .as_ref()
+            .and_then(|element| self.menu.scroll.get(element))
+            .copied()
+            .unwrap_or(0)
+            .min(last_first);
+        let scroll = place_key.map(|place| Scroll {
+            place,
+            last_first,
+            last_x: sideways.most,
+        });
+        let more_rows = grid.rows.len() > fit;
+        let active = scroll.filter(|_| more_rows || sideways.scrolls());
+        let rows = self.row_nodes(
+            &grid.rows[first.min(grid.rows.len())..],
+            records,
+            (&columns, &item_block),
+            (area, fit),
+            active.as_ref(),
+        )?;
+        if let Some(scroll) = active.as_ref() {
+            self.scrolls.insert(node.id, scroll.clone());
+            for head in &columns {
+                self.scrolls.insert(head.id, scroll.clone());
+            }
+        }
+        node = scroll_slots(
+            node,
+            &sideways,
+            more_rows.then_some((grid.rows.len(), first)),
+        )?;
+        Ok(node
+            .with_slot(slot("columns")?, SlotValue::List(columns))
+            .with_slot(slot("rows")?, SlotValue::List(rows)))
+    }
+
+    /// The row nodes of the table: at most `fit` of `shown` (the rows from the first one shown), each under the heads, with a cell under every head.
+    fn row_nodes(
+        &mut self,
+        shown: &[GridRow],
+        records: &[Record],
+        (columns, item_block): (&[Node], &BlockName),
+        (area, fit): (Rect, usize),
+        active: Option<&Scroll>,
+    ) -> Result<Vec<Node>, ComposeRefusal> {
         let mut rows = Vec::new();
-        for grid_row in &grid.rows {
+        for grid_row in shown.iter().take(fit) {
             // each row has its own place below the header row, as a list item has, so that an engine can hit-test it
             let offset = self
                 .settings
@@ -83,7 +141,7 @@ impl Build<'_> {
             };
             // a cell stands under the head of its column: the same left edge and width, the height of the row
             let mut cells = Vec::new();
-            for (value, head) in grid_row.cells.iter().zip(&columns) {
+            for (value, head) in grid_row.cells.iter().zip(columns) {
                 let cell = Rect {
                     x: head.geometry.x(),
                     width: head.geometry.width(),
@@ -93,6 +151,11 @@ impl Build<'_> {
                     Node::new(self.id(), item_block.clone(), cell.geometry()?)
                         .with_slot(slot("label")?, SlotValue::Text(text(value, "cell")?)),
                 );
+            }
+            if let Some(scroll) = active {
+                for cell in &cells {
+                    self.scrolls.insert(cell.id, scroll.clone());
+                }
             }
             let mut row = Node::new(self.id(), item_block.clone(), place.geometry()?)
                 .with_slot(slot(CELLS_SLOT)?, SlotValue::List(cells));
@@ -108,11 +171,12 @@ impl Build<'_> {
                     row = row.with_state(NodeState::default().with(StateFlag::Selected));
                 }
             }
+            if let Some(scroll) = active {
+                self.scrolls.insert(row.id, scroll.clone());
+            }
             rows.push(row);
         }
-        Ok(node
-            .with_slot(slot("columns")?, SlotValue::List(columns))
-            .with_slot(slot("rows")?, SlotValue::List(rows)))
+        Ok(rows)
     }
 
     /// The nodes of the heads of the columns, each at its own place (the width the column is drawn at, one item high), with the order mark of the
@@ -120,15 +184,18 @@ impl Build<'_> {
     fn head_nodes(
         &mut self,
         grid_columns: &[GridColumn],
+        widths: &[u32],
+        shift: u32,
         item_block: &BlockName,
         area: Rect,
     ) -> Result<Vec<Node>, ComposeRefusal> {
         let place = self.current.as_ref().map(|(element, _)| element.clone());
         let head_height = self.settings.item_height;
-        let widths = column_widths(grid_columns, area.width);
-        let mut left = area.x;
+        let mut left = area
+            .x
+            .saturating_sub(i32::try_from(shift).unwrap_or(i32::MAX));
         let mut columns = Vec::new();
-        for (column, width) in grid_columns.iter().zip(widths) {
+        for (column, width) in grid_columns.iter().zip(widths.iter().copied()) {
             let head = Rect {
                 x: left,
                 width,
@@ -171,45 +238,33 @@ impl ComposeSettings {
     }
 }
 
-/// The width of each column of a table `total` wide: a fixed column keeps its pixels (never more than is left), the other columns share what is left
-/// by weight (a share by its number, a column that takes what its words need counts as one), and the last column takes the remainder of the
-/// division. The head cell of a column has exactly this width, so a press lands on the column that is drawn there.
-fn column_widths(columns: &[GridColumn], total: u32) -> Vec<u32> {
-    let mut left = total;
-    let mut weights: Vec<u64> = Vec::with_capacity(columns.len());
-    let mut fixed: Vec<Option<u32>> = Vec::with_capacity(columns.len());
-    for column in columns {
-        match column.width {
-            ColumnWidth::Fixed(pixels) => {
-                let pixels = u32::from(pixels).min(left);
-                left -= pixels;
-                fixed.push(Some(pixels));
-                weights.push(0);
-            }
-            ColumnWidth::Share(weight) => {
-                fixed.push(None);
-                weights.push(u64::from(weight.max(1)));
-            }
-            ColumnWidth::Auto => {
-                fixed.push(None);
-                weights.push(1);
-            }
+/// The slots of a table that scrolls: `count` and `offset` for rows that do not fit (the number of rows and the first one shown), `scroll-x`,
+/// `width-total` and `width-visible` for columns wider than the table.
+fn scroll_slots(
+    mut node: Node,
+    sideways: &Sideways,
+    rows: Option<(usize, usize)>,
+) -> Result<Node, ComposeRefusal> {
+    if let Some((count, first)) = rows {
+        node = node
+            .with_slot(slot("count")?, SlotValue::Number(number(count)))
+            .with_slot(slot("offset")?, SlotValue::Number(number(first)));
+    }
+    if sideways.scrolls() {
+        for (name, value) in [
+            ("scroll-x", sideways.offset),
+            ("width-total", sideways.total),
+            ("width-visible", sideways.visible),
+        ] {
+            node = node.with_slot(slot(name)?, SlotValue::Number(i64::from(value)));
         }
     }
-    let sum: u64 = weights.iter().sum();
-    let mut out: Vec<u32> = Vec::with_capacity(columns.len());
-    let mut used: u32 = 0;
-    let last = columns.len().saturating_sub(1);
-    for (at, (pixels, weight)) in fixed.iter().zip(&weights).enumerate() {
-        let width = match pixels {
-            Some(pixels) => *pixels,
-            None if at == last => total - used,
-            None => u32::try_from(u64::from(left) * weight / sum.max(1)).unwrap_or(0),
-        };
-        used = used.saturating_add(width);
-        out.push(width);
-    }
-    out
+    Ok(node)
+}
+
+/// A count as the number a slot holds.
+fn number(count: usize) -> i64 {
+    i64::try_from(count).unwrap_or(i64::MAX)
 }
 
 /// The rows a table may show: at most the item cap, and never more cells (rows times columns) than the code ceiling; rows are cut first.

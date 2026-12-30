@@ -1,0 +1,110 @@
+//! A table keeps every column at least as wide as a column may be; when the columns together are wider than the table it scrolls sideways
+//! (offset, total and visible width as slots, the heads and cells moved left), and the rows that do not fit below the heads scroll like the
+//! items of a list.
+//!
+//! Pattern: Example-based rows over the pure function `compose`.
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+mod compose_support;
+mod table_support;
+
+use compose_support::Case;
+use fs_core_compositor::compose::compose;
+use fs_core_compositor::description::ElementId;
+use fs_core_engine::SlotValue;
+use table_support::{case, find, label, list_of, slot_of};
+
+const PLACE: &str = "block:grid";
+
+fn narrow() -> Case {
+    let mut case = case();
+    case.size = compose_support::size(100, 400);
+    case
+}
+
+fn number(node: &fs_core_engine::Node, name: &str) -> i64 {
+    match slot_of(node, name) {
+        Some(SlotValue::Number(value)) => *value,
+        other => panic!("slot {name}: {other:?}"),
+    }
+}
+
+fn head_lefts(case: &Case) -> Vec<i32> {
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    list_of(table, "columns")
+        .iter()
+        .map(|head| head.geometry.x())
+        .collect()
+}
+
+#[test]
+fn no_column_is_narrower_than_the_least_a_column_may_be() {
+    let composed = compose(&narrow().input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    for head in list_of(table, "columns") {
+        assert!(
+            head.geometry.width() >= fs_object_grid_layout::MIN_PX,
+            "a head is {} wide",
+            head.geometry.width()
+        );
+    }
+    assert!(
+        number(table, "width-total") > number(table, "width-visible"),
+        "the columns pass the table"
+    );
+    assert_eq!(number(table, "scroll-x"), 0, "not scrolled yet");
+}
+
+#[test]
+fn a_table_that_fits_has_no_sideways_slots() {
+    let composed = compose(&case().input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert!(slot_of(table, "width-total").is_none(), "nothing to scroll");
+}
+
+#[test]
+fn the_heads_move_left_by_the_offset_and_never_past_the_end() {
+    let mut scrolled = narrow();
+    let place = ElementId::parse(PLACE).unwrap();
+    let before = head_lefts(&scrolled);
+    scrolled.menu.scroll_x.insert(place.clone(), 10);
+    let after = head_lefts(&scrolled);
+    for (was, now) in before.iter().zip(&after) {
+        assert_eq!(was - now, 10, "every head moved by the offset");
+    }
+    scrolled.menu.scroll_x.insert(place, 100_000);
+    let composed = compose(&scrolled.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let most = number(table, "width-total") - number(table, "width-visible");
+    assert_eq!(
+        number(table, "scroll-x"),
+        most,
+        "the offset stops at the end"
+    );
+}
+
+#[test]
+fn the_rows_that_do_not_fit_scroll_like_a_list() {
+    let mut short = case();
+    short.size = compose_support::size(400, 100);
+    let composed = compose(&short.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let shown = list_of(table, "rows").len();
+    assert!(shown < 3, "{shown} rows fit");
+    assert_eq!(number(table, "count"), 3);
+    assert_eq!(number(table, "offset"), 0);
+    short
+        .menu
+        .scroll
+        .insert(ElementId::parse(PLACE).unwrap(), 1);
+    let composed = compose(&short.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    assert_eq!(number(table, "offset"), 1);
+    let first = label(&list_of(&list_of(table, "rows")[0], "cells")[0]);
+    assert_eq!(
+        first, "Call Ben",
+        "the first row shown is the second record"
+    );
+}

@@ -66,6 +66,7 @@ impl Build<'_> {
                 Scroll {
                     place: place.element.clone(),
                     last_first,
+                    last_x: 0,
                 },
             );
         }
@@ -86,6 +87,7 @@ impl Build<'_> {
                     Scroll {
                         place: place.element.clone(),
                         last_first,
+                        last_x: 0,
                     },
                 );
             }
