@@ -76,7 +76,7 @@ fn a_press_elsewhere_only_closes_the_menu() {
     let on_head = point(heads[0].1 + 10, &fake);
     view.input(window, raw(Gesture::ContextRequest(on_head), on_head))
         .unwrap();
-    assert!(!lines(&fake).is_empty());
+    assert!(!lines(&fake).is_empty(), "the menu is open");
     let away = Point { x: 2000, y: 2000 };
     let outcome = view.input(window, raw(Gesture::Press(away), away)).unwrap();
     assert_eq!(outcome, InputOutcome::Ignored);
