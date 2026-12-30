@@ -72,6 +72,16 @@ accepts = [
   { slot = "rows", kind = "records", required = true },
   { slot = "activate", kind = "command" },
   { slot = "menu", kind = "command", repeat = 8 },
+  # The menu of a HEAD (right click or the Menu key on a head): hide the column, add a hidden one, best fit, reset the layout. Optional; an engine that does not know it ignores it.
+  { slot = "head-menu", kind = "command", repeat = 8 },
+  # The fields of the kind the list shows that a person may add as columns (id and words each; any kind of table). Optional; without it only the columns the description gives exist. An engine that does not know it ignores it.
+  { slot = "fields", kind = "grouping" },
+  # The entries of the menu of a HEAD, as the compositor builds them from the fields of the kind (`grid_head_menu`): one entry per field with the flag `checked` (the column is drawn; pressing it shows or hides the column), then one entry with the text `entry` = `divider`, then the entries `entry` = `sort-ascending` and `sort-descending` (the flag `selected` on the one that is the order now). ONE head menu, one order in every engine: the check entries, an entry `more` (number `count`: fields left out past 24, never dropped silently) when fields are left out, the divider, the two sort entries; and when the slot `head-menu` also binds commands, one more divider and then those commands in their order. An entry node carries its words `label` (a text object, so translatable), the text `entry` (`check`, `divider` or `sort-ascending`/`sort-descending`) and the text `id` (the field id of a `check`). Optional; an engine that does not know it ignores it.
+  { slot = "head-menu-entries", kind = "records", repeat = 32 },
+  # While a head is dragged to a new place (all three absent = no drag): `drag-column` is the index of the dragged column node, `drag-x` the pointer x relative to the grid node (logical pixels), `drop-index` the visible-column index the column would get now. The engine draws a ghost of the head words at `drag-x`, a drop marker and a small preview of the head row in the order after the drop; the state `reordering` on the part `head` stays.
+  { slot = "drag-column", kind = "value" },
+  { slot = "drag-x", kind = "value" },
+  { slot = "drop-index", kind = "value" },
 ]
 reports = ["choice"]
 forms = ["rows@^1.0.0"]
@@ -81,11 +91,12 @@ scope = "general"
 widget = "Grid"
 summary = "Rows and columns the person moves through with keys: the list view with head, rows and cells."
 parts = ["root", "head", "sort", "row", "row-head", "cell", "mark", "glyph", "edge", "empty", "failed", "position"]
-states = ["selected", "hover", "focus", "current", "open", "busy"]
+states = ["selected", "hover", "focus", "current", "open", "busy", "resizing", "reordering", "clipped"]
 variants = ["sortable", "cells-hold", "headless"]
+# `min-width` and `max-width` are the bounds of a column width a drag or a layout may give (one column node may carry its own `min-width`, `max-width`); the flag `best-fit` on a column node asks the drawer to size it to its widest cell now; the numbers `scroll-x` and `scroll-y` on the grid node are the scroll offsets (logical pixels). The part `edge` is the border between two heads that a drag moves: it takes the states `hover` and `resizing`. The state `clipped` (off by default) is on a `cell` whose words are wider than the column: the engine cuts them at the cell edge with an ellipsis inside the one clip rectangle of the cell (the part `cell` carries it, no new part). The state `reordering` (off by default) is on the part `head` of the column a person is moving (a drag of the head or `Alt+Left` / `Alt+Right`); the compositor answers with `GridLayout::move_by`, a double press on an edge with `GridLayout::best_fit`.
 # The inner space of a cell on each side (inline), so the texts of neighbouring cells never touch; a person or a style may set it, the drawer reads it.
-sets = ["cell-padding"]
-defaults = { cell-padding = "8px" }
+sets = ["cell-padding", "min-width", "max-width"]
+defaults = { cell-padding = "8px", min-width = "40px", max-width = "2000px" }
 
 [block.select]
 mark = "drawn"
@@ -281,7 +292,8 @@ reason = "WAI-ARIA APG window splitter: the separator is a role, but the frame t
 scope = "general"
 summary = "A frame that divides its area into two or more panes along one axis (row or column); the frame sets the sizes."
 parts = ["root", "pane", "divider"]
-states = ["default"]
+# The divider shows the pointer over it (`hover`) and while it is dragged (`dragging`).
+states = ["default", "hover", "dragging"]
 places = [
   { place = "pane", takes = ["form", "frame"], min = 2, max = "n", order = "layout" },
 ]
