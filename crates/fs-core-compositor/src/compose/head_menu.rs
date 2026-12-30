@@ -6,7 +6,10 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_engine::{MENU_ENTRY, Node, Point, SlotValue};
+use fs_core_compositor_component::grid::{Grid, SortOrder};
+use fs_core_compositor_component::grid_field::GridField;
+use fs_core_compositor_component::grid_head_menu::{HeadMenuEntry, HeadMenuWords, head_menu};
+use fs_core_engine::{MENU_ENTRY, Node, NodeState, Point, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
 use super::layout::Rect;
@@ -37,6 +40,14 @@ pub enum HeadAction {
     Sort(ElementId, SortChoice),
 }
 
+/// One line of the head menu before it is a node: its words, what a press does (none: nothing), whether it is checked or selected, and whether it is a divider.
+struct MenuLine {
+    label: String,
+    action: Option<HeadAction>,
+    on: bool,
+    divider: bool,
+}
+
 /// One line of the head menu as the window drew it: what a press does and where the line is (left, top, width, height).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct HeadLine {
@@ -58,9 +69,10 @@ impl Build<'_> {
         Ok(root)
     }
 
-    /// The lines of the head menu: hide (not offered for the last column that is shown: the table would have none to bring it back from),
-    /// the two sorts, and one "add column" line for every field of the table that is not drawn, worded with the label of its column.
-    fn head_menu_lines(&self, menu: &HeadMenu) -> Vec<(String, HeadAction)> {
+    /// The lines of the head menu, from the ONE builder of the component (`grid_head_menu::head_menu`): a check per field of the table (drawn or
+    /// not; pressing it shows or hides the column, except the last one that is drawn, which stays), a divider, and the two sorts of the dragged
+    /// column. A line that does nothing carries no action.
+    fn head_menu_lines(&self, menu: &HeadMenu) -> Vec<MenuLine> {
         let Some(facts) = self.tables.get(&menu.place) else {
             return Vec::new();
         };
@@ -70,43 +82,96 @@ impl Build<'_> {
             .filter(|head| head.place == menu.place)
             .map(|head| head.field.as_str())
             .collect();
-        let sort = |descending: bool| {
-            HeadAction::Sort(
-                menu.place.clone(),
-                SortChoice {
-                    field: menu.field.clone(),
-                    descending,
-                },
-            )
-        };
-        let mut lines: Vec<(String, HeadAction)> = Vec::new();
-        if shown.len() > 1 {
-            lines.push((
-                self.head_word("head-menu-hide"),
-                HeadAction::Hide(menu.place.clone(), menu.field.clone()),
-            ));
-        }
-        lines.push((self.head_word("head-menu-sort-ascending"), sort(false)));
-        lines.push((self.head_word("head-menu-sort-descending"), sort(true)));
-        let add = self.head_word("head-menu-add");
-        for (id, label) in facts
+        let fields: Vec<GridField> = facts
             .grid
             .columns
             .iter()
-            .filter_map(|column| column.layout_id().map(|id| (id, column.label.as_str())))
-            .filter(|(id, _)| !shown.contains(id))
+            .filter_map(|column| {
+                column.layout_id().map(|id| GridField {
+                    id: id.to_owned(),
+                    label: column.label.clone(),
+                    sortable: column.sortable,
+                })
+            })
             .take(self.settings.max_fields)
-        {
-            lines.push((
-                format!("{add} {label}"),
-                HeadAction::Show(menu.place.clone(), id.to_owned()),
-            ));
-        }
-        lines
+            .collect();
+        let drawn = Grid {
+            columns: facts
+                .grid
+                .columns
+                .iter()
+                .filter(|column| column.layout_id().is_some_and(|id| shown.contains(&id)))
+                .cloned()
+                .collect(),
+            ..Grid::default()
+        };
+        let current = self
+            .menu
+            .sort
+            .get(&menu.place)
+            .filter(|choice| choice.field == menu.field)
+            .map(|choice| {
+                if choice.descending {
+                    SortOrder::Descending
+                } else {
+                    SortOrder::Ascending
+                }
+            });
+        let words = HeadMenuWords {
+            ascending: self.head_word("head-menu-sort-ascending"),
+            descending: self.head_word("head-menu-sort-descending"),
+        };
+        let sortable = fields.iter().any(|f| f.id == menu.field && f.sortable);
+        head_menu(&fields, &drawn, sortable, current, &words)
+            .into_iter()
+            .map(|entry| match entry {
+                HeadMenuEntry::Check { id, label, checked } => MenuLine {
+                    action: if !checked {
+                        Some(HeadAction::Show(menu.place.clone(), id))
+                    } else if shown.len() > 1 {
+                        Some(HeadAction::Hide(menu.place.clone(), id))
+                    } else {
+                        None
+                    },
+                    label,
+                    on: checked,
+                    divider: false,
+                },
+                HeadMenuEntry::More { count } => MenuLine {
+                    label: format!("{} {count}", self.head_word("head-menu-more")),
+                    action: None,
+                    on: false,
+                    divider: false,
+                },
+                HeadMenuEntry::Divider => MenuLine {
+                    label: String::new(),
+                    action: None,
+                    on: false,
+                    divider: true,
+                },
+                HeadMenuEntry::Sort {
+                    order,
+                    label,
+                    selected,
+                } => MenuLine {
+                    label,
+                    action: Some(HeadAction::Sort(
+                        menu.place.clone(),
+                        SortChoice {
+                            field: menu.field.clone(),
+                            descending: order == SortOrder::Descending,
+                        },
+                    )),
+                    on: selected,
+                    divider: false,
+                },
+            })
+            .collect()
     }
 
     /// The lines of the head menu as menu entry nodes, one row each below the pointer (moved up and left so that the menu stays inside `area`);
-    /// none when no menu is open or its table is gone (a layout changed under it).
+    /// none when no menu is open or its table is gone (a layout changed under it). A checked or selected line carries the state `Selected`, a
+    /// divider the flag `separator`, a line that does nothing the state `Disabled`.
     pub(crate) fn head_menu_nodes(&mut self, area: Rect) -> Result<Vec<Node>, ComposeRefusal> {
         let Some(menu) = self.menu.head_menu.clone() else {
             return Ok(Vec::new());
@@ -128,24 +193,37 @@ impl Build<'_> {
         let block = fs_core_engine::BlockName::parse(MENU_ENTRY).expect("a valid block name");
         let block = self.named(&block)?;
         let mut nodes = Vec::new();
-        for (index, (label, action)) in lines.into_iter().enumerate() {
-            let rows = u32::try_from(index).unwrap_or(u32::MAX);
+        for (index, line) in lines.into_iter().enumerate() {
             let at = Rect {
                 x: origin.x,
                 y: origin.y.saturating_add(
-                    i32::try_from(self.settings.menu_height.saturating_mul(rows))
+                    i32::try_from(height.saturating_mul(u32::try_from(index).unwrap_or(u32::MAX)))
                         .unwrap_or(i32::MAX),
                 ),
-                width: self.settings.menu_panel_width,
-                height: self.settings.menu_height,
+                width,
+                height,
             };
-            let node = Node::new(self.id(), block.clone(), at.geometry()?)
-                .with_slot(slot("label")?, SlotValue::Text(text(&label, "label")?));
+            let mut node = Node::new(self.id(), block.clone(), at.geometry()?);
+            if line.divider {
+                node = node.with_slot(slot("separator")?, SlotValue::Flag(true));
+            } else {
+                node = node.with_slot(slot("label")?, SlotValue::Text(text(&line.label, "label")?));
+                let mut state = NodeState::default();
+                if line.on {
+                    state = state.with(StateFlag::Selected);
+                }
+                if line.action.is_none() {
+                    state = state.with(StateFlag::Disabled);
+                }
+                node = node.with_state(state);
+            }
             self.menu_nodes.insert(node.id);
-            self.head_lines.push(HeadLine {
-                action,
-                rect: (at.x, at.y, at.width, at.height),
-            });
+            if let Some(action) = line.action {
+                self.head_lines.push(HeadLine {
+                    action,
+                    rect: (at.x, at.y, at.width, at.height),
+                });
+            }
             nodes.push(node);
         }
         Ok(nodes)

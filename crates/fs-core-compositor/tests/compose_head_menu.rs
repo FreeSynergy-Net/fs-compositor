@@ -11,14 +11,15 @@ mod table_support;
 use fs_core_compositor::compose::{HeadMenu, compose};
 use fs_core_compositor::description::ElementId;
 use fs_core_engine::Point;
-use table_support::{label, named_case};
+use table_support::{BLOCKS, label, named_case};
 
-/// The label of a node, empty when it has none (the blocks of this case are the table blocks: a menu line is drawn as the fallback block).
-fn label_of(node: &fs_core_engine::Node) -> String {
-    match table_support::slot_of(node, "label") {
-        Some(fs_core_engine::SlotValue::Text(text)) => text.as_str().to_owned(),
-        _ => String::new(),
-    }
+/// The case with the engine also listing the menu blocks, so that the lines are drawn as menu entries.
+fn menu_case() -> compose_support::Case {
+    let mut case = named_case();
+    let mut names: Vec<&str> = BLOCKS.to_vec();
+    names.extend(["menu-bar", "menu-entry"]);
+    case.supported = compose_support::menu_blocks(&names);
+    case
 }
 
 fn menu_at(x: i32, y: i32) -> HeadMenu {
@@ -35,13 +36,13 @@ fn entries(composed: &fs_core_compositor::compose::Composed) -> Vec<&fs_core_eng
         .root
         .children
         .iter()
-        .filter(|node| label_of(node).starts_with("head-menu"))
+        .filter(|node| node.block.as_str() == "menu-entry")
         .collect()
 }
 
 #[test]
 fn the_lines_stay_inside_the_window_near_the_edges() {
-    let mut case = named_case();
+    let mut case = menu_case();
     case.menu.head_menu = Some(menu_at(10_000, 10_000));
     let composed = compose(&case.input()).unwrap();
     let lines = entries(&composed);
@@ -60,22 +61,43 @@ fn the_lines_stay_inside_the_window_near_the_edges() {
 }
 
 #[test]
-fn a_menu_at_a_head_hides_the_column_but_never_the_last_one() {
-    let mut case = named_case();
+fn the_menu_is_a_check_per_field_a_divider_and_the_sorts_and_the_last_column_stays() {
+    let mut case = menu_case();
     case.menu.head_menu = Some(menu_at(20, 60));
     let composed = compose(&case.input()).unwrap();
-    let first = label(entries(&composed)[0]);
-    assert_eq!(first, "head-menu-hide", "three columns: hiding is offered");
-    // a layout that shows only `title`: the last shown column cannot be hidden
+    let lines = entries(&composed);
+    // three fields, a divider, two sorts
+    assert_eq!(lines.len(), 6, "{} lines", lines.len());
+    assert_eq!(
+        label(lines[0]),
+        "title",
+        "the first line is the check of the first field"
+    );
+    assert!(
+        lines[0].state.has(fs_core_engine::StateFlag::Selected),
+        "a drawn column is checked"
+    );
+    assert!(
+        !lines[0].state.has(fs_core_engine::StateFlag::Disabled),
+        "three columns: hiding is offered"
+    );
+    // a layout that shows only `title`: the last shown column cannot be hidden, the others can be added
     case.settings = fs_core_compositor::compose::ComposeSettings::standard().with_grid_layout(
         &fs_object_grid_layout::GridKey::parse("net.freesynergy.Tasks/table-record/tasks").unwrap(),
         "title\ndue hidden\nprogress hidden\n",
     );
     let composed = compose(&case.input()).unwrap();
-    let words: Vec<String> = entries(&composed).into_iter().map(label).collect();
-    assert!(!words.contains(&"head-menu-hide".to_owned()), "{words:?}");
+    let lines = entries(&composed);
     assert!(
-        words.iter().any(|w| w.starts_with("head-menu-add ")),
-        "the hidden columns can be added: {words:?}"
+        lines[0].state.has(fs_core_engine::StateFlag::Disabled),
+        "the last drawn column stays"
+    );
+    assert!(
+        !lines[1].state.has(fs_core_engine::StateFlag::Selected),
+        "a hidden column is not checked"
+    );
+    assert!(
+        !lines[1].state.has(fs_core_engine::StateFlag::Disabled),
+        "and it can be added"
     );
 }

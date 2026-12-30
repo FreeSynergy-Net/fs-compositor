@@ -26,6 +26,7 @@ fn lines(fake: &Fakes) -> Vec<(String, Point)> {
         .children
         .iter()
         .filter(|node| node.block.as_str() == "menu-entry")
+        .filter(|node| node.slots.iter().any(|slot| slot.name.as_str() == "label"))
         .map(|node: &Node| {
             (
                 grid::text_of(node),
@@ -50,11 +51,11 @@ fn a_right_click_on_a_head_opens_the_menu_and_hide_removes_the_column() {
     view.input(window, raw(Gesture::ContextRequest(on_head), on_head))
         .unwrap();
     let opened = lines(&fake);
-    assert_eq!(
-        opened[0].0, "head-menu-hide",
-        "the first line hides the column"
+    assert_eq!(opened[0].0, "title", "the first line hides the column");
+    assert!(
+        opened.len() >= 3,
+        "the fields and the two sorts: {opened:?}"
     );
-    assert!(opened.len() >= 3, "hide and the two sorts: {opened:?}");
     let outcome = view
         .input(window, raw(Gesture::Press(opened[0].1), opened[0].1))
         .unwrap();

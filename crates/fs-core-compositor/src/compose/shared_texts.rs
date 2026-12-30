@@ -40,6 +40,16 @@ impl SharedTexts {
     }
 }
 
+impl super::settings::ComposeSettings {
+    /// With the shared texts the host hands in (the shared pack of the shell texts): the label of a standard line is looked up there when
+    /// the messages of the description lack its key. Default: none, so the label of such a line stays empty.
+    #[must_use]
+    pub fn with_shared_texts(mut self, texts: SharedTexts) -> Self {
+        self.shared_texts = texts;
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::SharedTexts;
@@ -58,15 +68,5 @@ mod tests {
         assert_eq!(pack.lookup(&name("a-key"), &name("cc")), Some("first"));
         assert_eq!(pack.lookup(&name("other"), &name("aa")), None);
         assert_eq!(SharedTexts::new().lookup(&name("a-key"), &name("aa")), None);
-    }
-}
-
-impl super::settings::ComposeSettings {
-    /// With the shared texts the host hands in (the shared pack of the shell texts): the label of a standard line is looked up there when
-    /// the messages of the description lack its key. Default: none, so the label of such a line stays empty.
-    #[must_use]
-    pub fn with_shared_texts(mut self, texts: SharedTexts) -> Self {
-        self.shared_texts = texts;
-        self
     }
 }
