@@ -1,0 +1,183 @@
+//! The window-local state a window keeps and draws again for: the open lines of the menu, the selection, the scroll of a list, the sort of a table,
+//! the moved dividers and the focus. Each setter changes the state under the lock of the table and draws the window again outside it; nothing
+//! happens when the state is the same.
+//!
+//! Pattern: State setters of the window table (one small method per fact).
+//!
+//! Written with AI help (Claude Sonnet 5.5).
+
+use fs_core_compositor_contract::{EngineRefusal, WindowRef};
+use fs_core_value::Reference;
+
+use super::actor::Actor;
+use super::compositor::{Ports, StampedView};
+use super::present::Commit;
+use crate::compose::{Resized, SortChoice};
+use crate::description::ElementId;
+
+impl<P: Ports> StampedView<P> {
+    /// The open lines of the menu of `window` become `open` (window-local state), and the window is drawn again; nothing happens when the
+    /// state is the same.
+    pub(super) fn set_menu(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        open: Vec<ElementId>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.open == open {
+                return Ok(());
+            }
+            owned.menu.open = open;
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    /// The place that has the focus in `window` becomes `focus`, and the window is drawn again; nothing happens when it is the same.
+    /// The record that is selected in `window` becomes `selection`, and the window is drawn again (the item carries the state `Selected`,
+    /// the lines that need a selection are enabled); nothing happens when it is the same.
+    pub(super) fn set_selection(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        selection: Option<Reference>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.selection == selection {
+                return Ok(());
+            }
+            owned.menu.selected = selection.is_some();
+            owned.menu.selection = selection;
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    /// The list at `place` shows from the item `first`, and the window is drawn again; nothing happens when it is the same.
+    pub(super) fn set_scroll(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: ElementId,
+        first: usize,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.scroll.get(&place).copied().unwrap_or(0) == first {
+                return Ok(());
+            }
+            owned.menu.scroll.insert(place, first);
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    /// The table at `place` is sorted by `choice`, and the window is drawn again; nothing happens when it is the same.
+    pub(super) fn set_sort(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: ElementId,
+        choice: SortChoice,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.sort.get(&place) == Some(&choice) {
+                return Ok(());
+            }
+            owned.menu.sort.insert(place, choice);
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    /// A divider was moved: the lengths of the parts of the frame, or the width of the side, become what the pointer made of them, and the
+    /// window is drawn again; the divider the pointer holds is kept (or let go) either way.
+    pub(super) fn set_resize(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        resized: Option<Resized>,
+        drag: Option<usize>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            let before = (owned.menu.split.clone(), owned.menu.side);
+            owned.menu.drag = drag;
+            match resized {
+                Some(Resized::Split(place, lengths)) => {
+                    owned.menu.split.insert(place, lengths);
+                }
+                Some(Resized::Side(width)) => owned.menu.side = Some(width),
+                None => {}
+            }
+            if before == (owned.menu.split.clone(), owned.menu.side) {
+                return Ok(());
+            }
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
+    pub(super) fn set_focus(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        focus: Option<ElementId>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.focus == focus {
+                return Ok(());
+            }
+            owned.menu.focus = focus;
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+}
