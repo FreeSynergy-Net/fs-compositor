@@ -45,6 +45,8 @@ pub(super) struct HeadStep {
     pub(super) emit: bool,
     /// The sort a click on a head made.
     pub(super) sort: Option<(ElementId, SortChoice)>,
+    /// The pointer lost the window (the focus went) while it held a head or a divider: what the drag changed is given back, nothing is told.
+    pub(super) abort: bool,
 }
 
 /// The window-local facts an input is decided with.
@@ -168,6 +170,7 @@ fn step(gesture: Option<HeadGesture>) -> Next {
         change: None,
         emit: false,
         sort: None,
+        abort: false,
     }))
 }
 
@@ -183,6 +186,20 @@ pub(super) fn pointer_next(
     let grab = |index: usize, point: Point, release: bool| {
         Next::Resize(composed.resized(index, point), (!release).then_some(index))
     };
+    if matches!(gesture, Gesture::FocusOut) && (local.head.is_some() || local.drag.is_some()) {
+        // the pointer was lost mid-drag: the drag ends here, and what it changed but never told the host is given back
+        return Some(if local.drag.is_some() {
+            Next::Resize(None, None)
+        } else {
+            Next::Head(Box::new(HeadStep {
+                gesture: None,
+                change: None,
+                emit: false,
+                sort: None,
+                abort: true,
+            }))
+        });
+    }
     if let Some(index) = local.drag {
         return match gesture {
             Gesture::Move(point) => Some(grab(index, *point, false)),
@@ -232,6 +249,7 @@ fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -> Next {
                 change: composed.resized_layout(place, field, pixels),
                 emit: false,
                 sort: None,
+                abort: false,
             }))
         }
         HeadGesture::Click {
@@ -255,6 +273,7 @@ fn head_release(composed: &Composed, held: &HeadGesture, point: Point, local: &L
         change: None,
         emit: true,
         sort: None,
+        abort: false,
     };
     match held {
         HeadGesture::Click { place, field, .. } => {

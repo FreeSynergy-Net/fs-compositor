@@ -245,3 +245,28 @@ fn a_layout_the_host_refused_is_forgotten_and_the_window_is_drawn_as_before() {
     // telling it twice changes nothing and is no error
     view.layout_refused(window, &key).unwrap();
 }
+
+#[test]
+fn a_drag_that_ends_without_a_release_gives_back_what_the_host_was_never_told() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let (left, width) = (heads[0].1, heads[0].2);
+    let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
+    let to = point(left + 250, &fake);
+    view.input(window, raw(Gesture::Press(border), border)).unwrap();
+    view.input(window, raw(Gesture::Move(to), to)).unwrap();
+    assert_eq!(drawn(&fake).0[0].2, 250, "drawn while the pointer drags");
+    let lost = RawInput {
+        position: None,
+        gesture: Gesture::FocusOut,
+    };
+    let outcome = view.input(window, lost).unwrap();
+    assert_eq!(outcome, InputOutcome::Ignored, "the host is told nothing");
+    assert_eq!(drawn(&fake).0[0].2, width, "the layout nobody was told of is gone");
+    // a later move is no drag any more
+    view.input(window, raw(Gesture::Move(to), to)).unwrap();
+    assert_eq!(drawn(&fake).0[0].2, width);
+}

@@ -49,6 +49,9 @@ pub struct MenuState {
     pub grid: std::collections::BTreeMap<ElementId, fs_object_grid_layout::GridLayout>,
     /// What the pointer holds on a column head right now.
     pub head: Option<HeadGesture>,
+    /// The layout of the table a resize drag started on, as the window had it before the drag (none: the host's), so that a drag that ends without
+    /// a release (the focus is lost) can give it back.
+    pub held_layout: Option<(ElementId, Option<fs_object_grid_layout::GridLayout>)>,
 }
 
 /// What the pointer holds on a column head: a press that may still become a sort, a border that is dragged to resize the column, or the head

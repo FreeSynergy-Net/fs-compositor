@@ -14,7 +14,7 @@ use super::actor::Actor;
 use super::compositor::{Ports, StampedView};
 use super::decide::HeadStep;
 use super::present::Commit;
-use crate::compose::{Resized, SortChoice};
+use crate::compose::{HeadGesture, Resized, SortChoice};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -196,6 +196,22 @@ impl<P: Ports> StampedView<P> {
             let mut table = self.compositor.lock();
             let owned = table.own(subject, window)?;
             let before = (owned.menu.grid.clone(), owned.menu.sort.clone());
+            if let Some(HeadGesture::Resize { place, .. }) = &step.gesture {
+                if owned.menu.held_layout.is_none() {
+                    owned.menu.held_layout =
+                        Some((place.clone(), owned.menu.grid.get(place).cloned()));
+                }
+            }
+            if step.abort {
+                if let Some((place, was)) = owned.menu.held_layout.take() {
+                    match was {
+                        Some(layout) => owned.menu.grid.insert(place, layout),
+                        None => owned.menu.grid.remove(&place),
+                    };
+                }
+            } else if step.gesture.is_none() {
+                owned.menu.held_layout = None;
+            }
             owned.menu.head = step.gesture;
             let mut told = None;
             if let Some(change) = step.change {
