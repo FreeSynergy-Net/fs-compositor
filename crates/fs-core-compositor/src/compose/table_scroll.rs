@@ -46,7 +46,7 @@ impl Sideways {
     }
 }
 
-/// The width of each column of a table `total` wide: a fixed column keeps its pixels (never more than is left), the other columns share what is left
+/// The width of each column of a table `total` wide: a fixed column keeps its pixels, the other columns share what is left
 /// by weight (a share by its number, a column that takes what its words need counts as one), and the last column takes the remainder of the
 /// division. The head cell of a column has exactly this width, so a press lands on the column that is drawn there.
 pub(super) fn column_widths(columns: &[GridColumn], total: u32, narrowest: u32) -> Vec<u32> {
@@ -56,8 +56,9 @@ pub(super) fn column_widths(columns: &[GridColumn], total: u32, narrowest: u32) 
     for column in columns {
         match column.width {
             ColumnWidth::Fixed(pixels) => {
-                let pixels = u32::from(pixels).min(left);
-                left -= pixels;
+                // a fixed column keeps its pixels even when they pass what is left: the table then scrolls sideways
+                let pixels = u32::from(pixels);
+                left = left.saturating_sub(pixels);
                 fixed.push(Some(pixels));
                 weights.push(0);
             }

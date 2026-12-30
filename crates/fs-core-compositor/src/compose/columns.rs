@@ -119,8 +119,21 @@ impl Composed {
             .columns
             .iter()
             .find(|c| c.layout_id() == Some(field))?;
+        // Only the dragged column changes its width: every other column that is drawn keeps the width it is drawn at now (a column that
+        // shares what is left would otherwise change with its neighbour), and the columns right of it shift.
+        let mut layout = facts.layout.clone();
+        for head in self.heads.values().filter(|head| &head.place == place) {
+            if head.field != field {
+                layout = fs_core_compositor_component::grid_layout::widen(
+                    &layout,
+                    &facts.grid,
+                    &head.field,
+                    fs_object_grid_layout::ColumnWidth::fixed_clamped(head.rect.2.max(facts.least)),
+                );
+            }
+        }
         let layout = fs_core_compositor_component::grid_layout::widen(
-            &facts.layout,
+            &layout,
             &facts.grid,
             field,
             fs_object_grid_layout::ColumnWidth::fixed_clamped(pixels.max(facts.least)),
