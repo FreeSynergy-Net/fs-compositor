@@ -22,6 +22,7 @@ pub mod form_field;
 pub mod gantt;
 mod gantt_chart;
 pub mod grid;
+pub mod grid_copy;
 pub mod grid_field;
 pub mod grid_head_menu;
 pub mod grid_layout;
