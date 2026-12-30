@@ -45,7 +45,7 @@ mod tile_grid;
 
 pub use face::ProgramIdentity;
 pub use live::{LiveTexts, view_names};
-pub use menu::MenuState;
+pub use menu::{MenuState, SortChoice};
 pub use note::{ComposeNote, NoteCode};
 pub use refusal::{ComposeCode, ComposeRefusal};
 pub use routes::Composed;

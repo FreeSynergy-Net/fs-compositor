@@ -35,6 +35,31 @@ pub struct MenuState {
     pub selection: Option<fs_core_value::Reference>,
     /// The first item shown of each list that does not fit, by place (scrolled by the wheel).
     pub scroll: std::collections::BTreeMap<ElementId, usize>,
+    /// The column a table is sorted by, by place (set by a press on a column head).
+    pub sort: std::collections::BTreeMap<ElementId, SortChoice>,
+}
+
+/// The column a table is sorted by: the field of the column and the order. A press on the head of the sorted column turns the order round; a press on
+/// another head sorts by that column, ascending.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SortChoice {
+    /// The field (the bind path) the column shows.
+    pub field: String,
+    /// Largest first.
+    pub descending: bool,
+}
+
+impl SortChoice {
+    /// What a press on the head of `field` makes of the choice `now` of a table: the first press sorts ascending, the next on the same head the
+    /// other way round, then back.
+    #[must_use]
+    pub fn after_press(now: Option<&Self>, field: &str) -> Self {
+        let descending = now.is_some_and(|choice| choice.field == field && !choice.descending);
+        Self {
+            field: field.to_owned(),
+            descending,
+        }
+    }
 }
 
 /// Whether a line with this condition is valid only while something is selected. The ONE place that knows the conditions: the entry

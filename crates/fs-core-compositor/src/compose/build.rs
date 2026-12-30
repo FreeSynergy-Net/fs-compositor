@@ -54,6 +54,8 @@ pub(crate) struct Build<'a> {
     pub(crate) items: HashMap<NodeId, fs_core_value::Reference>,
     /// The nodes of a list that does not fit, with the place that scrolls.
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
+    /// The heads of the columns of the tables, with the place and the field a press sorts by.
+    pub(crate) heads: HashMap<NodeId, super::routes::Head>,
     /// What compose left out, for the result.
     pub(crate) notes: Vec<super::note::ComposeNote>,
 }

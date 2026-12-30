@@ -7,7 +7,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_compositor_component::grid::{Grid, GridColumn, GridRow};
+use fs_core_compositor_component::grid::{Grid, GridColumn, GridRow, SortOrder};
 use fs_core_compositor_component::grid_layout::apply;
 use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 
@@ -18,6 +18,7 @@ use super::note::{ComposeNote, NoteCode};
 use super::record_block::{field_path, value_text};
 use super::records::Record;
 use super::refusal::ComposeRefusal;
+use super::routes::Head;
 use super::settings::ComposeSettings;
 use super::settings_caps::CELLS_CODE_CEILING;
 use crate::description::BlockPlace;
@@ -49,19 +50,42 @@ impl Build<'_> {
         paths.truncate(self.settings.max_fields);
         let item_block = self.settings.item_block.clone();
         let item_block = self.named(&item_block)?;
-        let shown = records
+        let order = self.table_order(&paths, records);
+        let shown = order
             .len()
             .min(rows_allowed(self.settings.max_items, paths.len()));
-        let grid = self.table_grid(&paths, &records[..shown]);
+        let grid = self.table_grid(&paths, records, &order[..shown]);
         let grid = self.person_layout(block, grid);
+        let place = self.current.as_ref().map(|(element, _)| element.clone());
+        let head_height = self.settings.item_height;
         let mut columns = Vec::new();
-        for column in &grid.columns {
-            columns.push(
-                Node::new(self.id(), item_block.clone(), area.geometry()?).with_slot(
-                    slot("label")?,
-                    SlotValue::Text(text(&column.label, "label")?),
-                ),
+        for (at, column) in grid.columns.iter().enumerate() {
+            let head = Rect {
+                x: area.x + head_offset(area.width, grid.columns.len(), at),
+                width: head_width(area.width, grid.columns.len(), at),
+                height: head_height,
+                ..area
+            };
+            let mut node = Node::new(self.id(), item_block.clone(), head.geometry()?).with_slot(
+                slot("label")?,
+                SlotValue::Text(text(&column.label, "label")?),
             );
+            if let Some(order) = column.order {
+                node = node.with_slot(
+                    slot("order")?,
+                    SlotValue::Text(text(order.word(), "order")?),
+                );
+            }
+            if let (Some(place), Some(field)) = (&place, column.id.as_deref()) {
+                self.heads.insert(
+                    node.id,
+                    Head {
+                        place: place.clone(),
+                        field: field.to_owned(),
+                    },
+                );
+            }
+            columns.push(node);
         }
         let mut rows = Vec::new();
         for grid_row in &grid.rows {
@@ -103,19 +127,57 @@ impl Build<'_> {
             .with_slot(slot("rows")?, SlotValue::List(rows)))
     }
 
-    /// The grid of the table before a person's layout: a column per bind (named by its field when the field name is a layout id), a row per
-    /// record (its key is the number of the record in the page, so the row finds its record again after the layout moved the columns).
-    fn table_grid(&mut self, paths: &[(u32, &str)], records: &[Record]) -> Grid {
+    /// The records of the table in the order they are shown: the order of the page, or sorted by the column the person pressed (a stable sort:
+    /// numbers by value when both cells are numbers, else the text without regard to case; an empty cell comes last). The numbers are the places
+    /// of the records in the page, so a row keeps its record.
+    fn table_order(&self, paths: &[(u32, &str)], records: &[Record]) -> Vec<usize> {
+        let mut order: Vec<usize> = (0..records.len()).collect();
+        let choice = self
+            .current
+            .as_ref()
+            .and_then(|(element, _)| self.menu.sort.get(element));
+        if let Some(choice) = choice.filter(|c| paths.iter().any(|(_, path)| *path == c.field)) {
+            order.sort_by(|left, right| {
+                let one = value_text(records[*left].fields.get(choice.field.as_str()));
+                let other = value_text(records[*right].fields.get(choice.field.as_str()));
+                let by = compare_cells(&one, &other);
+                if choice.descending && !one.is_empty() && !other.is_empty() {
+                    by.reverse()
+                } else {
+                    by
+                }
+            });
+        }
+        order
+    }
+
+    /// The grid of the table before a person's layout: a column per bind (named by its field when the field name is a layout id, sortable, with
+    /// the order mark of the sorted one), a row per record in `order` (its key is the number of the record in the page, so the row finds its
+    /// record again after the layout moved the columns or the sort moved the rows).
+    fn table_grid(&mut self, paths: &[(u32, &str)], records: &[Record], order: &[usize]) -> Grid {
+        let choice = self
+            .current
+            .as_ref()
+            .and_then(|(element, _)| self.menu.sort.get(element))
+            .cloned();
         let mut grid = Grid::default();
         for (_, path) in paths {
             let mut column = GridColumn::new(self.field_label(path));
             column.id = Some((*path).to_owned());
+            column.sortable = true;
+            if let Some(choice) = choice.as_ref().filter(|c| c.field == *path) {
+                column.order = Some(if choice.descending {
+                    SortOrder::Descending
+                } else {
+                    SortOrder::Ascending
+                });
+            }
             grid.columns.push(column);
         }
-        for (at, record) in records.iter().enumerate() {
+        for at in order {
             let cells = paths
                 .iter()
-                .map(|(_, path)| value_text(record.fields.get(*path)))
+                .map(|(_, path)| value_text(records[*at].fields.get(*path)))
                 .collect();
             grid.rows.push(GridRow {
                 key: at.to_string(),
@@ -161,6 +223,38 @@ impl ComposeSettings {
     pub fn with_table_blocks(mut self, blocks: Vec<BlockName>) -> Self {
         self.table_blocks = blocks;
         self
+    }
+}
+
+/// The left edge of the head cell `at` of `count` equal cells along `width`.
+fn head_offset(width: u32, count: usize, at: usize) -> i32 {
+    let count = u32::try_from(count.max(1)).unwrap_or(u32::MAX);
+    let each = width / count;
+    i32::try_from(each.saturating_mul(u32::try_from(at).unwrap_or(u32::MAX))).unwrap_or(i32::MAX)
+}
+
+/// The width of the head cell `at`: the equal share, the last cell takes the remainder.
+fn head_width(width: u32, count: usize, at: usize) -> u32 {
+    let n = u32::try_from(count.max(1)).unwrap_or(u32::MAX);
+    let each = width / n;
+    if at + 1 >= count {
+        width - each.saturating_mul(n - 1)
+    } else {
+        each
+    }
+}
+
+/// How two cells of a column compare: numbers by value, else the text without regard to case; an empty cell comes after every other.
+fn compare_cells(one: &str, other: &str) -> std::cmp::Ordering {
+    match (one.is_empty(), other.is_empty()) {
+        (true, true) => return std::cmp::Ordering::Equal,
+        (true, false) => return std::cmp::Ordering::Greater,
+        (false, true) => return std::cmp::Ordering::Less,
+        (false, false) => {}
+    }
+    match (one.trim().parse::<f64>(), other.trim().parse::<f64>()) {
+        (Ok(left), Ok(right)) => left.total_cmp(&right),
+        _ => one.to_lowercase().cmp(&other.to_lowercase()),
     }
 }
 

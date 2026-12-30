@@ -148,6 +148,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
         focus_order: Vec::new(),
         items: HashMap::new(),
         scrolls: HashMap::new(),
+        heads: HashMap::new(),
         notes: Vec::new(),
     };
     let root = build.page(page.frame.word(), page.navigation, &page.places, area)?;
@@ -170,6 +171,7 @@ pub fn compose(input: &ComposeInput<'_>) -> Result<Composed, ComposeRefusal> {
             focus_order: build.focus_order,
             items: build.items,
             scrolls: build.scrolls,
+            heads: build.heads,
             notes: build.notes,
         },
     ))

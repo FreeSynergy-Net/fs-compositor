@@ -23,7 +23,7 @@ use fs_core_value::Reference;
 
 use fs_core_compositor_contract::Engine;
 
-use crate::compose::{gesture_name, typing_takes};
+use crate::compose::{SortChoice, gesture_name, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -133,6 +133,32 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
     }
 
+    /// The table at `place` is sorted by `choice`, and the window is drawn again; nothing happens when it is the same.
+    fn set_sort(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        place: ElementId,
+        choice: SortChoice,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            if owned.menu.sort.get(&place) == Some(&choice) {
+                return Ok(());
+            }
+            owned.menu.sort.insert(place, choice);
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     fn set_focus(
         &self,
         subject: &fs_core_compositor_contract::ActorRef,
@@ -178,6 +204,7 @@ impl<P: Ports> StampedView<P> {
             let focus_now = owned.menu.focus.clone();
             let selection_now = owned.menu.selection.clone();
             let scroll_now = owned.menu.scroll.clone();
+            let sort_now = owned.menu.sort.clone();
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -192,6 +219,7 @@ impl<P: Ports> StampedView<P> {
                 open: &open_now,
                 focus: focus_now.as_ref(),
                 selection: selection_now.as_ref(),
+                sort: &sort_now,
                 window,
             };
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
@@ -259,6 +287,10 @@ impl<P: Ports> StampedView<P> {
             }
             Next::Scroll(place, first) => {
                 self.set_scroll(subject, actor, window, place, first)?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::Sort(place, choice) => {
+                self.set_sort(subject, actor, window, place, choice)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Deselect => {

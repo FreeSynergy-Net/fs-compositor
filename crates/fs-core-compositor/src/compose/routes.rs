@@ -34,6 +34,13 @@ pub(crate) struct Scroll {
     pub(crate) last_first: usize,
 }
 
+/// The head of a column of a table that a press sorts by: the place of the table and the field of the column.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Head {
+    pub(crate) place: ElementId,
+    pub(crate) field: String,
+}
+
 /// What compose collects next to the scene, privately: the maps from an opaque node to what it stands for.
 #[derive(Debug, Default)]
 pub(crate) struct Indexes {
@@ -45,6 +52,7 @@ pub(crate) struct Indexes {
     pub(crate) focus_order: Vec<ElementId>,
     pub(crate) items: HashMap<NodeId, Reference>,
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
+    pub(crate) heads: HashMap<NodeId, Head>,
     pub(crate) notes: Vec<ComposeNote>,
 }
 
@@ -60,6 +68,7 @@ pub struct Composed {
     focus_order: Vec<ElementId>,
     items: HashMap<NodeId, Reference>,
     scrolls: HashMap<NodeId, Scroll>,
+    heads: HashMap<NodeId, Head>,
     notes: Vec<ComposeNote>,
 }
 
@@ -75,6 +84,7 @@ impl Composed {
             focus_order: indexes.focus_order,
             items: indexes.items,
             scrolls: indexes.scrolls,
+            heads: indexes.heads,
             notes: indexes.notes,
         }
     }
@@ -87,6 +97,25 @@ impl Composed {
     /// The place a node of a list scrolls (the list node or one of its items), if that list does not fit.
     pub(crate) fn scroll(&self, node: NodeId) -> Option<&Scroll> {
         self.scrolls.get(&node)
+    }
+
+    /// What a press on `node` sorts by: the place of the table and the choice that follows from the choice `now` of each table (the first press
+    /// on a head sorts ascending, the next on the same head the other way round); none when the node is no head of a column.
+    #[must_use]
+    pub fn sort_for_press(
+        &self,
+        node: NodeId,
+        now: &std::collections::BTreeMap<ElementId, super::menu::SortChoice>,
+    ) -> Option<(ElementId, super::menu::SortChoice)> {
+        let head = self.heads.get(&node)?;
+        let choice = super::menu::SortChoice::after_press(now.get(&head.place), &head.field);
+        Some((head.place.clone(), choice))
+    }
+
+    /// How many nodes are heads of columns (a diagnostic, like [`Composed::route_count`]).
+    #[must_use]
+    pub fn head_count(&self) -> usize {
+        self.heads.len()
     }
 
     /// The record an item node shows (a press on it selects it), if it is an item with a record.

@@ -11,7 +11,7 @@ use fs_core_engine::{BlockName, Node, NodeId, Scene};
 use fs_core_value::Reference;
 
 use super::action::{ActionRequest, ActionTarget};
-use crate::compose::Composed;
+use crate::compose::{Composed, SortChoice};
 use crate::description::ElementId;
 
 /// What one input comes to, decided under the lock and done after it.
@@ -25,6 +25,8 @@ pub(super) enum Next {
     Deselect,
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
+    /// A table is sorted by a column: its place and the choice.
+    Sort(ElementId, SortChoice),
     /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
     Hand(Box<ActionRequest>, bool, Option<Reference>),
 }
@@ -34,6 +36,7 @@ pub(super) struct Local<'a> {
     pub(super) open: &'a [ElementId],
     pub(super) focus: Option<&'a ElementId>,
     pub(super) selection: Option<&'a Reference>,
+    pub(super) sort: &'a std::collections::BTreeMap<ElementId, SortChoice>,
     pub(super) window: WindowRef,
 }
 
@@ -122,6 +125,9 @@ pub(super) fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -
     } else if let Some(place) = composed.focusable(node) {
         // a press on a node of a typing block gives it the focus
         Next::Focus(Some(place.clone()))
+    } else if let Some((place, choice)) = composed.sort_for_press(node, local.sort) {
+        // a press on the head of a column sorts the table by it: the first press ascending, the next on the same head the other way round
+        Next::Sort(place, choice)
     } else if let Some(route) = composed.route(node) {
         // a press on an item also selects it (after the hand-off)
         hand(route, composed, local, composed.item_record(node).cloned())
