@@ -147,13 +147,26 @@ impl Build<'_> {
 
     /// Notes that the table at the current place can have its columns changed by the person: its key, the grid before the layout and the layout
     /// that made it. A block that names no grid cannot.
-    pub(super) fn note_table(&mut self, block: &BlockPlace, grid: Grid, layout: GridLayout) {
+    pub(super) fn note_table(
+        &mut self,
+        block: &BlockPlace,
+        grid: Grid,
+        layout: GridLayout,
+        node: fs_core_engine::NodeId,
+    ) {
         let (Some(key), Some((element, _))) = (self.grid_key_of(block), self.current.clone())
         else {
             return;
         };
-        self.tables
-            .insert(element, super::columns::TableFacts { key, grid, layout });
+        self.tables.insert(
+            element,
+            super::columns::TableFacts {
+                key,
+                grid,
+                layout,
+                node,
+            },
+        );
     }
 
     /// The grid as the person sees it: the layout applied; a field the person has not added (no entry in the layout) stays hidden. The layout

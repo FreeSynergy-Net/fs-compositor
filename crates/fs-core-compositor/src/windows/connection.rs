@@ -9,7 +9,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use fs_core_engine::{
-    ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, Scene, SceneRefusal,
+    ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, NodeId, Scene,
+    SceneRefusal,
 };
 
 /// The port of the compositor to the engine: what it can draw, a new target per window, one draw call, and forgetting a target.
@@ -30,6 +31,12 @@ pub trait Drawer: Send + Sync {
 
     /// The engine drops everything of `target` (the window is gone).
     fn forget(&self, target: DrawTarget);
+
+    /// The width of the widest cell of the column `column` of the grid node `node` as the engine drew it on `target` (the best fit of a
+    /// column); none when the engine cannot measure or the node or column does not exist. The default is none.
+    fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
+        None
+    }
 }
 
 /// A [`Drawer`] over an `EngineDraw`: one connection with a fixed audience and a counter for targets.
@@ -67,5 +74,9 @@ impl<E: EngineDraw + Send + Sync> Drawer for Connection<E> {
 
     fn forget(&self, target: DrawTarget) {
         self.engine.forget(target);
+    }
+
+    fn fit_width(&self, target: DrawTarget, node: NodeId, column: u32) -> Option<u32> {
+        self.engine.fit_width(target, node, column)
     }
 }

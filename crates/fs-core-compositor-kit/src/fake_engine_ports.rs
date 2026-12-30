@@ -9,7 +9,7 @@ use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, Actio
 use fs_core_compositor_contract::EngineRefusal;
 use fs_core_engine::{
     BlockName, CheckedScene, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame,
-    SceneEvent, SceneRefusal, TrustedEvent,
+    NodeId, SceneEvent, SceneRefusal, TrustedEvent,
 };
 use fs_core_value::PersonRef;
 
@@ -30,6 +30,7 @@ pub struct RecordingDraw<E> {
     blocks: Vec<BlockName>,
     log: Arc<Mutex<DrawLog>>,
     hook: Arc<Mutex<Option<Hook>>>,
+    fit: Arc<Mutex<Option<u32>>>,
 }
 
 /// A closure that runs once at the start of the next draw call (see [`RecordingDraw::before_next_draw`]).
@@ -50,7 +51,16 @@ impl<E: EngineDraw> RecordingDraw<E> {
             blocks,
             log: Arc::default(),
             hook: Arc::default(),
+            fit: Arc::default(),
         }
+    }
+
+    /// What the engine answers when asked how wide a column fits (none: it cannot measure, the default). Clones share the answer.
+    ///
+    /// # Panics
+    /// Never: the lock of the fake is not held across a panic.
+    pub fn answer_fit_width(&self, pixels: Option<u32>) {
+        *self.fit.lock().expect("the fit lock") = pixels;
     }
 
     /// Runs `action` once at the START of the next draw call, before the engine is asked (a test uses it to make another word run
@@ -104,6 +114,10 @@ impl<E: EngineDraw> EngineDraw for RecordingDraw<E> {
         audience: ConnectionAudience,
     ) -> Result<Vec<TrustedEvent>, SceneRefusal> {
         self.inner.deliver_trusted(target, audience)
+    }
+
+    fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
+        *self.fit.lock().expect("the fit lock")
     }
 
     fn forget(&self, target: DrawTarget) {

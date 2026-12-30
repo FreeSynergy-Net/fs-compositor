@@ -135,6 +135,8 @@ impl<P: Ports> Engine for StampedView<P> {
         let format = match frame.format {
             FrameFormat::JpegXl => PictureFormat::JpegXl,
             FrameFormat::Png => PictureFormat::Png,
+            // a frame of character cells (a terminal engine) is no picture, and a format the engine adds later is not known here
+            _ => return Err(refuse(EngineCode::ComposeFailed)),
         };
         Ok(Picture {
             format,

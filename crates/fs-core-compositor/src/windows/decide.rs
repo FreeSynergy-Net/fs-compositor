@@ -25,6 +25,8 @@ pub(super) enum Next {
     Deselect,
     /// A list scrolls: its place and the first item shown.
     Scroll(ElementId, usize),
+    /// A column is fitted to its widest text (the engine measures).
+    Fit(Box<super::fit::FitAsk>),
     /// A table scrolls sideways: its place and how many pixels it is moved left.
     ScrollX(ElementId, u32),
     /// A table is sorted by a column: its place and the choice.
@@ -160,6 +162,9 @@ pub(super) fn pointer_next(
     gesture: &Gesture,
     local: &Local<'_>,
 ) -> Option<Next> {
+    if let Some(next) = super::fit::fit_next(composed, gesture) {
+        return Some(next);
+    }
     let grab = |index: usize, point: Point, release: bool| {
         Next::Resize(composed.resized(index, point), (!release).then_some(index))
     };

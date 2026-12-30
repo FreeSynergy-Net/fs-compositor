@@ -16,6 +16,8 @@ use crate::description::ElementId;
 pub(crate) struct Head {
     pub(crate) place: ElementId,
     pub(crate) field: String,
+    /// The place of the head among the column nodes of the table (the engine counts its columns the same way).
+    pub(crate) index: u32,
     /// The head cell in the window: left, top, width, height.
     pub(crate) rect: (i32, i32, u32, u32),
 }

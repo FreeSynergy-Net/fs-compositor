@@ -177,6 +177,11 @@ impl<P: Ports> StampedView<P> {
                 self.set_scroll(subject, actor, window, place, first)?;
                 Ok(InputOutcome::Ignored)
             }
+            Next::Fit(ask) => Ok(self
+                .fit_column(subject, actor, window, &ask)?
+                .map_or(InputOutcome::Ignored, |(key, text)| {
+                    InputOutcome::GridLayoutChanged { key, text }
+                })),
             Next::ScrollX(place, pixels) => {
                 self.set_scroll_x(subject, actor, window, place, pixels)?;
                 Ok(InputOutcome::Ignored)

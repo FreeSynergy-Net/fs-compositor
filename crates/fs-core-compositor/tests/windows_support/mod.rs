@@ -6,6 +6,7 @@
 //! Written with AI help (Claude Sonnet 5.5).
 #![allow(dead_code)] // each test file uses a part
 
+pub mod grid;
 pub mod menu;
 
 use fs_core_compositor::compose::{ComposeSettings, SharedTexts};

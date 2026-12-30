@@ -68,7 +68,7 @@ impl Build<'_> {
         let grid = self.table_grid(&fields, bound.len(), records, &order[..shown]);
         let before = grid.clone();
         let (grid, effective) = self.person_layout(layout.as_ref(), grid, &extras);
-        self.note_table(block, before, effective);
+        self.note_table(block, before, effective, node.id);
         let widths = column_widths(&grid.columns, area.width);
         let place_key = self.current.as_ref().map(|(element, _)| element.clone());
         let asked = place_key
@@ -195,7 +195,8 @@ impl Build<'_> {
             .x
             .saturating_sub(i32::try_from(shift).unwrap_or(i32::MAX));
         let mut columns = Vec::new();
-        for (column, width) in grid_columns.iter().zip(widths.iter().copied()) {
+        for (index, (column, width)) in grid_columns.iter().zip(widths.iter().copied()).enumerate()
+        {
             let head = Rect {
                 x: left,
                 width,
@@ -219,6 +220,7 @@ impl Build<'_> {
                     Head {
                         place: place.clone(),
                         field: field.to_owned(),
+                        index: u32::try_from(index).unwrap_or(u32::MAX),
                         rect: (head.x, head.y, head.width, head.height),
                     },
                 );

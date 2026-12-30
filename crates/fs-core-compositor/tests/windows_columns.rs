@@ -15,7 +15,8 @@ use fs_core_compositor_contract::Engine;
 use fs_core_compositor_sources::{Admitted, FormData, ModuleName, Need};
 use fs_core_engine::{Gesture, Node, Point, RawInput, SlotName, SlotValue};
 use table_support::{DESCRIPTION, RECORDS};
-use windows_support::{Fakes, fakes_described, frontend, person, read_text, request};
+use windows_support::grid::{drawn, point, raw, setup};
+use windows_support::{person, request};
 
 /// The compose case of the same table (no window table), to ask the composed window what a menu line would do.
 fn table_case() -> compose_support::Case {
@@ -33,90 +34,6 @@ fn table_case() -> compose_support::Case {
     )
     .unwrap();
     case
-}
-
-fn setup() -> Fakes {
-    let described = DESCRIPTION.replace(
-        "block = \"table\"\nsource = 1\n",
-        "block = \"table\"\nsource = 1\nset = { grid = \"tasks\" }\n",
-    );
-    let fake = fakes_described(
-        CompositorLimits::standard(),
-        vec![(frontend(), read_text(&described))],
-    );
-    fake.link.admit_everywhere(
-        Admitted {
-            module: ModuleName::parse("tasks").unwrap(),
-            need: Need::at_least(1),
-        },
-        1,
-        vec![FormData {
-            form: compose_support::task_form(),
-            pages: vec![RECORDS.as_bytes().to_vec()],
-        }],
-    );
-    fake
-}
-
-fn raw(gesture: Gesture, at: Point) -> RawInput {
-    RawInput {
-        position: Some(at),
-        gesture,
-    }
-}
-
-fn find<'a>(node: &'a Node, block: &str) -> Option<&'a Node> {
-    if node.block.as_str() == block {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| find(child, block))
-}
-
-fn list<'a>(node: &'a Node, name: &str) -> &'a [Node] {
-    let wanted = SlotName::parse(name).unwrap();
-    match node.slots.iter().find(|slot| slot.name == wanted) {
-        Some(slot) => match &slot.value {
-            SlotValue::List(items) => items,
-            other => panic!("{name}: {other:?}"),
-        },
-        None => &[],
-    }
-}
-
-fn text_of(node: &Node) -> String {
-    match node
-        .slots
-        .iter()
-        .find(|slot| slot.name == SlotName::parse("label").unwrap())
-        .map(|slot| &slot.value)
-    {
-        Some(SlotValue::Text(text)) => text.as_str().to_owned(),
-        other => panic!("label: {other:?}"),
-    }
-}
-
-/// The heads (label, left, width) and the first cell of each row of the table in the last scene the engine drew.
-fn drawn(fake: &Fakes) -> (Vec<(String, i32, u32)>, Vec<String>) {
-    let scene = fake.engine.drawn().last().cloned().expect("a scene");
-    let table = find(&scene.root, "table").expect("the table");
-    let heads = list(table, "columns")
-        .iter()
-        .map(|head| (text_of(head), head.geometry.x(), head.geometry.width()))
-        .collect();
-    let rows = list(table, "rows")
-        .iter()
-        .map(|row| text_of(&list(row, "cells")[0]))
-        .collect();
-    (heads, rows)
-}
-
-fn point(x: i32, fake: &Fakes) -> Point {
-    let scene = fake.engine.drawn().last().cloned().expect("a scene");
-    let table = find(&scene.root, "table").expect("the table");
-    Point {
-        x,
-        y: list(table, "columns")[0].geometry.y() + 1,
-    }
 }
 
 #[test]
@@ -274,4 +191,39 @@ fn a_drag_that_ends_without_a_release_gives_back_what_the_host_was_never_told() 
     // a later move is no drag any more
     view.input(window, raw(Gesture::Move(to), to)).unwrap();
     assert_eq!(drawn(&fake).0[0].2, width);
+}
+
+#[test]
+fn a_double_click_on_a_border_fits_the_column_to_what_the_engine_measures() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let (left, width) = (heads[0].1, heads[0].2);
+    let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
+    // an engine that cannot measure changes nothing
+    let double = |at: Point| raw(Gesture::DoubleClick(at), at);
+    assert_eq!(
+        view.input(window, double(border)).unwrap(),
+        InputOutcome::Ignored
+    );
+    assert_eq!(drawn(&fake).0[0].2, width, "nothing changed");
+    fake.draw.answer_fit_width(Some(300));
+    let outcome = view.input(window, double(border)).unwrap();
+    assert!(
+        matches!(outcome, InputOutcome::GridLayoutChanged { .. }),
+        "the host is told: {outcome:?}"
+    );
+    assert_eq!(
+        drawn(&fake).0[0].2,
+        300,
+        "the column is as wide as measured"
+    );
+    // a double click in the middle of a head is no fit
+    let middle = point(left + 10, &fake);
+    assert_eq!(
+        view.input(window, double(middle)).unwrap(),
+        InputOutcome::Ignored
+    );
 }

@@ -18,6 +18,8 @@ pub(crate) struct TableFacts {
     pub(crate) key: fs_object_grid_layout::GridKey,
     pub(crate) grid: fs_core_compositor_component::grid::Grid,
     pub(crate) layout: fs_object_grid_layout::GridLayout,
+    /// The node of the table in the scene.
+    pub(crate) node: fs_core_engine::NodeId,
 }
 
 /// A column head that a pointer is on.
@@ -29,6 +31,10 @@ pub struct HeadHit {
     pub field: String,
     /// The left edge of the head cell.
     pub left: i32,
+    /// The place of the head among the column nodes of the table, and the table node (what the engine is asked to measure).
+    pub index: u32,
+    /// The node of the table in the scene.
+    pub table: fs_core_engine::NodeId,
     /// The pointer is on the right border of the head cell (a drag there resizes the column), not on the head itself.
     pub border: bool,
 }
@@ -78,6 +84,8 @@ impl Composed {
             place: head.place.clone(),
             field: head.field.clone(),
             left,
+            index: head.index,
+            table: self.tables.get(&head.place)?.node,
             border,
         })
     }
@@ -108,40 +116,6 @@ impl Composed {
             key: facts.key.clone(),
             layout,
         })
-    }
-
-    /// The layout when the column `field` of the table `place` is as wide as its longest text needs (best fit): the head label and the cell
-    /// values of the page, each character `char_width` pixels, `padding` pixels on each side (kept between the least and the most a column
-    /// may be). The compositor has no font metrics; the host gives the width of a character. None when the table is not a grid the person can
-    /// change or has no such column.
-    #[must_use]
-    pub fn best_fit_layout(
-        &self,
-        place: &ElementId,
-        field: &str,
-        char_width: u32,
-        padding: u32,
-    ) -> Option<LayoutChange> {
-        let facts = self.tables.get(place)?;
-        let at = facts
-            .grid
-            .columns
-            .iter()
-            .position(|c| c.layout_id() == Some(field))?;
-        let chars = |text: &str| u32::try_from(text.chars().count()).unwrap_or(u32::MAX);
-        let longest = facts
-            .grid
-            .rows
-            .iter()
-            .filter_map(|row| row.cells.get(at))
-            .map(|cell| chars(cell))
-            .chain([chars(&facts.grid.columns[at].label)])
-            .max()
-            .unwrap_or(0);
-        let pixels = longest
-            .saturating_mul(char_width)
-            .saturating_add(padding.saturating_mul(2));
-        self.resized_layout(place, field, pixels)
     }
 
     /// The layout when the column `field` of the table `place` is dropped at `point`: it stands before the first other column whose middle is
