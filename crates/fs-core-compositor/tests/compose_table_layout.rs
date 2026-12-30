@@ -13,7 +13,7 @@ use fs_core_compositor::compose::{ComposeSettings, NoteCode, compose};
 use fs_core_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_core_engine::{NodeState, SlotValue, StateFlag};
 use fs_object_grid_layout::GridKey;
-use table_support::{BLOCKS, DESCRIPTION, case, find, label, list_of};
+use table_support::{BLOCKS, DESCRIPTION, RECORDS, case, find, label, list_of};
 
 /// The key of the grid `tasks` of the description of the table case: program, frontend, grid.
 const KEY: &str = "net.freesynergy.Tasks/table-record/tasks";
@@ -154,4 +154,112 @@ fn a_layout_text_over_the_bound_of_a_layout_text_is_left_out() {
         ["title", "due", "progress"],
         "the text is not kept, so the grid is as the program made it"
     );
+}
+
+/// The records of the table case with one more field the block binds no column to (`owner`) and one that no layout can name (`camelCase`).
+fn with_extra_fields() -> Case {
+    let mut case = named_grid();
+    let records = RECORDS.replace(
+        "progress = 40\n",
+        "progress = 40\nowner = \"anna\"\ncamelCase = \"x\"\n",
+    );
+    case.forms = compose_support::forms(&records);
+    case
+}
+
+#[test]
+fn a_field_the_block_binds_no_column_to_is_hidden_until_a_layout_adds_it() {
+    let program = ["title", "due", "progress"];
+    let none = with_extra_fields();
+    assert_eq!(columns_and_rows(&none).0, program, "no layout set");
+    let mut other = with_extra_fields();
+    other.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "progress\n");
+    assert_eq!(
+        columns_and_rows(&other).0,
+        ["progress", "title", "due"],
+        "a layout without an entry for the field leaves it out"
+    );
+}
+
+#[test]
+fn a_layout_adds_a_field_of_the_object_as_a_column_and_the_cells_follow() {
+    let mut case = with_extra_fields();
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "owner\ntitle\n");
+    let (columns, rows) = columns_and_rows(&case);
+    assert_eq!(columns, ["owner", "title", "due", "progress"]);
+    assert_eq!(rows[0], ["anna", "Buy bread", "monday", "40"]);
+    assert_eq!(
+        rows[1],
+        ["", "Call Ben", "friday", "100"],
+        "a record without it has an empty cell"
+    );
+}
+
+#[test]
+fn an_added_field_can_be_taken_away_again_and_a_field_no_layout_can_name_is_never_offered() {
+    let mut case = with_extra_fields();
+    case.settings =
+        ComposeSettings::standard().with_grid_layout(&key(KEY), "owner hidden\ncamelcase\n");
+    assert_eq!(columns_and_rows(&case).0, ["title", "due", "progress"]);
+    let mut named = with_extra_fields();
+    named.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "owner\n");
+    let composed = compose(&named.input()).unwrap();
+    let missing: Vec<_> = composed
+        .notes()
+        .iter()
+        .filter(|note| note.code() == NoteCode::TextMissing)
+        .collect();
+    assert_eq!(
+        missing.len(),
+        1,
+        "only the shown field `owner` asks for its text: {missing:?}"
+    );
+}
+
+#[test]
+fn a_sort_by_an_added_field_works() {
+    let mut case = with_extra_fields();
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "owner\n");
+    case.menu.sort.insert(
+        fs_core_compositor::description::ElementId::parse("block:grid").unwrap(),
+        fs_core_compositor::compose::SortChoice {
+            field: "owner".to_owned(),
+            descending: false,
+        },
+    );
+    let (_, rows) = columns_and_rows(&case);
+    assert_eq!(
+        rows[0][0], "anna",
+        "the record with an owner first, the empty cells last"
+    );
+}
+
+#[test]
+fn a_press_lands_on_the_column_that_is_drawn_there_when_the_layout_gives_widths() {
+    let mut case = named_grid();
+    case.settings = ComposeSettings::standard().with_grid_layout(&key(KEY), "progress width=200\n");
+    let composed = compose(&case.input()).unwrap();
+    let table = find(&composed.scene().root, "table").expect("the table node");
+    let heads = list_of(table, "columns");
+    let labels: Vec<String> = heads.iter().map(label).collect();
+    assert_eq!(labels, ["progress", "title", "due"]);
+    let progress = &heads[0].geometry;
+    assert_eq!(progress.width(), 200, "the widened column keeps its pixels");
+    let (title, due) = (&heads[1].geometry, &heads[2].geometry);
+    assert_eq!(
+        title.x(),
+        progress.x() + 200,
+        "the heads follow one another"
+    );
+    assert_eq!(due.x(), title.x() + i32::try_from(title.width()).unwrap());
+    let inside = |head: &fs_core_engine::Node, offset: i32| fs_core_engine::Point {
+        x: head.geometry.x() + offset,
+        y: head.geometry.y() + 1,
+    };
+    // 150 px from the left edge of the table is still the widened column, whatever an equal share would say
+    assert_eq!(composed.head_at(inside(&heads[0], 150)), Some(heads[0].id));
+    assert_eq!(composed.head_at(inside(&heads[1], 5)), Some(heads[1].id));
+    assert_eq!(composed.head_at(inside(&heads[2], 5)), Some(heads[2].id));
+    let total: u32 = heads.iter().map(|head| head.geometry.width()).sum();
+    assert_eq!(total, 400, "the heads fill the width of the table");
 }

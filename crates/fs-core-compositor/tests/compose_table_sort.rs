@@ -195,3 +195,29 @@ fn a_press_on_a_head_sorts_ascending_then_the_other_way_round() {
         "a row is no head"
     );
 }
+
+#[test]
+fn numbers_texts_and_empty_cells_have_one_total_order_and_a_sort_never_panics() {
+    // "2" < "10" by number, "10" < "1a" by text, "1a" < "2" by text: a pairwise rule would be a cycle; the classes (numbers, texts, empty) are not
+    let cells = ["1a", "10", "", "2", "b", "A", "7"];
+    let mut records = String::new();
+    for (at, cell) in cells.iter().enumerate() {
+        records.push_str(&format!(
+            "\n[[record]]\nid = \"urn:uuid:0190a000-0000-7000-8000-0000000b{at:04}\"\ntitle = \"{cell}\"\n"
+        ));
+    }
+    let mut case = sorted_by("title", false);
+    case.forms = compose_support::forms(&records);
+    assert_eq!(
+        first_cells(&case),
+        ["2", "7", "10", "1a", "A", "b", ""],
+        "numbers by value, then texts without case, then the empty cell"
+    );
+    let mut descending = sorted_by("title", true);
+    descending.forms = compose_support::forms(&records);
+    assert_eq!(
+        first_cells(&descending),
+        ["b", "A", "1a", "10", "7", "2", ""],
+        "the other way round; the empty cell stays last"
+    );
+}

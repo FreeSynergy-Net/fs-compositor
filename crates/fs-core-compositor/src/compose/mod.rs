@@ -41,6 +41,7 @@ mod shell_words;
 mod split_frame;
 mod standard;
 mod table_block;
+mod table_grid;
 mod tile_grid;
 
 pub use face::ProgramIdentity;
