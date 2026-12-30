@@ -132,7 +132,7 @@ fn several_checks_in_a_row_keep_the_menu_open_and_the_last_column_stays() {
     view.input(window, raw(Gesture::Press(again), again))
         .unwrap();
     assert_eq!(drawn(&fake).0.len(), 2);
-    assert!(!lines(&fake).is_empty());
+    assert!(!lines(&fake).is_empty(), "the menu is still open");
 }
 
 #[test]
