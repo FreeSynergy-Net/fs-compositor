@@ -46,6 +46,19 @@ pub struct LayoutChange {
 }
 
 impl Composed {
+    /// The places of the tables whose grid has this key (a grid may stand in more than one place of a page).
+    #[must_use]
+    pub fn places_of(&self, key: &fs_object_grid_layout::GridKey) -> Vec<ElementId> {
+        let mut places: Vec<ElementId> = self
+            .tables
+            .iter()
+            .filter(|(_, facts)| &facts.key == key)
+            .map(|(place, _)| place.clone())
+            .collect();
+        places.sort();
+        places
+    }
+
     /// Whether the person can change the columns of the table at `place` (it names a grid): resize, move, hide, add.
     #[must_use]
     pub fn can_change(&self, place: &ElementId) -> bool {

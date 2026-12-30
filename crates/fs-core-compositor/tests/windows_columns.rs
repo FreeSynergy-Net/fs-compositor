@@ -221,3 +221,27 @@ fn a_column_can_be_hidden_and_added_again_by_the_layout_it_makes() {
     assert_eq!(shown.layout.to_text(), "title\ndue\nprogress\n");
     assert!(composed.hidden_layout(&place, "nothing", true).is_none());
 }
+
+#[test]
+fn a_layout_the_host_refused_is_forgotten_and_the_window_is_drawn_as_before() {
+    let fake = setup();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = drawn(&fake);
+    let (left, width) = (heads[0].1, heads[0].2);
+    let border = point(left + i32::try_from(width).unwrap() - 2, &fake);
+    let to = point(left + 250, &fake);
+    view.input(window, raw(Gesture::Press(border), border))
+        .unwrap();
+    view.input(window, raw(Gesture::Move(to), to)).unwrap();
+    let up = view.input(window, raw(Gesture::Release(to), to)).unwrap();
+    let InputOutcome::GridLayoutChanged { key, .. } = up else {
+        panic!("the host is told the layout: {up:?}");
+    };
+    assert_eq!(drawn(&fake).0[0].2, 250, "drawn with the new layout");
+    view.layout_refused(window, &key).unwrap();
+    assert_eq!(drawn(&fake).0[0].2, width, "the refused layout is gone");
+    // telling it twice changes nothing and is no error
+    view.layout_refused(window, &key).unwrap();
+}

@@ -226,7 +226,7 @@ pub(super) fn pointer_next(
 fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -> Next {
     match held {
         HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from((point.x - left).max(0)).unwrap_or(0);
+            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
             Next::Head(Box::new(HeadStep {
                 gesture: Some(held.clone()),
                 change: composed.resized_layout(place, field, pixels),
@@ -262,7 +262,7 @@ fn head_release(composed: &Composed, held: &HeadGesture, point: Point, local: &L
             done.sort = Some((place.clone(), choice));
         }
         HeadGesture::Resize { place, field, left } => {
-            let pixels = u32::try_from((point.x - left).max(0)).unwrap_or(0);
+            let pixels = u32::try_from(point.x.saturating_sub(*left).max(0)).unwrap_or(0);
             done.change = composed.resized_layout(place, field, pixels);
         }
         HeadGesture::Reorder { place, field } => {

@@ -221,4 +221,36 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)?;
         Ok(told)
     }
+
+    /// The host did not keep a layout it was told (`InputOutcome::GridLayoutChanged`): the window forgets the layout it changed for that grid and is
+    /// drawn again with the layout of the host, so it never keeps a layout that was refused.
+    ///
+    /// # Errors
+    /// `window-unknown` for a window that is not this subject's.
+    pub fn layout_refused(&self, window: WindowRef, key: &GridKey) -> Result<(), EngineRefusal> {
+        let (subject, actor) = self.parts()?;
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(&subject, window)?;
+            let places = owned
+                .drawn
+                .as_ref()
+                .map(|drawn| drawn.composed.places_of(key))
+                .unwrap_or_default();
+            let mut changed = false;
+            for place in places {
+                changed |= owned.menu.grid.remove(&place).is_some();
+            }
+            if !changed {
+                return Ok(());
+            }
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, &actor, surface, marked)?;
+        self.store_drawn(&subject, &actor, window, &state, drawn, Commit::Keep)
+    }
 }
