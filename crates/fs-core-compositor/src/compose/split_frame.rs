@@ -12,7 +12,8 @@
 use super::build::Build;
 use super::layout::Rect;
 use super::refusal::{ComposeCode, ComposeRefusal, refuse};
-use crate::description::{FramePlace, Setting};
+use super::routes::{Divider, DividerKind};
+use crate::description::{ElementId, FramePlace, Setting};
 
 fn find<'a>(set: &'a [Setting], name: &str) -> Option<&'a str> {
     set.iter()
@@ -87,18 +88,63 @@ fn by_sizes(area: Rect, sizes: &[u32], along_x: bool) -> Vec<Rect> {
 }
 
 impl Build<'_> {
-    /// The rectangle of each part of a `split` frame inside `area`, in the order of the parts.
+    /// The rectangle of each part of a `split` frame inside `area`, in the order of the parts. A person who moved a divider has the lengths of
+    /// the parts in the window-local state of the frame (`element`): they win over the setting `sizes`. The dividers between the parts are
+    /// noted, so that a pointer can hold them.
     pub(super) fn split_areas(
-        &self,
+        &mut self,
+        element: &ElementId,
         frame: &FramePlace,
         area: Rect,
     ) -> Result<Vec<Rect>, ComposeRefusal> {
         let along_x = along_x(&frame.set)?;
         let count = frame.children.len();
-        Ok(match sizes(&frame.set, count)? {
-            Some(sizes) => by_sizes(area, &sizes, along_x),
-            None if along_x => area.share(count, true),
-            None => super::rows::stack(area, &self.fixed_heights(&frame.children)),
-        })
+        let moved = self
+            .menu
+            .split
+            .get(element)
+            .filter(|lengths| lengths.len() == count && lengths.iter().all(|n| *n > 0));
+        let rects = match (moved, sizes(&frame.set, count)?) {
+            (Some(lengths), _) => by_sizes(area, lengths, along_x),
+            (None, Some(sizes)) => by_sizes(area, &sizes, along_x),
+            (None, None) if along_x => area.share(count, true),
+            (None, None) => super::rows::stack(area, &self.fixed_heights(&frame.children)),
+        };
+        self.note_dividers(element, &rects, along_x, area);
+        Ok(rects)
+    }
+
+    /// Notes the divider after each part but the last, with the lengths of all parts, for a pointer to hold.
+    fn note_dividers(&mut self, element: &ElementId, rects: &[Rect], along_x: bool, area: Rect) {
+        let length = |rect: &Rect| if along_x { rect.width } else { rect.height };
+        let begin = |rect: &Rect| if along_x { rect.x } else { rect.y };
+        let lengths: Vec<u32> = rects.iter().map(length).collect();
+        if rects.len() < 2 || lengths.contains(&0) {
+            return;
+        }
+        let least = if along_x {
+            self.settings.part_min_width
+        } else {
+            self.settings.item_height
+        };
+        let cross = if along_x {
+            (area.y, area.height)
+        } else {
+            (area.x, area.width)
+        };
+        for index in 0..rects.len() - 1 {
+            self.dividers.push(Divider {
+                kind: DividerKind::Split {
+                    place: element.clone(),
+                    index,
+                    lengths: lengths.clone(),
+                    first: begin(&rects[0]),
+                },
+                along_x,
+                line: begin(&rects[index + 1]),
+                cross,
+                least,
+            });
+        }
     }
 }

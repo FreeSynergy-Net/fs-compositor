@@ -7,11 +7,11 @@
 //! Written with AI help (Claude Sonnet 5.5).
 
 use fs_core_compositor_contract::WindowRef;
-use fs_core_engine::{BlockName, Node, NodeId, Scene};
+use fs_core_engine::{BlockName, Gesture, Node, NodeId, Point, Scene};
 use fs_core_value::Reference;
 
 use super::action::{ActionRequest, ActionTarget};
-use crate::compose::{Composed, SortChoice};
+use crate::compose::{Composed, Resized, SortChoice};
 use crate::description::ElementId;
 
 /// What one input comes to, decided under the lock and done after it.
@@ -27,6 +27,8 @@ pub(super) enum Next {
     Scroll(ElementId, usize),
     /// A table is sorted by a column: its place and the choice.
     Sort(ElementId, SortChoice),
+    /// A divider moved (what the state becomes, when it changes) and the divider the pointer holds from now on (none after the release).
+    Resize(Option<Resized>, Option<usize>),
     /// The request to hand off, whether the menu closes after it, and the record a press on an item selects.
     Hand(Box<ActionRequest>, bool, Option<Reference>),
 }
@@ -37,6 +39,7 @@ pub(super) struct Local<'a> {
     pub(super) focus: Option<&'a ElementId>,
     pub(super) selection: Option<&'a Reference>,
     pub(super) sort: &'a std::collections::BTreeMap<ElementId, SortChoice>,
+    pub(super) drag: Option<usize>,
     pub(super) window: WindowRef,
 }
 
@@ -138,6 +141,33 @@ pub(super) fn press_next(composed: &Composed, node: NodeId, local: &Local<'_>) -
         Next::Focus(None)
     } else {
         Next::Nothing
+    }
+}
+
+/// What a pointer gesture comes to over the composed window by its position alone: a press on a divider takes hold of it, the moves and the
+/// release that follow drag it, and a press on the head of a column sorts the table. None when the gesture is none of these (the node the
+/// engine found decides). The compositor does this itself, so that it never depends on the engine finding the nodes of a slot list.
+pub(super) fn pointer_next(
+    composed: &Composed,
+    gesture: &Gesture,
+    local: &Local<'_>,
+) -> Option<Next> {
+    let grab = |index: usize, point: Point, release: bool| {
+        Next::Resize(composed.resized(index, point), (!release).then_some(index))
+    };
+    match gesture {
+        Gesture::Press(point) => {
+            if let Some(index) = composed.divider_at(*point) {
+                return Some(grab(index, *point, false));
+            }
+            let head = composed.head_at(*point)?;
+            composed
+                .sort_for_press(head, local.sort)
+                .map(|(place, choice)| Next::Sort(place, choice))
+        }
+        Gesture::Move(point) => local.drag.map(|index| grab(index, *point, false)),
+        Gesture::Release(point) => local.drag.map(|index| grab(index, *point, true)),
+        _ => None,
     }
 }
 

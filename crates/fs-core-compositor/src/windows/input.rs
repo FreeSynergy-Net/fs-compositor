@@ -16,14 +16,14 @@ use super::action::ActionSink;
 use super::action::{ActionAnswer, CompositorEvent, InputOutcome};
 use super::actor::{Actor, ActorKind};
 use super::compositor::{Ports, StampedView};
-use super::decide::{Local, Next, block_of, key_next, press_next, scroll_next};
+use super::decide::{Local, Next, block_of, key_next, pointer_next, press_next, scroll_next};
 use super::ports::Clock;
 use super::present::Commit;
 use fs_core_value::Reference;
 
 use fs_core_compositor_contract::Engine;
 
-use crate::compose::{SortChoice, gesture_name, typing_takes};
+use crate::compose::{Resized, SortChoice, gesture_name, typing_takes};
 use crate::description::ElementId;
 
 impl<P: Ports> StampedView<P> {
@@ -159,6 +159,41 @@ impl<P: Ports> StampedView<P> {
         self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
     }
 
+    /// A divider was moved: the lengths of the parts of the frame, or the width of the side, become what the pointer made of them, and the
+    /// window is drawn again; the divider the pointer holds is kept (or let go) either way.
+    fn set_resize(
+        &self,
+        subject: &fs_core_compositor_contract::ActorRef,
+        actor: &Actor,
+        window: WindowRef,
+        resized: Option<Resized>,
+        drag: Option<usize>,
+    ) -> Result<(), EngineRefusal> {
+        let (state, surface, marked) = {
+            let mut table = self.compositor.lock();
+            let owned = table.own(subject, window)?;
+            let before = (owned.menu.split.clone(), owned.menu.side);
+            owned.menu.drag = drag;
+            match resized {
+                Some(Resized::Split(place, lengths)) => {
+                    owned.menu.split.insert(place, lengths);
+                }
+                Some(Resized::Side(width)) => owned.menu.side = Some(width),
+                None => {}
+            }
+            if before == (owned.menu.split.clone(), owned.menu.side) {
+                return Ok(());
+            }
+            (
+                owned.state.clone(),
+                owned.drawn.as_ref().map(|d| d.target),
+                owned.marked,
+            )
+        };
+        let (drawn, _) = self.present(window, &state, actor, surface, marked)?;
+        self.store_drawn(subject, actor, window, &state, drawn, Commit::Keep)
+    }
+
     fn set_focus(
         &self,
         subject: &fs_core_compositor_contract::ActorRef,
@@ -205,6 +240,7 @@ impl<P: Ports> StampedView<P> {
             let selection_now = owned.menu.selection.clone();
             let scroll_now = owned.menu.scroll.clone();
             let sort_now = owned.menu.sort.clone();
+            let drag_now = owned.menu.drag;
             let drawn = owned
                 .drawn
                 .as_ref()
@@ -220,8 +256,10 @@ impl<P: Ports> StampedView<P> {
                 focus: focus_now.as_ref(),
                 selection: selection_now.as_ref(),
                 sort: &sort_now,
+                drag: drag_now,
                 window,
             };
+            let pointer = pointer_next(&drawn.composed, &raw.gesture, &local);
             let closes = matches!(&raw.gesture, Gesture::FocusOut)
                 || matches!(&raw.gesture, Gesture::Key { key, .. } if key.as_str() == "escape");
             if menu_open && closes {
@@ -233,6 +271,9 @@ impl<P: Ports> StampedView<P> {
                             window,
                             event,
                         }));
+                    }
+                    Routed::Client(_) | Routed::Dropped if pointer.is_some() => {
+                        pointer.unwrap_or(Next::Nothing)
                     }
                     Routed::Client(event) if press => {
                         press_next(&drawn.composed, event.node, &local)
@@ -287,6 +328,10 @@ impl<P: Ports> StampedView<P> {
             }
             Next::Scroll(place, first) => {
                 self.set_scroll(subject, actor, window, place, first)?;
+                Ok(InputOutcome::Ignored)
+            }
+            Next::Resize(resized, drag) => {
+                self.set_resize(subject, actor, window, resized, drag)?;
                 Ok(InputOutcome::Ignored)
             }
             Next::Sort(place, choice) => {

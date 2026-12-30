@@ -82,6 +82,7 @@ impl Build<'_> {
                     Head {
                         place: place.clone(),
                         field: field.to_owned(),
+                        rect: (head.x, head.y, head.width, head.height),
                     },
                 );
             }

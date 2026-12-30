@@ -21,7 +21,7 @@ use super::routes::{Route, Scroll};
 use super::run::BlockSupport;
 use super::settings::ComposeSettings;
 use crate::description::{
-    Description, FramePlace, Name, Navigation, Place, PlaceContent, PlaceFrame, Word,
+    Description, ElementId, FramePlace, Name, Navigation, Place, PlaceContent, PlaceFrame, Word,
 };
 
 pub(crate) struct Build<'a> {
@@ -56,6 +56,8 @@ pub(crate) struct Build<'a> {
     pub(crate) scrolls: HashMap<NodeId, Scroll>,
     /// The heads of the columns of the tables, with the place and the field a press sorts by.
     pub(crate) heads: HashMap<NodeId, super::routes::Head>,
+    /// The dividers between panes that a pointer can move.
+    pub(crate) dividers: Vec<super::routes::Divider>,
     /// What compose left out, for the result.
     pub(crate) notes: Vec<super::note::ComposeNote>,
 }
@@ -173,7 +175,7 @@ impl Build<'_> {
             };
         if matches!(navigation, Navigation::ListDetail) {
             // The drawer of the frame draws the divider at the right edge of the side when it is told how wide the side is.
-            let side = self.settings.side_width.min(area.width / 2);
+            let side = self.side_width(area);
             node = node.with_slot(slot("side-width")?, SlotValue::Number(i64::from(side)));
             self.list_detail(&mut node, places, area)?;
         } else {
@@ -189,11 +191,16 @@ impl Build<'_> {
     pub(super) fn place(&mut self, place: &Place, area: Rect) -> Result<Node, ComposeRefusal> {
         match &place.content {
             PlaceContent::Block(block) => self.block(place, block, area),
-            PlaceContent::Frame(frame) => self.frame(frame, area),
+            PlaceContent::Frame(frame) => self.frame(&place.element, frame, area),
         }
     }
 
-    fn frame(&mut self, frame: &FramePlace, area: Rect) -> Result<Node, ComposeRefusal> {
+    fn frame(
+        &mut self,
+        element: &ElementId,
+        frame: &FramePlace,
+        area: Rect,
+    ) -> Result<Node, ComposeRefusal> {
         let setting = |name: &str| {
             frame
                 .set
@@ -225,7 +232,7 @@ impl Build<'_> {
                 }
             }
             PlaceFrame::Split => {
-                let shares = self.split_areas(frame, area)?;
+                let shares = self.split_areas(element, frame, area)?;
                 for (child, share) in frame.children.iter().zip(shares) {
                     node.children.push(self.place(child, share)?);
                 }

@@ -46,7 +46,8 @@ impl Build<'_> {
             height: area.height - strip,
             ..area
         };
-        let side_width = self.settings.side_width.min(area.width / 2);
+        let side_width = self.side_width(area);
+        self.note_side_divider(area, side_width);
         let side = Rect {
             width: side_width,
             ..area
@@ -124,5 +125,31 @@ impl Build<'_> {
                 place.element.clone(),
             ));
         }
+    }
+}
+
+impl Build<'_> {
+    /// The width of the side of a `list-detail` page: the width the person gave it by moving the divider, else the width of the settings; never
+    /// more than half of the page, never less than the least a part may have.
+    pub(super) fn side_width(&self, area: Rect) -> u32 {
+        let wanted = self.menu.side.unwrap_or(self.settings.side_width);
+        wanted.max(self.settings.part_min_width).min(area.width / 2)
+    }
+
+    /// Notes the divider at the right edge of the side, for a pointer to hold.
+    pub(super) fn note_side_divider(&mut self, area: Rect, side_width: u32) {
+        if side_width == 0 {
+            return;
+        }
+        self.dividers.push(super::routes::Divider {
+            kind: super::routes::DividerKind::Side {
+                origin: area.x,
+                most: area.width / 2,
+            },
+            along_x: true,
+            line: area.x + i32::try_from(side_width).unwrap_or(i32::MAX),
+            cross: (area.y, area.height),
+            least: self.settings.part_min_width,
+        });
     }
 }

@@ -37,6 +37,13 @@ pub struct MenuState {
     pub scroll: std::collections::BTreeMap<ElementId, usize>,
     /// The column a table is sorted by, by place (set by a press on a column head).
     pub sort: std::collections::BTreeMap<ElementId, SortChoice>,
+    /// The lengths (as shares) of the parts of each `split` frame the person moved a divider of, by place.
+    pub split: std::collections::BTreeMap<ElementId, Vec<u32>>,
+    /// The width of the side of a `list-detail` page the person moved the divider of.
+    pub side: Option<u32>,
+    /// The divider the pointer holds right now (the index of the divider in the composed window): set by a press on a divider, kept while
+    /// the pointer moves, gone with the release.
+    pub drag: Option<usize>,
 }
 
 /// The column a table is sorted by: the field of the column and the order. A press on the head of the sorted column turns the order round; a press on
