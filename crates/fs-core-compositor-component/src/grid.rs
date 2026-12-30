@@ -57,6 +57,12 @@ pub struct GridColumn {
     pub rank: Option<u8>,
     /// The room the column takes.
     pub width: ColumnWidth,
+    /// The least width (logical pixels) a drag or the layout may give the column; none = the grid's default (`min-width` of the contract).
+    pub min_width: Option<u32>,
+    /// The most width (logical pixels) a drag or the layout may give the column; none = the grid's default (`max-width` of the contract).
+    pub max_width: Option<u32>,
+    /// Best fit: the drawer sizes the column to its widest cell now (the answer to a double press on the border between two heads); it is an act, not a stored width.
+    pub best_fit: bool,
 }
 
 /// The longest picture name a row may carry.
@@ -81,6 +87,12 @@ impl GridColumn {
     pub fn layout_id(&self) -> Option<&str> {
         let id = self.id.as_deref()?;
         column_id_fine(id).then_some(id)
+    }
+
+    /// The least and the most width (logical pixels) the column may have, the given bounds or the defaults; the minimum is never above the maximum.
+    pub fn width_range(&self, default_min: u32, default_max: u32) -> (u32, u32) {
+        let least = self.min_width.unwrap_or(default_min);
+        (least, self.max_width.unwrap_or(default_max).max(least))
     }
 
     /// A plain column with these words.
@@ -124,6 +136,10 @@ pub struct Grid {
     pub cells_hold: bool,
     /// The index (from 0) in the whole list of the first row given.
     pub offset: usize,
+    /// How far the cells are scrolled to the left (logical pixels); the head scrolls with them.
+    pub scroll_x: u32,
+    /// How far the rows are scrolled up (logical pixels).
+    pub scroll_y: u32,
 }
 
 impl Grid {
