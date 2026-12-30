@@ -82,6 +82,9 @@ accepts = [
   { slot = "drag-column", kind = "value" },
   { slot = "drag-x", kind = "value" },
   { slot = "drop-index", kind = "value" },
+  # While a head is dragged, the gap the column would fill (the columns open it between the two under the dragged one): `gap-x` is its left edge relative to the grid node (logical pixels, the left edges of the other columns counted without the dragged one), `gap-width` the width of the dragged column. The place is decided by the MIDDLE of the dragged column (the pointer minus where the head was grabbed), so a column leads the pointer in the direction it moves and the drop place is never one column off.
+  { slot = "gap-x", kind = "value" },
+  { slot = "gap-width", kind = "value" },
   # While the border of a column is dragged (both absent = no border drag): `resize-column` is the index of that column node, `resize-width` the width in logical pixels it has now. The engine draws a strong border line at the right edge of that column and a small readout of the width; the state `resizing` on the part `head` stays.
   { slot = "resize-column", kind = "value" },
   { slot = "resize-width", kind = "value" },

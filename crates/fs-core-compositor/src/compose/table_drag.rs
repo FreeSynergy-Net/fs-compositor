@@ -62,6 +62,7 @@ pub(super) fn drag_slots(
         place: held_place,
         field,
         at,
+        grab,
     }) = held
     else {
         return Ok(node);
@@ -73,16 +74,30 @@ pub(super) fn drag_slots(
         return Ok(node);
     }
     let number = |value: usize| SlotValue::Number(i64::try_from(value).unwrap_or(i64::MAX));
+    // the dragged column stands where the pointer minus the grab is; its middle decides where it would land
+    let own = i64::from(widths.get(column).copied().unwrap_or(0));
+    let middle = i64::from(at.x) - i64::from(*grab) + own / 2;
+    let middle = i32::try_from(middle).unwrap_or(0);
+    let drop = drop_index(lefts, widths, column, middle);
+    // the gap: where the dragged column would stand among the others, and as wide as it is
+    let first = lefts.first().copied().unwrap_or(origin);
+    let before: i64 = widths
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != column)
+        .take(drop)
+        .map(|(_, width)| i64::from(*width))
+        .sum();
+    let gap_x = i64::from(first) - i64::from(origin) + before;
     Ok(node
         .with_slot(slot("drag-column")?, number(column))
         .with_slot(
             slot("drag-x")?,
             SlotValue::Number(i64::from(at.x) - i64::from(origin)),
         )
-        .with_slot(
-            slot("drop-index")?,
-            number(drop_index(lefts, widths, column, at.x)),
-        ))
+        .with_slot(slot("drop-index")?, number(drop))
+        .with_slot(slot("gap-x")?, SlotValue::Number(gap_x))
+        .with_slot(slot("gap-width")?, SlotValue::Number(own)))
 }
 
 impl super::build::Build<'_> {

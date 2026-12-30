@@ -94,6 +94,9 @@ pub enum HeadGesture {
         field: String,
         /// Where the pointer is now (the column title follows it, and the drop place is worked out from it).
         at: fs_core_engine::Point,
+        /// How far the pointer was right of the left edge of the head when the drag began: the dragged column stands where the pointer minus this is,
+        /// and its middle (not the pointer) decides the drop place.
+        grab: i32,
     },
 }
 

@@ -58,6 +58,8 @@ fn the_slots_of_the_grid_stay_with_their_kind_and_need() {
         ("resize-column", SlotKind::Value, false),
         ("resize-width", SlotKind::Value, false),
         ("drop-index", SlotKind::Value, false),
+        ("gap-x", SlotKind::Value, false),
+        ("gap-width", SlotKind::Value, false),
     ] {
         let slot = grid.slot(name).unwrap_or_else(|| panic!("slot {name}"));
         assert_eq!(slot.kind, kind, "kind of {name}");

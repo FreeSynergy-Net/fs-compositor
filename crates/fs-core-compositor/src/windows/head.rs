@@ -66,16 +66,21 @@ pub(super) fn head_move(composed: &Composed, held: &HeadGesture, point: Point) -
             field,
             start,
         } if (point.x - start.x).abs() >= CLICK_SLOP || (point.y - start.y).abs() >= CLICK_SLOP => {
+            let left = composed.head_hit(*start).map_or(start.x, |hit| hit.left);
             step(Some(HeadGesture::Reorder {
                 place: place.clone(),
                 field: field.clone(),
                 at: point,
+                grab: start.x - left,
             }))
         }
-        HeadGesture::Reorder { place, field, .. } => step(Some(HeadGesture::Reorder {
+        HeadGesture::Reorder {
+            place, field, grab, ..
+        } => step(Some(HeadGesture::Reorder {
             place: place.clone(),
             field: field.clone(),
             at: point,
+            grab: *grab,
         })),
         HeadGesture::Click { .. } => step(Some(held.clone())),
     }
@@ -112,8 +117,10 @@ pub(super) fn head_release(
                 done.change = composed.resized_layout(place, field, pixels);
             }
         }
-        HeadGesture::Reorder { place, field, .. } => {
-            done.change = composed.reordered_layout(place, field, point);
+        HeadGesture::Reorder {
+            place, field, grab, ..
+        } => {
+            done.change = composed.reordered_layout(place, field, point, *grab);
         }
     }
     Next::Head(Box::new(done))

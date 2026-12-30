@@ -145,8 +145,9 @@ impl Composed {
         })
     }
 
-    /// The layout when the column `field` of the table `place` is dropped at `point`: it stands before the first other column whose middle is
-    /// right of the point (last when none is); none when the table is not a grid the person can change, the column is not drawn, or it
+    /// The layout when the column `field` of the table `place` is dropped with the pointer at `point`, `grab` pixels right of its left edge: it
+    /// stands before the first other column whose middle is right of the MIDDLE OF THE DRAGGED COLUMN (not of the pointer: the column leads the
+    /// pointer in the direction it moves), last when none is; none when the table is not a grid the person can change, the column is not drawn, or it
     /// stays where it is.
     #[must_use]
     pub fn reordered_layout(
@@ -154,8 +155,15 @@ impl Composed {
         place: &ElementId,
         field: &str,
         point: Point,
+        grab: i32,
     ) -> Option<LayoutChange> {
         let facts = self.tables.get(place)?;
+        let own_width = self
+            .heads
+            .values()
+            .find(|head| &head.place == place && head.field == field)
+            .map(|head| i64::from(head.rect.2))?;
+        let middle_of_dragged = (i64::from(point.x) - i64::from(grab)) * 2 + own_width;
         let mut drawn: Vec<(i64, &str)> = self
             .heads
             .values()
@@ -175,7 +183,7 @@ impl Composed {
         let before = drawn
             .iter()
             .filter(|(_, name)| *name != field)
-            .take_while(|(middle, _)| *middle < i64::from(point.x) * 2)
+            .take_while(|(middle, _)| *middle < middle_of_dragged)
             .count();
         if before == at {
             return None;
