@@ -1,6 +1,6 @@
-//! The menu of a column head: the fields of the kind as check entries (shown or hidden), a divider, then the sort direction.
+//! The menu of a column head: the fields of the kind as check entries (shown or hidden), a divider, the sort direction, a divider, best fit and reset.
 //!
-//! The order of one head menu, for every engine: the check entries, a divider, the sort entries; when the slot `head-menu` also binds commands, one more divider and then those commands. Nothing is dropped silently: fields past the bound of the checks are one `More` entry that says how many.
+//! The order of one head menu, for every engine: the check entries, `More` when fields are cut, a divider, the sort entries (a choice: the one that is the order now is marked), a divider, best fit, reset the layout; when the slot `head-menu` also binds commands, one more divider and then those commands. The check entries keep the menu OPEN after a press ([`HeadMenuEntry::stays_open`]), so several columns are switched in one go; the last drawn column is `locked` (it cannot be unchecked). Nothing is dropped silently: fields past the bound of the checks are one `More` entry that says how many.
 //!
 //! Pattern: Builder – a pure walk over the fields and the grid the person sees makes the ordered entries; the compositor binds a command to each.
 
@@ -17,6 +17,10 @@ pub struct HeadMenuWords {
     pub ascending: String,
     /// The entry that sorts descending.
     pub descending: String,
+    /// The entry that fits every drawn column to its widest cell.
+    pub best_fit: String,
+    /// The entry that resets the layout of the person (the stored layout is deleted).
+    pub reset: String,
 }
 
 /// One entry of the menu of a head.
@@ -30,6 +34,8 @@ pub enum HeadMenuEntry {
         label: String,
         /// The column is drawn now.
         checked: bool,
+        /// The last drawn column: it cannot be unchecked (a grid keeps at least one column).
+        locked: bool,
     },
     /// More fields exist than the checks hold (the list is cut at [`MOST_COLUMNS`], never silently): this entry says how many are left out.
     More {
@@ -47,6 +53,24 @@ pub enum HeadMenuEntry {
         /// This is the order now.
         selected: bool,
     },
+    /// Fit every drawn column to its widest cell (the engine measures each, [`crate::grid_layout::best_fit`] stores it).
+    BestFit {
+        /// The words of the entry.
+        label: String,
+    },
+    /// Reset the layout of the person: the stored layout is deleted ([`crate::grid_layout::reset`] is the empty layout, its text is empty).
+    ResetLayout {
+        /// The words of the entry.
+        label: String,
+    },
+}
+
+impl HeadMenuEntry {
+    /// A press on this entry leaves the menu open (the check entries): the person switches several columns in one go. The menu closes on any other
+    /// press, on Escape and when the focus is lost.
+    pub fn stays_open(&self) -> bool {
+        matches!(self, Self::Check { .. })
+    }
 }
 
 /// The entries of the head menu of a column: one check entry per field (in the order of the fields, at most [`MOST_COLUMNS`]), and, when the column
@@ -60,16 +84,21 @@ pub fn head_menu(
     words: &HeadMenuWords,
 ) -> Vec<HeadMenuEntry> {
     let usable: Vec<&GridField> = fields.iter().filter(|f| f.column().is_some()).collect();
+    let drawn = |f: &GridField| {
+        shown
+            .columns
+            .iter()
+            .any(|c| c.layout_id() == Some(f.id.as_str()))
+    };
+    let last_drawn = shown.columns.len() <= 1;
     let mut out: Vec<HeadMenuEntry> = usable
         .iter()
         .take(MOST_COLUMNS)
         .map(|f| HeadMenuEntry::Check {
             id: f.id.clone(),
             label: f.label.clone(),
-            checked: shown
-                .columns
-                .iter()
-                .any(|c| c.layout_id() == Some(f.id.as_str())),
+            checked: drawn(f),
+            locked: drawn(f) && last_drawn,
         })
         .collect();
     if usable.len() > MOST_COLUMNS {
@@ -90,115 +119,15 @@ pub fn head_menu(
             });
         }
     }
+    out.push(HeadMenuEntry::Divider);
+    out.push(HeadMenuEntry::BestFit {
+        label: words.best_fit.clone(),
+    });
+    out.push(HeadMenuEntry::ResetLayout {
+        label: words.reset.clone(),
+    });
     out
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::grid::GridColumn;
-
-    fn field(id: &str, label: &str) -> GridField {
-        GridField {
-            id: id.into(),
-            label: label.into(),
-            sortable: true,
-        }
-    }
-
-    fn shown(ids: &[&str]) -> Grid {
-        Grid {
-            columns: ids
-                .iter()
-                .map(|id| GridColumn {
-                    id: Some((*id).into()),
-                    ..GridColumn::new(*id)
-                })
-                .collect(),
-            ..Grid::default()
-        }
-    }
-
-    fn words() -> HeadMenuWords {
-        HeadMenuWords {
-            ascending: "Ascending".into(),
-            descending: "Descending".into(),
-        }
-    }
-
-    #[test]
-    fn fields_are_checks_then_a_divider_then_the_two_directions() {
-        let fields = [field("name", "Name"), field("city", "City")];
-        let got = head_menu(
-            &fields,
-            &shown(&["name"]),
-            true,
-            Some(SortOrder::Descending),
-            &words(),
-        );
-        assert_eq!(got.len(), 5);
-        assert_eq!(
-            got[0],
-            HeadMenuEntry::Check {
-                id: "name".into(),
-                label: "Name".into(),
-                checked: true
-            }
-        );
-        assert_eq!(
-            got[1],
-            HeadMenuEntry::Check {
-                id: "city".into(),
-                label: "City".into(),
-                checked: false
-            }
-        );
-        assert_eq!(got[2], HeadMenuEntry::Divider);
-        assert_eq!(
-            got[3],
-            HeadMenuEntry::Sort {
-                order: SortOrder::Ascending,
-                label: "Ascending".into(),
-                selected: false
-            }
-        );
-        assert_eq!(
-            got[4],
-            HeadMenuEntry::Sort {
-                order: SortOrder::Descending,
-                label: "Descending".into(),
-                selected: true
-            }
-        );
-    }
-
-    #[test]
-    fn a_column_that_cannot_sort_has_no_divider_and_no_directions() {
-        let got = head_menu(
-            &[field("name", "Name")],
-            &shown(&["name"]),
-            false,
-            None,
-            &words(),
-        );
-        assert_eq!(got.len(), 1);
-    }
-
-    #[test]
-    fn fields_without_a_checked_id_are_left_out_and_the_menu_has_a_bound() {
-        let mut fields = vec![field("Bad Id", "x")];
-        let names: Vec<String> = (0..40).map(|i| format!("f{i}")).collect();
-        fields.extend(names.iter().map(|n| field(n, n)));
-        let got = head_menu(&fields, &shown(&[]), true, None, &words());
-        assert_eq!(got.len(), MOST_COLUMNS + 4);
-        assert!(got.len() <= MOST_HEAD_MENU);
-        assert_eq!(got[MOST_COLUMNS], HeadMenuEntry::More { count: 16 });
-        assert!(matches!(
-            got.last(),
-            Some(HeadMenuEntry::Sort {
-                order: SortOrder::Descending,
-                ..
-            })
-        ));
-    }
-}
+mod tests;

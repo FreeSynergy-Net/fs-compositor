@@ -120,53 +120,73 @@ impl Build<'_> {
         let words = HeadMenuWords {
             ascending: self.head_word("head-menu-sort-ascending"),
             descending: self.head_word("head-menu-sort-descending"),
+            best_fit: self.head_word("head-menu-best-fit"),
+            reset: self.head_word("head-menu-reset"),
         };
         let sortable = fields.iter().any(|f| f.id == menu.field && f.sortable);
         head_menu(&fields, &drawn, sortable, current, &words)
             .into_iter()
-            .map(|entry| match entry {
-                HeadMenuEntry::Check { id, label, checked } => MenuLine {
-                    action: if !checked {
-                        Some(HeadAction::Show(menu.place.clone(), id))
-                    } else if shown.len() > 1 {
-                        Some(HeadAction::Hide(menu.place.clone(), id))
-                    } else {
-                        None
-                    },
-                    label,
-                    on: checked,
-                    divider: false,
-                },
-                HeadMenuEntry::More { count } => MenuLine {
-                    label: format!("{} {count}", self.head_word("head-menu-more")),
-                    action: None,
-                    on: false,
-                    divider: false,
-                },
-                HeadMenuEntry::Divider => MenuLine {
-                    label: String::new(),
-                    action: None,
-                    on: false,
-                    divider: true,
-                },
-                HeadMenuEntry::Sort {
-                    order,
-                    label,
-                    selected,
-                } => MenuLine {
-                    label,
-                    action: Some(HeadAction::Sort(
-                        menu.place.clone(),
-                        SortChoice {
-                            field: menu.field.clone(),
-                            descending: order == SortOrder::Descending,
-                        },
-                    )),
-                    on: selected,
-                    divider: false,
-                },
-            })
+            .map(|entry| self.head_menu_line(menu, entry))
             .collect()
+    }
+
+    /// One line of the head menu for one entry of the component's builder.
+    fn head_menu_line(&self, menu: &HeadMenu, entry: HeadMenuEntry) -> MenuLine {
+        match entry {
+            HeadMenuEntry::Check {
+                id,
+                label,
+                checked,
+                locked,
+            } => MenuLine {
+                action: if !checked {
+                    Some(HeadAction::Show(menu.place.clone(), id))
+                } else if !locked {
+                    Some(HeadAction::Hide(menu.place.clone(), id))
+                } else {
+                    None
+                },
+                label,
+                on: checked,
+                divider: false,
+            },
+            HeadMenuEntry::More { count } => MenuLine {
+                label: format!("{} {count}", self.head_word("head-menu-more")),
+                action: None,
+                on: false,
+                divider: false,
+            },
+            // best fit and reset: the lines are drawn, the actions (every column measured by the engine; the stored layout deleted with
+            // `grid_layout::reset`, whose text is empty) are the next step of the compositor
+            HeadMenuEntry::BestFit { label } | HeadMenuEntry::ResetLayout { label } => MenuLine {
+                label,
+                action: None,
+                on: false,
+                divider: false,
+            },
+            HeadMenuEntry::Divider => MenuLine {
+                label: String::new(),
+                action: None,
+                on: false,
+                divider: true,
+            },
+            HeadMenuEntry::Sort {
+                order,
+                label,
+                selected,
+            } => MenuLine {
+                label,
+                action: Some(HeadAction::Sort(
+                    menu.place.clone(),
+                    SortChoice {
+                        field: menu.field.clone(),
+                        descending: order == SortOrder::Descending,
+                    },
+                )),
+                on: selected,
+                divider: false,
+            },
+        }
     }
 
     /// The lines of the head menu as menu entry nodes, one row each below the pointer (moved up and left so that the menu stays inside `area`);
