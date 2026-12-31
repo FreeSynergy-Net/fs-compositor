@@ -83,6 +83,8 @@ accepts = [
   { slot = "drag-x", kind = "value" },
   { slot = "drag-grab", kind = "value" },
   { slot = "drop-index", kind = "value" },
+  # How the grid BEHAVES, as SETTINGS: the text of the behaviour record (`switch=word` lines, every switch named once, see the value kind `grid-behaviour` of `fs-object-grid-behaviour`: selection unit, what a click, a double click, Enter, Space, Tab and Delete do, what a click on a head does, type-ahead, multi select, head reorder, border resize and best fit). A person changes the switches one by one; a named bundle ("like Finder" is the default, "like Excel", "like Notion") is only a saved record that a person may edit or replace. Absent = the record like-finder. The compositor turns an input into the outcome the switch says; an engine only reports the raw input. An engine that does not know the slot ignores it.
+  { slot = "behaviour", kind = "value" },
   # While a head is dragged, the gap the column would fill (the columns open it between the two under the dragged one): `gap-x` is its left edge relative to the grid node (logical pixels, the left edges of the other columns counted without the dragged one), `gap-width` the width of the dragged column. The place is decided by the MIDDLE of the dragged column (the pointer minus where the head was grabbed), so a column leads the pointer in the direction it moves and the drop place is never one column off.
   { slot = "gap-x", kind = "value" },
   { slot = "gap-width", kind = "value" },
