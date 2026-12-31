@@ -12,6 +12,7 @@ use fs_core_compositor_component::grid_head_menu::{HeadMenuEntry, HeadMenuWords,
 use fs_core_engine::{MENU_ENTRY, Node, NodeState, Point, SlotValue, StateFlag};
 
 use super::build::{Build, slot, text};
+use super::copy_cells::CopyScope;
 use super::layout::Rect;
 use super::menu::SortChoice;
 use super::refusal::ComposeRefusal;
@@ -26,6 +27,9 @@ pub struct HeadMenu {
     pub field: String,
     /// Where the menu opens (the pointer).
     pub at: Point,
+    /// The key of the row when the right click was on a cell of the body (the menu is the copy menu of that cell, not the menu of the column);
+    /// none on a head.
+    pub row: Option<String>,
 }
 
 /// What a press on a line of the head menu does.
@@ -39,6 +43,8 @@ pub enum HeadAction {
     Sort(ElementId, SortChoice),
     /// Every drawn column of the table becomes as wide as its widest text.
     BestFit(ElementId),
+    /// The text of the cell, its row or its column goes to the clipboard (a person's press only).
+    Copy(ElementId, String, String, CopyScope),
     /// The check of the last drawn column: pressing it changes nothing and the menu stays as it is.
     Locked,
     /// The layout of the person for the table is given up: every column stands as the description gives it.
@@ -46,13 +52,13 @@ pub enum HeadAction {
 }
 
 /// One line of the head menu before it is a node: its words, what a press does (none: nothing), whether it is checked or selected, and whether it is a divider.
-struct MenuLine {
-    label: String,
-    action: Option<HeadAction>,
-    on: bool,
-    divider: bool,
+pub(super) struct MenuLine {
+    pub(super) label: String,
+    pub(super) action: Option<HeadAction>,
+    pub(super) on: bool,
+    pub(super) divider: bool,
     /// A press leaves the menu open: what the entry of the component says (`HeadMenuEntry::stays_open`), the one rule.
-    stays_open: bool,
+    pub(super) stays_open: bool,
 }
 
 /// One line of the head menu as the window drew it: what a press does, whether the menu stays open after it, and where the line is (left, top, width, height).
@@ -84,6 +90,9 @@ impl Build<'_> {
         let Some(facts) = self.tables.get(&menu.place) else {
             return Vec::new();
         };
+        if let Some(row) = menu.row.as_deref() {
+            return self.copy_lines(menu, facts, row);
+        }
         let shown: Vec<&str> = self
             .heads
             .values()
@@ -274,17 +283,5 @@ impl Build<'_> {
             nodes.push(node);
         }
         Ok(nodes)
-    }
-
-    /// The text of a line word: the shared text, else the key itself (never blank).
-    fn head_word(&self, key: &str) -> String {
-        crate::description::Name::parse(key)
-            .and_then(|name| {
-                self.settings
-                    .shared_texts
-                    .lookup(&name, &self.settings.language)
-                    .map(str::to_owned)
-            })
-            .unwrap_or_else(|| super::head_words::default_word(key).to_owned())
     }
 }

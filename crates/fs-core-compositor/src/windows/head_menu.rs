@@ -15,13 +15,28 @@ use super::decide::Next;
 use super::head::HeadStep;
 use crate::compose::{Composed, HeadAction, HeadMenu};
 
-/// What a right click comes to: the menu of the head under the pointer when the table can change its columns; nothing else.
-pub(super) fn context_next(composed: &Composed, point: Point) -> Next {
-    match composed.head_hit(point) {
-        Some(hit) if composed.can_change(&hit.place) => Next::HeadMenu(Some(HeadMenu {
-            place: hit.place,
-            field: hit.field,
+/// What a right click comes to: the menu of the head under the pointer when the table can change its columns, or the copy menu of the cell
+/// under it when the actor is a person; nothing else.
+pub(super) fn context_next(composed: &Composed, point: Point, person: bool) -> Next {
+    if let Some(hit) = composed.head_hit(point) {
+        return if composed.can_change(&hit.place) {
+            Next::HeadMenu(Some(HeadMenu {
+                place: hit.place,
+                field: hit.field,
+                at: point,
+                row: None,
+            }))
+        } else {
+            Next::Nothing
+        };
+    }
+    // a cell of the body offers the copy, to a person only: an AI or machine seat gets no entry
+    match composed.cell_hit(point) {
+        Some(cell) if person => Next::HeadMenu(Some(HeadMenu {
+            place: cell.place,
+            field: cell.field,
             at: point,
+            row: Some(cell.row),
         })),
         _ => Next::Nothing,
     }
@@ -50,6 +65,9 @@ pub(super) fn press_next(composed: &Composed, point: Point) -> Next {
         }
         HeadAction::Sort(place, choice) => step.sort = Some((place, choice)),
         HeadAction::Locked => return Next::Nothing,
+        HeadAction::Copy(place, row, field, scope) => {
+            return Next::Copy(place, row, field, scope);
+        }
         HeadAction::BestFit(place) => return Next::FitAll(place),
         HeadAction::Reset(place) => step.change = composed.reset_layout(&place),
     }

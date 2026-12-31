@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, ActionTarget, Actor};
 use fs_core_compositor_contract::EngineRefusal;
 use fs_core_engine::{
-    BlockName, CheckedScene, ConnectionAudience, Cursor, DrawTarget, EngineCapabilities,
+    BlockName, CheckedScene, ClipText, ConnectionAudience, Cursor, DrawTarget, EngineCapabilities,
     EngineDraw, Frame, NodeId, SceneEvent, SceneRefusal, SetText, TrustedEvent,
 };
 use fs_core_value::PersonRef;
@@ -131,6 +131,10 @@ impl<E: EngineDraw> EngineDraw for RecordingDraw<E> {
 
     fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
         *self.fit.lock().expect("the fit lock")
+    }
+
+    fn set_clipboard(&self, target: DrawTarget, text: ClipText) -> Result<(), SceneRefusal> {
+        self.inner.set_clipboard(target, text)
     }
 
     fn forget(&self, target: DrawTarget) {

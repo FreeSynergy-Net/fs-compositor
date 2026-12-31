@@ -32,6 +32,8 @@ pub(super) enum Next {
     HeadLine(Box<super::head::HeadStep>, bool),
     /// The line "best fit" of the head menu: every drawn column of the table is fitted (the engine measures), and the menu closes.
     FitAll(ElementId),
+    /// A copy line of the menu of a cell was pressed: the table, the row, the field and what is copied; the menu closes.
+    Copy(ElementId, String, String, crate::compose::CopyScope),
     /// A column is fitted to its widest text (the engine measures).
     Fit(Box<super::fit::FitAsk>),
     /// A table scrolls sideways: its place and how many pixels it is moved left.
@@ -56,6 +58,8 @@ pub(super) struct Local<'a> {
     pub(super) head: Option<&'a HeadGesture>,
     /// The head menu is open.
     pub(super) head_menu: bool,
+    /// The actor is a person's own starter, not an AI or a machine seat: only then a cell offers the copy.
+    pub(super) person: bool,
     pub(super) window: WindowRef,
 }
 
@@ -154,7 +158,11 @@ pub(super) fn pointer_next(
     }
     match gesture {
         Gesture::ContextRequest(point) => {
-            return Some(super::head_menu::context_next(composed, *point));
+            return Some(super::head_menu::context_next(
+                composed,
+                *point,
+                local.person,
+            ));
         }
         Gesture::Press(point) if local.head_menu => {
             return Some(super::head_menu::press_next(composed, *point));

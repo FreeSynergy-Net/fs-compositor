@@ -96,6 +96,7 @@ impl<P: Ports> StampedView<P> {
                 drag: drag_now,
                 head: head_now.as_ref(),
                 head_menu: head_menu_now,
+                person: actor.kind() == super::actor::ActorKind::Starter,
                 window,
             };
             let pointer = pointer_next(&drawn.composed, &raw.gesture, &local);
@@ -193,6 +194,11 @@ impl<P: Ports> StampedView<P> {
                 Ok(told.map_or(InputOutcome::Ignored, |(key, text)| {
                     InputOutcome::GridLayoutChanged { key, text }
                 }))
+            }
+            Next::Copy(place, row, field, scope) => {
+                self.copy_cells(subject, actor, window, (&place, &row, &field, scope))?;
+                self.set_head_menu(subject, actor, window, None)?;
+                Ok(InputOutcome::Ignored)
             }
             Next::FitAll(place) => {
                 let told = self.fit_all_columns(subject, actor, window, &place)?;

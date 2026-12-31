@@ -153,6 +153,7 @@ impl Build<'_> {
         grid: Grid,
         layout: GridLayout,
         node: fs_core_engine::NodeId,
+        copy: super::columns::CopyFacts,
     ) {
         let least = self.settings.min_column_width;
         let (Some(key), Some((element, _))) = (self.grid_key_of(block), self.current.clone())
@@ -167,6 +168,7 @@ impl Build<'_> {
                 layout,
                 node,
                 least,
+                copy,
             },
         );
     }

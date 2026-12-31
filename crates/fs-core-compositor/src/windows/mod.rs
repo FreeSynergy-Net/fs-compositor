@@ -12,6 +12,7 @@ mod action;
 mod actor;
 mod compositor;
 mod connection;
+mod copy;
 mod decide;
 mod fit;
 mod head;

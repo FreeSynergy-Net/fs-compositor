@@ -27,6 +27,7 @@ fn menu_at(x: i32, y: i32) -> HeadMenu {
         place: ElementId::parse("block:grid").unwrap(),
         field: "title".to_owned(),
         at: Point { x, y },
+        row: None,
     }
 }
 

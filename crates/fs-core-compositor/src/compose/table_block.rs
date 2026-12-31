@@ -12,6 +12,8 @@ use fs_core_engine::{BlockName, Node, NodeState, SlotValue, StateFlag};
 use fs_core_compositor_component::grid::{GridColumn, GridRow};
 
 use super::build::{Build, slot, text};
+use super::columns::CellRect;
+use super::copy_cells::secret_fields;
 use super::layout::Rect;
 use super::pointer::Head;
 use super::record_block::field_path;
@@ -67,8 +69,8 @@ impl Build<'_> {
             .min(rows_allowed(self.settings.max_items, fields.len()));
         let grid = self.table_grid(&fields, bound.len(), records, &order[..shown]);
         let before = grid.clone();
+        let secret = secret_fields(&fields, records);
         let (grid, effective) = self.person_layout(layout.as_ref(), grid, &extras);
-        self.note_table(block, before, effective, node.id);
         let widths = column_widths(&grid.columns, area.width, self.settings.min_column_width);
         let place_key = self.current.as_ref().map(|(element, _)| element.clone());
         let asked = place_key
@@ -95,13 +97,20 @@ impl Build<'_> {
         });
         let more_rows = grid.rows.len() > fit;
         let active = scroll.filter(|_| more_rows || sideways.scrolls());
-        let rows = self.row_nodes(
+        let (rows, cells) = self.row_nodes(
             &grid.rows[first.min(grid.rows.len())..],
             records,
-            (&columns, &item_block),
+            (&columns, &item_block, &grid.columns),
             (area, fit),
             active.as_ref(),
         )?;
+        self.note_table(
+            block,
+            before,
+            effective,
+            node.id,
+            super::columns::CopyFacts { secret, cells },
+        );
         if let Some(scroll) = active.as_ref() {
             self.scrolls.insert(node.id, scroll.clone());
             for head in &columns {
@@ -124,11 +133,12 @@ impl Build<'_> {
         &mut self,
         shown: &[GridRow],
         records: &[Record],
-        (columns, item_block): (&[Node], &BlockName),
+        (columns, item_block, grid_columns): (&[Node], &BlockName, &[GridColumn]),
         (area, fit): (Rect, usize),
         active: Option<&Scroll>,
-    ) -> Result<Vec<Node>, ComposeRefusal> {
+    ) -> Result<(Vec<Node>, Vec<CellRect>), ComposeRefusal> {
         let mut rows = Vec::new();
+        let mut rects = Vec::new();
         for grid_row in shown.iter().take(fit) {
             // each row has its own place below the header row, as a list item has, so that an engine can hit-test it
             let offset = self
@@ -142,12 +152,19 @@ impl Build<'_> {
             };
             // a cell stands under the head of its column: the same left edge and width, the height of the row
             let mut cells = Vec::new();
-            for (value, head) in grid_row.cells.iter().zip(columns) {
+            for ((value, head), column) in grid_row.cells.iter().zip(columns).zip(grid_columns) {
                 let cell = Rect {
                     x: head.geometry.x(),
                     width: head.geometry.width(),
                     ..place
                 };
+                if let Some(field) = column.id.as_ref() {
+                    rects.push(CellRect {
+                        row: grid_row.key.clone(),
+                        field: field.clone(),
+                        rect: (cell.x, cell.y, cell.width, cell.height),
+                    });
+                }
                 cells.push(
                     Node::new(self.id(), item_block.clone(), cell.geometry()?)
                         .with_slot(slot("label")?, SlotValue::Text(text(value, "cell")?)),
@@ -177,7 +194,7 @@ impl Build<'_> {
             }
             rows.push(row);
         }
-        Ok(rows)
+        Ok((rows, rects))
     }
 
     /// The nodes of the heads of the columns, each at its own place (the width the column is drawn at, one item high), with the order mark of the

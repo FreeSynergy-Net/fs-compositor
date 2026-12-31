@@ -9,8 +9,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use fs_core_engine::{
-    ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, NodeId, Scene,
-    SceneRefusal,
+    ClipText, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, NodeId, Scene,
+    SceneCode, SceneRefusal, refuse,
 };
 
 /// The port of the compositor to the engine: what it can draw, a new target per window, one draw call, and forgetting a target.
@@ -36,6 +36,15 @@ pub trait Drawer: Send + Sync {
     /// column); none when the engine cannot measure or the node or column does not exist. The default is none.
     fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
         None
+    }
+
+    /// Hands a text to the clipboard of the window of `target` (only on a person's press: the copy of a grid; there is no read and no paste).
+    /// The default refuses like an engine without a clipboard.
+    ///
+    /// # Errors
+    /// `clipboard-unsupported` by default; the refusal of the engine otherwise.
+    fn set_clipboard(&self, _target: DrawTarget, _text: ClipText) -> Result<(), SceneRefusal> {
+        Err(refuse(SceneCode::ClipboardUnsupported))
     }
 }
 
@@ -78,5 +87,9 @@ impl<E: EngineDraw + Send + Sync> Drawer for Connection<E> {
 
     fn fit_width(&self, target: DrawTarget, node: NodeId, column: u32) -> Option<u32> {
         self.engine.fit_width(target, node, column)
+    }
+
+    fn set_clipboard(&self, target: DrawTarget, text: ClipText) -> Result<(), SceneRefusal> {
+        self.engine.set_clipboard(target, text)
     }
 }

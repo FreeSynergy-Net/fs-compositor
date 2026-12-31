@@ -24,6 +24,7 @@ mod head_words;
 mod keys;
 pub(crate) use keys::{gesture_name, typing_takes};
 mod columns;
+mod copy_cells;
 mod layout;
 mod live;
 mod menu;
@@ -53,6 +54,7 @@ mod table_scroll;
 mod tile_grid;
 
 pub use columns::{HeadHit, LayoutChange};
+pub use copy_cells::{CellHit, CopyScope};
 pub use face::ProgramIdentity;
 pub use head_menu::{HeadAction, HeadMenu};
 pub use live::{LiveTexts, view_names};

@@ -22,6 +22,25 @@ pub(crate) struct TableFacts {
     pub(crate) node: fs_core_engine::NodeId,
     /// The least width of a column in this window (a setting).
     pub(crate) least: u32,
+    /// What a copy needs and no more: the fields that hold a secret in some record (never copied) and where the cells of the shown rows stand.
+    pub(crate) copy: CopyFacts,
+}
+
+/// The facts of a table for a copy of its text.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CopyFacts {
+    /// The ids of the fields that hold a secret in at least one record.
+    pub(crate) secret: Vec<String>,
+    /// The cells of the rows that are drawn, with the row they are in.
+    pub(crate) cells: Vec<CellRect>,
+}
+
+/// One drawn cell of a table: the key of its row (the record), the field of its column and where it is (left, top, width, height).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CellRect {
+    pub(crate) row: String,
+    pub(crate) field: String,
+    pub(crate) rect: (i32, i32, u32, u32),
 }
 
 /// A column head that a pointer is on.
