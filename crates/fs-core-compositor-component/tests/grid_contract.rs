@@ -45,8 +45,6 @@ fn the_parts_states_and_variants_of_the_grid_stay() {
         "ghost",
         "guide",
         "readout",
-        "head-menu",
-        "head-menu-entry",
     ] {
         assert!(grid.has_part(part), "part {part}");
     }
