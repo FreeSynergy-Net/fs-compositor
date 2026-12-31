@@ -11,5 +11,7 @@ publish = ["freesynergy"]
 [dependencies]
 # The stored shape of a layout (the column room, the checked column id): the one value crate below both sides.
 fs-object-grid-layout = { version = "0.1.0", registry = "freesynergy" }
+# The ONE table of format characters (Unicode Cf) of the core: a copy and a sort mark use it, no second list here.
+fs-core-characters = { version = "0.5.0", registry = "freesynergy" }
 serde = { version = "1", features = ["derive"] }
 toml = "1"
