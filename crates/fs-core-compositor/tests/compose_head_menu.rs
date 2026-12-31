@@ -134,3 +134,36 @@ fn only_the_check_entries_carry_the_flag_stays_open_and_none_is_locked_while_col
         "more than one column is drawn, so no check is locked"
     );
 }
+
+/// The words of the lines of the cell menu of the first row, with at most `most` rows composed.
+fn copy_words(most: usize) -> Vec<String> {
+    let mut case = menu_case();
+    case.settings = case.settings.with_max_items(most);
+    let mut menu = menu_at(10, 10);
+    menu.row = Some("0".to_owned());
+    case.menu.head_menu = Some(menu);
+    let composed = compose(&case.input()).unwrap();
+    entries(&composed)
+        .into_iter()
+        .filter_map(|node| {
+            node.slots.iter().find_map(|slot| match &slot.value {
+                fs_core_engine::SlotValue::Text(text) if slot.name.as_str() == "label" => {
+                    Some(text.as_str().to_owned())
+                }
+                _ => None,
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn the_copy_menu_of_a_cut_table_says_that_only_the_shown_lines_are_copied() {
+    let whole = copy_words(100);
+    assert_eq!(whole, ["Copy cell", "Copy row", "Copy column"]);
+    let cut = copy_words(2);
+    assert_eq!(
+        cut,
+        ["Copy cell", "Copy row", "Copy column (shown lines only)"],
+        "three records, two composed"
+    );
+}

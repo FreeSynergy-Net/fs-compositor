@@ -196,9 +196,14 @@ impl<P: Ports> StampedView<P> {
                 }))
             }
             Next::Copy(place, row, field, scope) => {
-                self.copy_cells(subject, actor, window, (&place, &row, &field, scope))?;
+                let refused =
+                    self.copy_cells(subject, actor, window, (&place, &row, &field, scope))?;
                 self.set_head_menu(subject, actor, window, None)?;
-                Ok(InputOutcome::Ignored)
+                Ok(
+                    refused.map_or(InputOutcome::Ignored, |reason| InputOutcome::CopyRefused {
+                        reason,
+                    }),
+                )
             }
             Next::FitAll(place) => {
                 let told = self.fit_all_columns(subject, actor, window, &place)?;

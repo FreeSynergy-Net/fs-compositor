@@ -10,7 +10,8 @@ use super::copy_cells::CopyScope;
 use super::head_menu::{HeadAction, HeadMenu, MenuLine};
 
 impl Build<'_> {
-    /// The lines of the copy menu of a cell: copy the cell, its row, its column. A line whose copy is empty (a secret cell, no row) does nothing.
+    /// The lines of the copy menu of a cell (the text of each copy is built here only to decide whether the line works: the rows are capped by
+    /// the window, so three small builds cost no more than the draw of the menu): copy the cell, its row, its column. A line whose copy is empty (a secret cell, no row) does nothing.
     pub(super) fn copy_lines(
         &self,
         menu: &HeadMenu,
@@ -24,7 +25,16 @@ impl Build<'_> {
         ]
         .into_iter()
         .map(|(key, scope)| MenuLine {
-            label: self.head_word(key),
+            // a table cut at the cap copies the shown lines only: the column line says so
+            label: if facts.copy.cut && scope == CopyScope::Column {
+                format!(
+                    "{} {}",
+                    self.head_word(key),
+                    self.head_word("cell-menu-copy-cut")
+                )
+            } else {
+                self.head_word(key)
+            },
             action: facts.copy_text(row, &menu.field, scope).map(|_| {
                 HeadAction::Copy(
                     menu.place.clone(),
@@ -63,6 +73,7 @@ pub(super) fn default_word(key: &str) -> &str {
         "cell-menu-copy-cell" => "Copy cell",
         "cell-menu-copy-row" => "Copy row",
         "cell-menu-copy-column" => "Copy column",
+        "cell-menu-copy-cut" => "(shown lines only)",
         "head-menu-more" => "More columns",
         other => other,
     }

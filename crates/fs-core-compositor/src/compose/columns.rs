@@ -33,6 +33,8 @@ pub(crate) struct CopyFacts {
     pub(crate) secret: Vec<String>,
     /// The cells of the rows that are drawn, with the row they are in.
     pub(crate) cells: Vec<CellRect>,
+    /// The table has more rows than the window composed (the cap): a copy of a column holds the shown lines only, and the line says so.
+    pub(crate) cut: bool,
 }
 
 /// One drawn cell of a table: the key of its row (the record), the field of its column and where it is (left, top, width, height).

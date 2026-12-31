@@ -94,8 +94,8 @@ fn a_person_copies_the_cell_the_row_and_the_column_and_the_menu_closes() {
     let column = fake.engine.copied().pop().expect("a copy").1;
     assert_eq!(
         column.as_str(),
-        "Buy bread\nCall Ben\nWater plants",
-        "the column of titles"
+        "title\nBuy bread\nCall Ben\nWater plants",
+        "the title of the column, then its cells"
     );
 }
 

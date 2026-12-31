@@ -6,7 +6,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_compositor_component::grid_copy::{clean, join};
+use fs_core_compositor_component::grid_copy::join;
 use fs_core_compositor_component::grid_layout;
 use fs_core_engine::Point;
 
@@ -87,7 +87,7 @@ impl TableFacts {
         };
         let cell = |cells: &[String], index: usize| {
             (!secret(index))
-                .then(|| cells.get(index).map(|text| clean(text)))
+                .then(|| cells.get(index).cloned())
                 .flatten()
         };
         let rows: Vec<Vec<Option<String>>> = match scope {
@@ -103,10 +103,22 @@ impl TableFacts {
                         .collect(),
                 ]
             }
-            CopyScope::Column => seen.rows.iter().map(|r| vec![cell(&r.cells, at)]).collect(),
+            CopyScope::Column => {
+                // the title of the column is the first line, so a pasted column says what it holds
+                let title = seen.columns.get(at).map(|column| column.label.clone());
+                std::iter::once(vec![title])
+                    .chain(seen.rows.iter().map(|r| vec![cell(&r.cells, at)]))
+                    .collect()
+            }
         };
         let text = join(&rows);
-        (!text.is_empty()).then_some(text)
+        // a column copy with every cell left out (a secret column) is only its title: nothing to copy
+        let empty = !rows
+            .iter()
+            .skip(usize::from(scope == CopyScope::Column))
+            .flatten()
+            .any(Option::is_some);
+        (!text.is_empty() && !empty).then_some(text)
     }
 }
 

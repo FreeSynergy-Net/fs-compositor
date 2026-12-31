@@ -109,7 +109,11 @@ impl Build<'_> {
             before,
             effective,
             node.id,
-            super::columns::CopyFacts { secret, cells },
+            super::columns::CopyFacts {
+                secret,
+                cells,
+                cut: order.len() > shown,
+            },
         );
         if let Some(scroll) = active.as_ref() {
             self.scrolls.insert(node.id, scroll.clone());

@@ -137,6 +137,12 @@ pub enum InputOutcome {
         /// The text of the whole layout now.
         text: String,
     },
+    /// A copy of a grid was refused (the text rules or the engine): the message key of the reason, for the host to show a short notice. Nothing
+    /// was copied.
+    CopyRefused {
+        /// The message key of the refusal (`core-engine-error-clip-text-bad`, `core-engine-error-clipboard-unsupported`, ...).
+        reason: String,
+    },
     /// Nothing happened (the input hit nothing, or a node without a command, or a gesture that is not a press).
     Ignored,
 }

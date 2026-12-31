@@ -18,18 +18,19 @@ use crate::description::ElementId;
 impl<P: Ports> StampedView<P> {
     /// Copies the cell (row `row`, field `field`), its row or its column of the table `place` to the clipboard of the window.
     ///
-    /// Nothing is copied when the text is empty (a secret cell) or the engine's text rules refuse it (too long).
+    /// Returns the reason (the message key of the refusal) when the text rules or the engine refused the copy: the caller tells the person. Nothing
+    /// is copied and nothing is told when the text is empty (a secret cell: its line did nothing).
     ///
     /// # Errors
     /// `actor-mismatch` for an actor that is not a person's starter (an AI or machine seat); `window-unknown` for a window that is not this
-    /// subject's; `compose-failed` (with the reason) when the engine refuses the clipboard.
+    /// subject's.
     pub(super) fn copy_cells(
         &self,
         subject: &fs_core_compositor_contract::ActorRef,
         actor: &Actor,
         window: WindowRef,
         (place, row, field, scope): (&ElementId, &str, &str, CopyScope),
-    ) -> Result<(), EngineRefusal> {
+    ) -> Result<Option<String>, EngineRefusal> {
         if actor.kind() != ActorKind::Starter {
             return Err(refuse(EngineCode::ActorMismatch));
         }
@@ -37,7 +38,7 @@ impl<P: Ports> StampedView<P> {
             let mut table = self.compositor.lock();
             let owned = table.own(subject, window)?;
             let Some(drawn) = owned.drawn.as_ref() else {
-                return Ok(());
+                return Ok(None);
             };
             (
                 drawn.target,
@@ -45,18 +46,19 @@ impl<P: Ports> StampedView<P> {
             )
         };
         let Some(text) = text else {
-            return Ok(());
+            return Ok(None);
         };
-        let Ok(clip) = ClipText::new(&text) else {
-            return Ok(());
+        let clip = match ClipText::new(&text) {
+            Ok(clip) => clip,
+            Err(refusal) => return Ok(Some(fs_core_code::message_key(refusal.code()))),
         };
-        self.compositor
+        // a refusal of the engine is shown to the person like the one of the text: the copy never fails silently
+        Ok(self
+            .compositor
             .shared
             .draw
             .set_clipboard(target, clip)
-            .map_err(|refusal| {
-                refuse(EngineCode::ComposeFailed)
-                    .with_text("reason", &fs_core_code::message_key(refusal.code()))
-            })
+            .err()
+            .map(|refusal| fs_core_code::message_key(refusal.code())))
     }
 }
