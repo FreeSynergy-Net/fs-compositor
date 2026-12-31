@@ -39,6 +39,8 @@ pub(crate) struct Window {
     pub(crate) marked: bool,
     /// The window-local state of the menu (which lines are open): never persisted, gone with the window.
     pub(crate) menu: MenuState,
+    /// The last pointer shape told to the engine: told again only when it changes.
+    pub(crate) cursor: fs_core_engine::Cursor,
 }
 
 /// The windows of every subject and the ring of every subject whose ring is kept.
@@ -179,6 +181,7 @@ impl Table {
                 stacking,
                 marked: drawn.as_ref().is_some_and(|d| d.marked),
                 menu: MenuState::default(),
+                cursor: fs_core_engine::Cursor::Default,
                 drawn,
             },
         );

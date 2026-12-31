@@ -49,10 +49,14 @@ impl<P: Ports> StampedView<P> {
             let Some(drawn) = owned.drawn.as_ref() else {
                 return;
             };
-            (
-                drawn.target,
-                cursor_for(&drawn.composed, owned.menu.head.as_ref(), at),
-            )
+            let cursor = cursor_for(&drawn.composed, owned.menu.head.as_ref(), at);
+            let target = drawn.target;
+            // the engine is told only when the shape changes
+            if owned.cursor == cursor {
+                return;
+            }
+            owned.cursor = cursor;
+            (target, cursor)
         };
         self.compositor.shared.draw.set_cursor(target, cursor);
     }
