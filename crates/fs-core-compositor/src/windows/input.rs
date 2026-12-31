@@ -157,7 +157,7 @@ impl<P: Ports> StampedView<P> {
             }
         };
         let outcome = self.finish(&subject, &actor, window, next)?;
-        self.point_cursor(&subject, window, at)?;
+        self.point_cursor(&subject, window, at);
         Ok(outcome)
     }
 

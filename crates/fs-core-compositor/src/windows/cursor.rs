@@ -6,7 +6,7 @@
 //!
 //! Written with AI help (Claude Sonnet 5.5).
 
-use fs_core_compositor_contract::{EngineRefusal, WindowRef};
+use fs_core_compositor_contract::WindowRef;
 use fs_core_engine::{Cursor, Point};
 
 use super::compositor::{Ports, StampedView};
@@ -39,15 +39,15 @@ impl<P: Ports> StampedView<P> {
         subject: &fs_core_compositor_contract::ActorRef,
         window: WindowRef,
         at: Option<Point>,
-    ) -> Result<(), EngineRefusal> {
+    ) {
         let (target, cursor) = {
             let mut table = self.compositor.lock();
             let Ok(owned) = table.own(subject, window) else {
                 // the input closed the window: nothing to draw a cursor on
-                return Ok(());
+                return;
             };
             let Some(drawn) = owned.drawn.as_ref() else {
-                return Ok(());
+                return;
             };
             (
                 drawn.target,
@@ -55,6 +55,5 @@ impl<P: Ports> StampedView<P> {
             )
         };
         self.compositor.shared.draw.set_cursor(target, cursor);
-        Ok(())
     }
 }
