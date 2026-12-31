@@ -64,6 +64,7 @@ impl<P: Ports> StampedView<P> {
         let (subject, actor) = self.parts()?;
         let shared = &self.compositor.shared;
         self.mark_for_ai(&subject, &actor, window)?;
+        let at = raw.position;
         let next = {
             let mut table = self.compositor.lock();
             table.touch(&subject, shared.clock.now(), &shared.limits);
@@ -155,7 +156,9 @@ impl<P: Ports> StampedView<P> {
                 }
             }
         };
-        self.finish(&subject, &actor, window, next)
+        let outcome = self.finish(&subject, &actor, window, next)?;
+        self.point_cursor(&subject, window, at)?;
+        Ok(outcome)
     }
 
     /// Does what one input came to, after the lock is released: a menu, focus, scroll or selection change draws the window again; a

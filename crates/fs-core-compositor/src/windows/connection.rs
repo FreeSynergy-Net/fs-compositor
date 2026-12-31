@@ -9,8 +9,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use fs_core_engine::{
-    ClipText, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame, NodeId, Scene,
-    SceneCode, SceneRefusal, refuse,
+    ClipText, ConnectionAudience, Cursor, DrawTarget, EngineCapabilities, EngineDraw, Frame,
+    NodeId, Scene, SceneCode, SceneRefusal, refuse,
 };
 
 /// The port of the compositor to the engine: what it can draw, a new target per window, one draw call, and forgetting a target.
@@ -37,6 +37,9 @@ pub trait Drawer: Send + Sync {
     fn fit_width(&self, _target: DrawTarget, _node: NodeId, _column: u32) -> Option<u32> {
         None
     }
+
+    /// The shape of the pointer over the window of `target` (the engine draws it; one that has none ignores it). The default does nothing.
+    fn set_cursor(&self, _target: DrawTarget, _cursor: Cursor) {}
 
     /// Hands a text to the clipboard of the window of `target` (only on a person's press: the copy of a grid; there is no read and no paste).
     /// The default refuses like an engine without a clipboard.
@@ -87,6 +90,10 @@ impl<E: EngineDraw + Send + Sync> Drawer for Connection<E> {
 
     fn fit_width(&self, target: DrawTarget, node: NodeId, column: u32) -> Option<u32> {
         self.engine.fit_width(target, node, column)
+    }
+
+    fn set_cursor(&self, target: DrawTarget, cursor: Cursor) {
+        self.engine.set_cursor(target, cursor);
     }
 
     fn set_clipboard(&self, target: DrawTarget, text: ClipText) -> Result<(), SceneRefusal> {
