@@ -14,6 +14,17 @@ fn grid() -> Block {
 #[test]
 fn the_parts_states_and_variants_of_the_grid_stay() {
     let grid = grid();
+    // the menu of a head is drawn as nodes of the engine block `menu-entry` (one name only): it is no part of the grid, and `checked` and
+    // `locked` are not states of the grid but flags of those nodes
+    for part in ["head-menu", "head-menu-entry"] {
+        assert!(
+            !grid.has_part(part),
+            "{part} is a second name of menu-entry"
+        );
+    }
+    for state in ["checked", "locked"] {
+        assert!(!grid.has_state(state), "{state} belongs to the entry");
+    }
     for part in [
         "root",
         "head",
@@ -49,8 +60,6 @@ fn the_parts_states_and_variants_of_the_grid_stay() {
         "resizing",
         "reordering",
         "clipped",
-        "checked",
-        "locked",
     ] {
         assert!(grid.has_state(state), "state {state}");
     }
