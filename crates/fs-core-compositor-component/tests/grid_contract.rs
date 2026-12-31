@@ -15,8 +15,27 @@ fn grid() -> Block {
 fn the_parts_states_and_variants_of_the_grid_stay() {
     let grid = grid();
     for part in [
-        "root", "head", "sort", "row", "row-head", "cell", "mark", "glyph", "edge", "empty",
-        "failed", "position",
+        "root",
+        "head",
+        "sort",
+        "row",
+        "row-head",
+        "cell",
+        "mark",
+        "glyph",
+        "edge",
+        "empty",
+        "failed",
+        "position",
+        "scrollbar-x",
+        "scrollbar-y",
+        "thumb",
+        "gap",
+        "ghost",
+        "guide",
+        "readout",
+        "head-menu",
+        "head-menu-entry",
     ] {
         assert!(grid.has_part(part), "part {part}");
     }
@@ -30,6 +49,8 @@ fn the_parts_states_and_variants_of_the_grid_stay() {
         "resizing",
         "reordering",
         "clipped",
+        "checked",
+        "locked",
     ] {
         assert!(grid.has_state(state), "state {state}");
     }
