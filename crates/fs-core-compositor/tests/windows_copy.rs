@@ -190,3 +190,27 @@ fn a_secret_field_is_never_copied_neither_as_a_cell_nor_in_a_row_nor_in_a_column
     );
     assert_eq!(row.as_str().split('\t').count(), heads.len() - 1);
 }
+
+#[test]
+fn a_secret_field_leaves_every_row_alike_so_the_columns_stay_aligned() {
+    let fake = setup_with_secret_due();
+    let anna = person(1);
+    let view = fake.compositor.as_subject(anna.clone());
+    let window = view.open(request(&anna)).unwrap();
+    let (heads, _) = grid::drawn(&fake);
+    let mut counts = Vec::new();
+    for row in 0..3 {
+        let on_title = cell(&fake, row, 0);
+        view.input(window, raw(Gesture::ContextRequest(on_title), on_title))
+            .unwrap();
+        let at = press_line(&fake, "Copy row");
+        view.input(window, raw(Gesture::Press(at), at)).unwrap();
+        let text = fake.engine.copied().pop().expect("a copy").1;
+        counts.push(text.as_str().split('\t').count());
+    }
+    assert_eq!(
+        counts,
+        vec![heads.len() - 1; 3],
+        "every row has the same fields: the secret field is left out of all"
+    );
+}
