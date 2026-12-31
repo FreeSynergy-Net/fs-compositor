@@ -31,6 +31,8 @@ How to read it. **Status** says what exists in the code today: *built* (value or
 | 21 | A position line `3-5/12` for a page of a longer list | built (`count`, `offset`) | built | not checked | not checked | yes |
 | 22 | Column room: auto, fixed pixels or a share of the room left over | built (`ColumnWidth::Auto/Fixed/Share`) | built | not checked | not checked | cells instead of pixels (share works the same) |
 | 23 | Reset the layout to the program's own (`delete` of the record, asked first) | built (word `delete`, ask `settings.ask.reset-grid-layout`) | host | host | host | host |
+| 24 | The head menu: a real check per field (stays open, several columns in one go; the last drawn column is locked), the sort as a choice with a mark, best fit of all columns, reset layout | built at the compositor (31.12.; builder `grid_head_menu::head_menu`, flags `stays-open` and `locked` on the entry node) | planned (draws the entry flags) | planned | planned | `Menu` key opens it; `Space` toggles a check, the menu stays; `Esc` closes |
+| 25 | Copy of a cell, its row or its column to the clipboard (a person's press only; tab between cells, newline per row; the column starts with its title; secret fields never; the line of a cut list says only the shown lines) | built at the compositor (31.12.; `Drawer::set_clipboard`, text `grid_copy`, `InputOutcome::CopyRefused` for a notice) | planned (the engine port `set_clipboard`) | planned | planned | `Ctrl+Shift+C` on the current cell; the terminal clipboard by the OSC 52 sequence (proposal) |
 
 ## 2. Keyboard (proposal for feature 18, from the ARIA grid pattern)
 
